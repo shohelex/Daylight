@@ -157,3 +157,7 @@ The UI tests require Node.js, Playwright and Chromium. Set CHROME_PATH to a loca
 The WebView accepts only bundled scripts and blocks network requests. Android’s native layer uses HTTPS to reach Google when you link Drive, EveryAyah for individual ayahs and MP3Quran for full surahs. Each audio provider sees the requested recording and network address. There is no background-location permission. The Android store uses [Android Keystore](https://developer.android.com/privacy-and-security/keystore), AES-GCM and atomic file writes. Phone coordinates stay in memory. Manual location choices and reading history are saved and included in encrypted backups. Browser storage remains plaintext.
 
 Google sign-in is in production. This APK is distributed directly. Verify recovery on a second Google-enabled device before relying on it. Independent security, local timetable, accessibility and hardware checks remain recommended.
+
+## License
+
+Daylight’s own source code is available under the [MIT License](LICENSE). The bundled Quran, Hadith and map data and the Adhan JS library keep their own licenses. See [library and data notices](LIBRARY.md) and the [licenses](licenses) folder.
