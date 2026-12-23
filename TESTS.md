@@ -1,6 +1,12 @@
-# Daylight 0.6.3 checks
+# Daylight checks
 
-## Google account, planner and worship
+## 0.6.4 checks
+
+- The Android release build passed all 29 Kotlin tests. The signed APK uses version code 13 and the same certificate as 0.6.3. The JavaScript, browser and Java checks passed, with the account, welcome and main interface tests repeated against the single-file preview.
+- New cases cover alerts kept while location is pending, a second reminder after a later time is set, retried Google and Drive errors, an upload whose reply was lost, late Drive results over an open form, and keeping this phone’s records.
+- On the Android 16 emulator, an in-place update from 0.6.3 kept a saved Fajr entry. A location form stayed open through rotation without restarting the activity. Real Google Drive, alarms and a physical phone remain separate acceptance checks.
+
+## 0.6.3 checks
 
 - The Android release build passed all 24 Kotlin tests. The signed APK uses package `app.daylight.planner`, version code 12, minimum API 30 and target API 36. The certificate matches the Google Android client.
 - The original 413 model checks and 4,824 calendar combinations passed in Dhaka, New York and Auckland. Both independent planning models passed 88 checks in total. The browser tests covered the bundled interface and standalone preview. The local website pages passed at seven widths.

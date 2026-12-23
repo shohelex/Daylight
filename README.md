@@ -7,11 +7,19 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://shohelex.github.io/terms.html">Terms of service</a>
 </p>
 
-**Daylight 0.6.3 · Android 11 and newer**
+**Daylight 0.6.4 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.6.4
+
+- When a Google account already has a backup, choose **Keep this phone’s records** to skip the restore, save a new copy and turn on daily backup. Older copies stay in Drive.
+- Suhoor, Iftar and forbidden-time alerts stay scheduled while automatic location is being found. Moving an item to a later time the same day reminds you again.
+- Temporary Google and Drive errors are retried and no longer turn daily backup off.
+- Open forms stay in place when the phone rotates, the theme changes or a late Drive result arrives. An old notification no longer reopens its screen.
+- A file backup is reported as saved only after it was written.
 
 ## Changes in 0.6.3
 
