@@ -65,7 +65,8 @@ function rows(list,showDate=false){
  }).join('');
 }
 function empty(){
- return `<div class="empty"><h3>${pending?'Nothing pending':'Your day is open'}</h3><p>${filter==='all'?'Add a task, activity or seminar.':'Try another project or add something here.'}</p>${filter==='all'?btn('add','Add an item','soft'):btn('reset','Show all projects','soft')}</div>`
+ const filtered=page==='calendar'&&filter!=='all';
+ return `<div class="empty"><h3>${page==='calendar'&&pending?'Nothing pending':'Your day is open'}</h3><p>${filtered?'Try another project or add something here.':'Add a task, activity or seminar.'}</p>${filtered?btn('reset','Show all projects','soft'):btn('add','Add an item','soft')}</div>`
 }
 function sample(){return !db.projects.length&&!db.items.length?`<div class="panel"><h3>Explore a sample week</h3><p>Try two projects, a seminar and deadlines with fictional data. You can clear the examples from Projects.</p>${btn('sample','Load sample plan','primary')}</div>`:''}
 function calendar(){
@@ -78,6 +79,7 @@ function calendar(){
  let head=mode==='Day'?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):mode==='Month'?fmt(selected,{month:'long',year:'numeric'}):short(week)+' – '+short(dates[6])+', '+dates[6].slice(0,4);
  const grid=mode==='Day'?'':`<div class="grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<div class="wd">'+x+'</div>').join('')}${dates.map(s=>{
  const list=lookup[s];
+ if(s<'1900-01-01'||s>'2199-12-31')return '<span class="outside" aria-hidden="true"></span>';
  return btn('cell',Number(s.slice(-2))+`<span class="dots">${list.slice(0,3).map(o=>dot(o.t.project)).join('')}</span>`,(s===day?'now ':'')+(mode==='Month'&&!s.startsWith(start.slice(0,7))?'outside':''),s,`aria-pressed="${s===selected}" aria-label="${fmt(s,{dateStyle:'full'})}, ${list.length} items"`)
  }).join('')}</div>`;
  const listMode=mode==='Week'||(mode==='Month'&&pending);
@@ -385,8 +387,23 @@ function projectForm(id){
   commit(()=>{
    p=project(id);deadline=p&&item(p.deadline);
    if(!p){p={id:makeId(),color:db.projects.length%5};db.projects.push(p)}
+   const generated=deadline?.name===p.name+' deadline';
    p.name=f.title.trim();p.details=f.notes;p.due=f.date;
-   if(deadline){if(deadline.states[deadline.date])deadline.states={[f.date]:deadline.states[deadline.date]};deadline.date=f.date;deadline.name=p.name+' deadline';if(!f.date)deadline.remind=false}
+   if(deadline&&!f.date){
+    delete p.deadline;
+    if(generated&&!deadline.notes&&!Object.keys(deadline.states).length){
+     db.items=db.items.filter(t=>t!==deadline);
+    }else{
+     // Preserve custom content and completion history as an ordinary project task.
+     deadline.kind='Task';deadline.remind=false;
+     if(!deadline.states[deadline.date]){deadline.date='';deadline.time=''}
+    }
+   }
+   else if(deadline){
+    if(deadline.states[deadline.date])deadline.states={[f.date]:deadline.states[deadline.date]};
+    deadline.date=f.date;
+    if(generated)deadline.name=p.name+' deadline';
+   }
    else if(f.date){deadline=newItem(p.name+' deadline','Deadline',p.id,f.date);db.items.push(deadline);p.deadline=deadline.id}
   },()=>{expanded=p.id;main.scrollTop=0})
  });
@@ -409,6 +426,7 @@ function taskForm(o,owner){
   const rules=data.getAll('rule');
   const remind=data.has('remind'),enable=remind&&!t.remind;
   if(!f.title.trim())throw Error('Enter a title.');
+  if(deadline&&!f.date)throw Error('Clear the deadline in Edit project to remove it from this project.');
   if(remind&&(!f.date||!f.time))throw Error('Choose a date and time for this reminder.');
   if(!f.date&&(rules.length||f.time))throw Error('Set a date or remove time and repeat options.');
   if(rules.length&&f.until&&f.until<f.date)throw Error('The end date must follow the start date.');
@@ -510,14 +528,12 @@ function estimateForm(){
   else if(f.credit==='since')input.regular=f.regular;
   else input.years=f.credit==='none'?0:f.years;
   const result=estimate(input,asOf);
-  const gross=result.counts.map((count,i)=>count+outstanding(db,i).filter(s=>s>=asOf||s<result.start).length);
-  const values=f.deduct?afterLogged(gross,db.qaza.filter(l=>!l.forDay||(l.forDay>=result.start&&l.forDay<asOf))):gross;
-  values.forEach((count,i)=>values[i]=Math.max(count,outstanding(db,i).length));
+  const values=historyCounts(db,result,asOf,!!f.deduct);
   computed=result;ready=true;
   const creditStart=result.credited&&f.credit==='years'?' from '+fullDate(result.from):'';
   $('#calculation').innerHTML=`<div class="panel"><strong>${nfmt(result.days)} estimated missed days</strong>
   <p>${result.elapsed?fullDate(result.start)+' to '+fullDate(plus(asOf,-1)):'Starting today'} · ${nfmt(result.elapsed)} full days, with ${nfmt(result.credited)} credited${creditStart}.</p>
-  <small>Each uncovered day starts with six prayers and 20 rakats. Confirmed outstanding misses are included. ${f.deduct?'Saved Qaza entries have been subtracted below.':''}</small></div>`;
+  <small>Each uncovered day starts with six prayers and 20 rakats. On-time prayers are excluded and confirmed misses counted once. ${f.deduct?'Applicable Qaza entries have been subtracted below.':''}</small></div>`;
   put(values);redraw();$('#calculation').scrollIntoView({block:'start'});
  }
  function review(values){
@@ -578,7 +594,7 @@ function act(a,v){
  if(a==='mode')mode=v;
  if(a==='now')selected=s;
  if(a==='day'){selected=v;mode='Day'}
- if(a==='cell'){selected=v;if(mode==='Week')mode='Day'}
+ if(a==='cell'){if(v<'1900-01-01'||v>'2199-12-31')return;selected=v;if(mode==='Week')mode='Day'}
  if(a==='step'){let next=mode==='Month'?month(selected,+v):plus(selected,(mode==='Week'?7:1)*v);if(next>='1900-01-01'&&next<='2199-12-31')selected=next}
  if(a==='jump')return modal('Go to date',dayInput('Select date','date',selected,'required'),'Go',f=>{selected=f.date;sheet.close();render()});
  if(a==='delete')return modal('Delete '+(item(v).repeat.length?'series':'item')+'?',`<p>Remove “${esc(item(v).name)}” and all its dates? This cannot be undone.</p>`,'Delete',()=>commit(()=>db.items=db.items.filter(t=>t.id!==v)));
@@ -589,7 +605,7 @@ function act(a,v){
  if(a==='move'){
   const {t,original}=decode(v);
   return modal('Move this date',dayInput('New date','date',t.moves.find(m=>m.from===original)?.to||original,'required'),'Move',f=>{
-   if(f.date!==original&&onDate(db,'all',f.date).some(o=>o.t===t&&o.original!==original))throw Error('This series already has an entry that day.');
+   if(onDate(db,'all',f.date).some(o=>o.t===t&&o.original!==original))throw Error('This series already has an entry that day.');
    commit(()=>{const live=item(t.id);live.moves=live.moves.filter(m=>m.from!==original);if(f.date!==original)live.moves.push({from:original,to:f.date})},()=>selected=f.date)
   });
  }
@@ -650,3 +666,4 @@ document.addEventListener('visibilitychange',()=>{tick();timePulse()});
 setInterval(tick,30000);setInterval(timePulse,1000);
 load();requestPosition();window.refreshChecks();syncMoon();
 sheet.addEventListener('cancel',()=>{drive?.clear();restoreDraft=null});
+sheet.addEventListener('close',()=>{if(deferredAlert&&!sheet.open)window.refreshChecks()});

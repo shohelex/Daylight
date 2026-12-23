@@ -178,6 +178,8 @@ fieldset{border:1px solid var(--line);border-radius:15px;min-width:0;padding:10p
 .onboard-note p{font-size:.92rem;margin:5px 0 0}
 .onboard-note .ico{width:26px;height:26px}
 .onboard .signin{min-height:52px;font-size:1.05rem}
+.welcome-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;text-align:center;font-size:.84rem}
+.welcome-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:var(--rose);text-underline-offset:3px;overflow-wrap:anywhere}
 @media(max-height:700px){.onboard .hero{padding:16px 22px 65px}.onboard-body{padding:18px;gap:10px}}
 
 .welcome{flex-wrap:wrap}.drive{margin:0}.account-email{overflow-wrap:anywhere}

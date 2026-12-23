@@ -106,6 +106,16 @@ internal class DriveApi(private val transport: Transport) {
         throw DriveFailure("network")
     }
     fun download(id: String) = get("$FILES/" + safeId(id) + "?alt=media", MAX_FILE).bytes
+    // Recover the backup key only after authenticating the exact snapshot this
+    // installation paused on. No restored records cross into the planner.
+    fun unlockLatest(head: String, pass: CharArray, reuse: (ByteArray, ByteArray) -> Unit) {
+        val latest = list().firstOrNull()
+        if (latest == null || head != latest.id) throw DriveFailure("changed")
+        val data = download(head)
+        if (data.size != latest.size) throw DriveFailure("invalid")
+        try { Archive.open(data, pass, reuse) }
+        catch (_: Exception) { throw DriveFailure("invalid") }
+    }
     fun upload(payload: ByteArray, expectedHead: String): Remote {
         require(payload.size in 49..MAX_FILE)
         if (list().firstOrNull()?.id.orEmpty() != expectedHead) throw DriveFailure("changed")

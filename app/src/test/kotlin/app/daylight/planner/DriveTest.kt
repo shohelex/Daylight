@@ -41,4 +41,27 @@ class DriveTest {
         assertFalse(trustedEndpoint("https://www.googleapis.com.example.org/"))
         assertFalse(trustedEndpoint("https://www.googleapis.com@other.example/"))
     }
+    @Test fun resumeOnlyWithTheCurrentCopyAndPassword() {
+        val pass="example backup phrase".toCharArray()
+        val salt=bytes(16)
+        val key=Archive.derive(pass,salt)
+        val data=Archive.seal("""{"v":1,"items":[]}""",salt,key)
+        var downloads=0
+        var unlocked=0
+        val api=DriveApi(Transport { method,url,_,_ ->
+            assertEquals("GET",method)
+            if(url.contains("alt=media")) { downloads++; Reply(data) }
+            else """{"files":[${meta.replace("65",data.size.toString())}]}""".response()
+        })
+        fun unlock(id:String, pw:CharArray) = api.unlockLatest(id,pw) { s,k ->
+            assertArrayEquals(salt,s); assertArrayEquals(key,k); unlocked++
+        }
+        assertEquals("changed",assertThrows(DriveFailure::class.java){unlock("old",pass)}.reason)
+        assertEquals(0,downloads)
+        assertEquals("invalid",assertThrows(DriveFailure::class.java){unlock("snapshot","wrong".toCharArray())}.reason)
+        assertEquals(0,unlocked)
+        unlock("snapshot",pass)
+        assertEquals(1,unlocked)
+        key.fill(0)
+    }
 }

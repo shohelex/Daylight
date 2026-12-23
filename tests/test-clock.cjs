@@ -28,9 +28,9 @@ const out=path.resolve(process.argv[2]||'test-results');fs.mkdirSync(out,{recurs
  assert.equal(await p.locator('main .fast-pair .digits').count(),2);
  await p.setViewportSize({width:320,height:700});
  await go('live');assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&localStorage.length===0));
- await p.click('[data-act=profile]');await p.fill('input[name=first]','Tester');await p.click('dialog button[type=submit]');
- assert.match(await p.locator('.salute').innerText(),/Tester/);
- await p.reload();assert.doesNotMatch(await p.locator('.salute').innerText(),/Tester/);
+ await p.click('[data-act=profile]');await p.fill('input[name=first]','Sample');await p.click('dialog button[type=submit]');
+ assert.match(await p.locator('.salute').innerText(),/Sample/);
+ await p.reload();assert.doesNotMatch(await p.locator('.salute').innerText(),/Sample/);
  assert.deepEqual(errors,[]);console.log('Test mode ran both countdowns through zero, highlighted all three windows, replayed and reset without persistent data.')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

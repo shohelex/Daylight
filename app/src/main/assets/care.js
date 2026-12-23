@@ -91,9 +91,11 @@ function linkedMisses(){
 function refreshReview(){
  const box=$('#review-strip');if(db&&box)box.innerHTML=reviewStrip();
 }
+let deferredAlert=false;
 window.refreshChecks=()=>{
  if(!db||!alerts)return;
  syncReminders(true);refreshReview();
+ deferredAlert=sheet.open;
  if(!sheet.open&&alerts.takeCalendar?.()){filter='all';pending=false;selected=today();mode='Day';go('calendar')}
  else if(!sheet.open&&alerts.takeReview())reviewForm()
  else if(!sheet.open&&alerts.takeTimetable?.()){go('today');if(schedule()?.values)timetable()}
@@ -218,6 +220,11 @@ function showRestore(raw,fromDrive=false){
  ${fromDrive&&driveLatest?'<label class="checkline"><input type="checkbox" name="resume" checked>Back up changes to this account daily</label>':''}
  ${btn('cancelRestore','Cancel and keep my data','soft')}`,'Replace with this backup',f=>{
   if(!restoreDraft)throw Error('Reopen your backup.');
+  if(drive){
+   googleStatus();
+   if(google.busy)throw Error('Wait for Google Drive to finish before restoring.');
+   if(google.error==='storage')throw Error(driveErrors.storage);
+  }
   commit(()=>{
    db=restoreDraft;
    db.alerts={...(db.alerts||{}),enabled:false,calendar:false};

@@ -27,3 +27,7 @@ client_secret*.json
 /tests/evidence/*
 !/tests/evidence/v62-month-*.png
 !/tests/evidence/android-v62-*.png
+!/tests/evidence/v63-google-welcome.png
+!/tests/evidence/v63-google-retry.png
+!/tests/evidence/android-v63-welcome.png
+!/tests/evidence/android-v63-calendar.png

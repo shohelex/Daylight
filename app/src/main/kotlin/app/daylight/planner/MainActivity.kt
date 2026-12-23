@@ -105,11 +105,14 @@ class MainActivity : Activity() {
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    // Keep the planner WebView local. Only a tap on a fixed contact link can leave it.
+                    // Keep the planner WebView local. Only tapped contact and policy links can leave it.
                     if (!request.isForMainFrame || !request.hasGesture() || request.method != "GET") return true
                     val action = when (request.url.toString()) {
                         "mailto:shohel.expo@gmail.com" -> Intent.ACTION_SENDTO
-                        "https://github.com/shohelex" -> Intent.ACTION_VIEW
+                        "https://github.com/shohelex",
+                        "https://shohelex.github.io/daylight/",
+                        "https://shohelex.github.io/privacy.html",
+                        "https://shohelex.github.io/terms.html" -> Intent.ACTION_VIEW
                         else -> return true
                     }
                     try {

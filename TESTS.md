@@ -1,4 +1,17 @@
-# Daylight 0.6.2 preview checks
+# Daylight 0.6.3 checks
+
+## Google account, planner and worship
+
+- The Android release build passed all 24 Kotlin tests. The signed APK uses package `app.daylight.planner`, version code 12, minimum API 30 and target API 36. The certificate matches the Google Android client.
+- The original 413 model checks and 4,824 calendar combinations passed in Dhaka, New York and Auckland. Both independent planning models passed 88 checks in total. The browser tests covered the bundled interface and standalone preview. The local website pages passed at seven widths.
+- [Account and backup tests](tests/backup-accounts.cjs) simulate authorization failures, failed storage reads and writes, account changes, delayed responses, password retry on an older snapshot, canceling restore, resuming with edits and remote conflicts. The Kotlin tests authenticate a synthetic encrypted snapshot, including stale and wrong-password cases. These checks use fictional accounts and a simulated Drive service.
+- [Planner tests](tests/planner-edge.cjs) cover Today, filters, editing and clearing deadlines, moving two meetings to the same date, calendar limits, reminders and the next open occurrence. [Prayer and reading tests](tests/worship-edge.cjs) cover 1,200 missed prayers and 4,000 rakats over 200 days, linking and undo, import validation, partial history, Pacific date boundaries, fasting and solar alerts, Quran completion and repeated reading.
+- The [welcome screen](tests/evidence/v63-google-welcome.png) and [retry dialog](tests/evidence/v63-google-retry.png) use personal account guidance. The three links are checked for centered alignment at 320, 360, 390, 432 and 620 CSS pixels, both at normal and enlarged font sizes. The deployed homepage is [Daylight](https://shohelex.github.io/daylight/). Privacy and terms remain at the site root.
+- An in-place update of the dedicated Android 16 emulator from 0.6.2 kept the Fajr entry and the [monthly calendar item](tests/evidence/android-v63-calendar.png). The emulator uses a 1440 × 3120 display. A physical Samsung and a live backup between Google-enabled devices remain separate acceptance checks.
+
+- On the emulator, location lookup timed out without a provider. Retry with a simulated Chattogram position updated the city and map. After starting with empty emulator storage, the [welcome screen](tests/evidence/android-v63-welcome.png) offered encrypted file recovery and offline setup when Google Play services were unavailable. The reader displayed Bengali alongside Arabic, English and transliteration. Android reported active media playback for the full Al-Faatiha recording. The emulator was muted.
+
+## 0.6.2 checks
 
 ## Calendar reminders
 
@@ -13,7 +26,7 @@
 - All 16 Kotlin tests passed. Each run of the 413 JavaScript checks passed in Asia/Dhaka, America/New_York and Pacific/Auckland. Browser checks ran against both the source and the standalone preview. They covered incomplete Google authorization, retry, encrypted file recovery, simulated backup discovery, prayer and reading history, reminders and both playback modes.
 - Upgraded a private Android 16 emulator from 0.6.0 and confirmed the saved Dhaka setting survived. With no position available, the app timed out after 12 seconds and offered retry. Closing and reopening the dialog during a lookup kept the button responsive. A simulated Android network location near Chattogram then updated the map, city and prayer timetable. These were simulated coordinates. Samsung provider behavior needs a device check.
 - Checked that full-surah mode starts at ayah 1 and single-ayah mode uses the displayed ayah. Verified that browsing within a playing surah does not restart the stream. Checked that the selected mode and Qari survive a reload. The first and last surah URLs for all six Qaris responded with audio. Android reported active Al-Faatiha playback while the emulator screen was locked. Playback ended with the reading position and read count intact. Selecting Single ayah then played ayah 1 once and stopped. The emulator was muted, so listening quality needs a device check. Only a sample of recordings was tested.
-- The Android OAuth package and certificate, enabled Drive API, four scopes and one test account were verified in the Google console. The emulator lacks Google Play services. Live sign-in, an actual encrypted upload, scheduled updates and a second-device restore remain open checks. See [Google testing instructions](GOOGLE.md).
+- The Android OAuth package, certificate, enabled Drive API and four scopes were checked in the Google console. The emulator lacks Google Play services. See [Google backup and recovery](GOOGLE.md) for live sign-in, scheduled updates and second-device checks.
 
 ## 0.6.0 reminders, Salah progress and repeated reading
 

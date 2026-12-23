@@ -141,6 +141,8 @@ class GoogleDriveBridge(private val host: MainActivity) {
         choices.forEach { versions.put(JSONObject().put("time",it.time).put("size",it.size)) }
         JSONObject().put("email",cfg.optString("email")).put("name",cfg.optString("name"))
             .put("daily",cfg.has("secret")).put("last",cfg.optLong("last"))
+            .put("canResume",!cfg.has("secret") && cfg.optString("head").isNotBlank() &&
+                cfg.optString("error") != "changed" && (choices.isEmpty() || choices.first().id == cfg.optString("head")))
             .put("error",cfg.optString("error")).put("versions",versions).put("busy",busy).toString()
     } catch (_: Exception) { "{\"error\":\"storage\"}" }
 
@@ -197,7 +199,7 @@ class GoogleDriveBridge(private val host: MainActivity) {
             val cfg = DriveStore.read(c)
             val user = api.user(cfg.optString("sub").ifBlank { null })
             val found = api.list()
-            if (cfg.has("secret") && found.firstOrNull()?.id != cfg.optString("head")) DriveStore.stop(c,cfg)
+            checkLatest(cfg,found)
             cfg.put("email",user.email).put("name",user.firstName).put("sub",user.subject)
             cfg.remove("error")
             DriveStore.write(c,cfg)
@@ -205,8 +207,16 @@ class GoogleDriveBridge(private val host: MainActivity) {
             if (found.isNotEmpty()) "found" else "empty"
         }
     }
+    private fun checkLatest(cfg: JSONObject, found: List<Remote>) {
+        if (cfg.has("head") && found.firstOrNull()?.id != cfg.optString("head")) {
+            cfg.remove("head")
+            cfg.remove("last")
+            DriveStore.stop(c,cfg)
+        }
+    }
     @JavascriptInterface fun run(action: String, password: String, raw: String, index: Int) {
-        if (busy || password.length > 256 || raw.length > 4_000_000) return
+        if (busy) return
+        if (password.length > 256 || raw.length > 4_000_000) { finish("invalid"); return }
         val pass = password.toCharArray()
         perform(action == "backup") {
             try {
@@ -216,24 +226,34 @@ class GoogleDriveBridge(private val host: MainActivity) {
                     "pause" -> { DriveStore.stop(c,cfg); "paused" }
                     "find" -> {
                         choices = silent(c,cfg).list()
+                        checkLatest(cfg,choices)
                         if (choices.isNotEmpty()) "found" else "empty"
                     }
-                    "enable" -> {
-                        require(pass.size >= 12 && !cfg.has("secret"))
+                    "enable", "continue" -> {
+                        if (cfg.has("secret")) throw DriveFailure("changed")
                         val api = silent(c,cfg)
-                        if (api.list().isNotEmpty()) throw DriveFailure("changed")
-                        val salt = bytes(16)
-                        val key = Archive.derive(pass,salt)
-                        try { cfg.put("salt",encode(salt)).put("secret",encode(key)) } finally { key.fill(0) }
-                        cfg.remove("head")
+                        if (action == "continue") {
+                            api.unlockLatest(cfg.optString("head"),pass) { salt,key ->
+                                cfg.put("salt",encode(salt)).put("secret",encode(key))
+                            }
+                        } else {
+                            if (pass.size < 12) throw DriveFailure("invalid")
+                            if (api.list().isNotEmpty()) throw DriveFailure("changed")
+                            val salt = bytes(16)
+                            val key = Archive.derive(pass,salt)
+                            try { cfg.put("salt",encode(salt)).put("secret",encode(key)) } finally { key.fill(0) }
+                            cfg.remove("head")
+                        }
                         cfg.remove("hash")
                         DriveStore.refresh(c,cfg,api,raw)
+                        choices = emptyList()
                         try { DriveStore.schedule(c,cfg); "saved" }
                         catch (_: Exception) { DriveStore.stop(c,cfg); "once" }
                     }
                     "backup" -> {
                         check(cfg.has("secret"))
                         DriveStore.refresh(c,cfg,silent(c,cfg),raw)
+                        choices = emptyList()
                         "saved"
                     }
                     "open" -> {

@@ -1,11 +1,25 @@
 # Daylight
 Daylight is an Android app for daily worship and planning. Track Salah and Qaza, check local prayer and fasting times, read the Quran and Hadith, and listen to your favorite Qari. Organize tasks, seminars and long-term projects with recurring reminders, then back up your records to your own Google Drive and restore them on a new phone.
 
-[Website](https://shohelex.github.io/daylight/) · [Privacy policy](https://shohelex.github.io/privacy.html) · [Terms of service](https://shohelex.github.io/terms.html)
+<p align="center">
+  <a href="https://shohelex.github.io/daylight/">Website</a> ·
+  <a href="https://shohelex.github.io/privacy.html">Privacy policy</a> ·
+  <a href="https://shohelex.github.io/terms.html">Terms of service</a>
+</p>
 
-**Android preview 0.6.2** · Direct Google Drive backup is currently limited to the Google OAuth test audience. Other users can choose an encrypted file through the Android document picker.
+**Daylight 0.6.3 · Android 11 and newer**
 
-A personal planner for prayer, Qaza and long-term work. Use fictional records in this development build. Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Access to a Google account alone cannot recover a backup password.
+Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
+
+Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.6.3
+
+- Resume daily Drive backup after a pause while keeping edits made on this phone. Daylight checks the previous snapshot and password before saving. Restoring a file waits until Drive is idle.
+- Check the date and size of the chosen backup. Retrying a password keeps your selection.
+- Qaza estimates account for individual on-time prayers and confirmed misses during otherwise regular periods. Inconsistent prayer links and invalid challenge dates are rejected during import.
+- Projects show the next open meeting in each series. Clearing a deadline removes the generated item and preserves custom notes or history as a task. Conflicting seminar moves are blocked.
+- Prayer times follow the civil date in Samoa and the Line Islands.
 
 ## Monthly reminders in 0.6.2
 
@@ -24,7 +38,7 @@ Open **Calendar → Add**. Choose the first eligible date and the local time, th
 
 - **Listen → Full surah** streams one recording from the beginning. **Single ayah** plays your current ayah once. Choose any of the six Qaris. Listening leaves your reading history and progress intact. You can lock the screen or stop from the notification. Moving to a different surah or leaving the reader ends playback. Calls and network problems can interrupt streaming.
 - **Current location** tries available Android providers together, checks recent approximate fixes and offers a retry or settings shortcut if it cannot get a fix. A lookup times out after 12 seconds. Your saved city stays active until the phone returns a usable fix. Dismissing the request discards a late reply.
-- Google Drive registration is complete for private testing. If Google returns an error or stops before authorization finishes, Daylight offers a retry and recovery options. Keep an independent encrypted copy until you have verified backup and restore on your own devices.
+- If sign-in stops before authorization finishes, Daylight offers a retry and encrypted file recovery.
 
 ## Reminders, progress and rereading in 0.6.0
 
@@ -51,7 +65,7 @@ See the [prayer guide and references](TIMES.md) for calculation details.
 ## Earlier features in 0.4
 
 - Tap **Developed by** at the bottom of Today or the welcome page. The developer card shows **Md Shohel Khan**, [shohel.expo@gmail.com](mailto:shohel.expo@gmail.com) and [github.com/shohelex](https://github.com/shohelex). Choosing a link opens your email app or GitHub. Daylight attaches no planner or account data.
-- On first launch, choose Google sign-in, restore an encrypted file or continue offline with a preferred name. The preview is [registered for private testing](GOOGLE.md). Users never enter Google tokens. During testing, Google access is limited to listed accounts.
+- On first launch, choose [Google sign-in](GOOGLE.md), restore an encrypted file or continue offline with a preferred name. Google handles account permissions.
 - Tap the greeting to set your preferred name, Hijri date language and sighting adjustment. After sign-in, the Google given name is used unless you specify another name.
 - The home clock uses the selected location. English changes at midnight, Bangla at sunrise and Hijri at sunset. Without valid sunrise and sunset times, all three use midnight and the screen explains that a location is needed. These are display preferences. Planner dates and daily logs continue to use the phone’s civil date.
 - Tap the city pin and tap **Current location** on Android or select a city. The regional map follows the active fix. Tap the map for a manual point and check the suggested time zone. The offline city index is approximate.
@@ -60,7 +74,7 @@ See the [prayer guide and references](TIMES.md) for calculation details.
 - **Library → Hadith** lists six collections. Choose one to browse English headings, search by reference, topic or opening words and open a narration. The reading note is separate from the text. Expand the Arabic where available. **Arabic edition** keeps the earlier text, numbering and bookmarks.
 - Daylight keeps the last position per surah and book, the 100 most recently opened distinct passages, bookmarks and passages you explicitly mark read. Reading progress travels in both backup formats. See [data provenance](LIBRARY.md).
 - **Backup → Sign in with Google** uses the account selected in Google Play services. It checks the private Drive folder before uploading. An existing snapshot offers review and optional restore. A new account asks you to set a separate recovery password before enabling daily backup. You can opt out at the restore step. Disconnect stops this phone’s automatic Drive jobs and clears local link details. Google account consent can be managed separately.
-- The private Drive folder is separate from files previously saved with the document picker. Use **Restore from a file** for those. New Drive snapshots are created on changes, with the five newest available for review. Older files consume Drive space. This preview never deletes them automatically. If another phone changes the latest snapshot, automatic writes pause. This is backup, not simultaneous editing. Keep an independent file before migrating.
+- The private Drive folder is separate from files previously saved with the document picker. Use **Restore from a file** for those. New Drive snapshots are created on changes, with the five newest available for review. Older files consume Drive space. This preview never deletes them automatically. If another phone changes the latest snapshot, automatic writes pause. Use one phone for automatic updates at a time. Keep an independent file before migrating.
 
 ## Try it
 
@@ -128,6 +142,10 @@ node .\tests\library-ui.cjs
 node .\tests\welcome.cjs
 node .\tests\progress-ui.cjs
 node .\tests\mobile-recovery.cjs
+node .\tests\backup-accounts.cjs
+node .\tests\planner-edge.cjs
+node .\tests\worship-edge.cjs --ui
+node .\tests\site.cjs
 ```
 
 The preview signing keystore is private to the build machine. Never distribute it or use its development password for a production release. The sample reader assets are already bundled.
@@ -138,4 +156,4 @@ The UI tests require Node.js, Playwright and Chromium. Set CHROME_PATH to a loca
 
 The WebView accepts only bundled scripts and blocks network requests. Android’s native layer uses HTTPS to reach Google when you link Drive, EveryAyah for individual ayahs and MP3Quran for full surahs. Each audio provider sees the requested recording and network address. There is no background-location permission. The Android store uses [Android Keystore](https://developer.android.com/privacy-and-security/keystore), AES-GCM and atomic file writes. Phone coordinates stay in memory. Manual location choices and reading history are saved and included in encrypted backups. Browser storage remains plaintext.
 
-This is an unpublished preview. Google sign-in is limited to the approved test account. Verify recovery on a second Google-enabled device before depending on this build. A production release also needs independent security, local timetable, accessibility and hardware checks.
+Google sign-in is in production. This APK is distributed directly. Verify recovery on a second Google-enabled device before relying on it. Independent security, local timetable, accessibility and hardware checks remain recommended.

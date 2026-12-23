@@ -53,7 +53,13 @@ function prayerDay(setting,place,local,library=adhan){
  const parameters=library.CalculationMethod[setting.method]();
  parameters.madhab=setting.asr==='hanafi'?library.Madhab.Hanafi:library.Madhab.Shafi;
  const coordinates=new library.Coordinates(lat,lon);
- const raw=new library.PrayerTimes(coordinates,new Date(local+'T12:00:00'),parameters);
+ const calculate=day=>new library.PrayerTimes(coordinates,new Date(day+'T12:00:00'),parameters);
+ let raw=calculate(local);
+ // Some Pacific islands observe a civil day ahead of their solar longitude.
+ // Recalculate the sun's position for that day and still verify local noon below.
+ if(lon < -150&&Number.isFinite(+raw.dhuhr)&&zoneDate(zone,raw.dhuhr)===shiftPrayerDate(local,1)){
+  raw=calculate(shiftPrayerDate(local,-1));
+ }
  const values=timetableNames.map(name=>raw[name.toLowerCase()]);
  const adjustment=k=>(parameters.adjustments[k]||0)+(parameters.methodAdjustments[k]||0);
  // Some methods move the timetable's sunrise or Dhuhr away from the solar event.

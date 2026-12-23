@@ -115,7 +115,7 @@ class PlanChecks {
         for(int i=0;i<6;i++)
             eq("Count and rakats for type "+i,new Totals(left[i],left[i]*UNITS[i]),new Totals(200,expectedByPrayer[i]));
         eq("All six for 200 days",totals(left),new Totals(1200,4000));
-        eq("One Kaza Fajr",balance(start200,end200,end200,List.of(),List.of(),List.of(),List.of(new Credit("f",0))),new Totals(1199,3998));
+        eq("One Qaza Fajr",balance(start200,end200,end200,List.of(),List.of(),List.of(),List.of(new Credit("f",0))),new Totals(1199,3998));
         eq("Fajr and Dhuhr",balance(start200,end200,end200,List.of(),List.of(),List.of(),List.of(new Credit("f",0),new Credit("d",1))),new Totals(1198,3994));
         eq("Equal counts, different rakats",balance(start200,end200,end200,List.of(),List.of(),List.of(),List.of(new Credit("i",4))),new Totals(1199,3996));
         eq("One of each complete",totals(all(199,true)),new Totals(1194,3980));

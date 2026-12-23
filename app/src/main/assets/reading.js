@@ -176,7 +176,7 @@ function libraryAction(a,v){
   modal(a==='history'?'Recently opened':'Bookmarks',list.length?list.map(x=>btn('read',`<span>${esc(refText(x.k,x.n))}${x.at?`<small>${esc(new Date(x.at).toLocaleString())}</small>`:''}</span>`,'full left book-row',x.k+'|'+x.n)).join(''):'<p>No entries yet.</p>')
  }else if(a==='sources'){
   modal('Library sources',`<p>Quran and transliteration from risan/quran-json · CC BY-SA 4.0. English by Marmaduke Pickthall (1930). Bengali by Abu Bakr Zakaria, QuranEnc.com, version 1.1.1. Transliteration is machine-generated.</p>
-  <p>Arabic recitations stream from EveryAyah.com when requested. Choose a Qari under Listen. Streaming uses data and stops when you leave the reader.</p>
+  <p>Arabic recitations stream from EveryAyah.com for individual ayahs and MP3Quran.net for full surahs. Choose a Qari under Listen. Streaming uses data and stops when you leave the reader.</p>
   <p>English and paired Arabic entries and headings from fawazahmed0/hadith-api, edition 1. Daylight reading notes explain the topic or provide general reading guidance. They are separate from the source narration.</p>
   <p>Arabic narrations from mhashim6/Open-Hadith-Data, ODbL 1.0 and Database Contents License 1.0. Numbering follows that edition.</p>
   <p>Map data from Natural Earth and GeoNames.org, CC BY 4.0 for the city index.</p><small>${esc(catalog.notice)}</small>`);

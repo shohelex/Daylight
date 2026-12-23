@@ -18,8 +18,30 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
  },mode);
  const click=a=>p.locator('button[data-act="'+a+'"]:visible').first().click();
  await p.goto(target);await p.locator('.onboard').waitFor();
+ assert.deepEqual(await p.locator('.onboard a').evaluateAll(links=>links.map(a=>a.href)),['https://shohelex.github.io/daylight/','https://shohelex.github.io/privacy.html','https://shohelex.github.io/terms.html']);
+ assert.match(await p.locator('.onboard').innerText(),/your Google account/);
  assert.equal(await p.evaluate(()=>localStorage.getItem('test')),null);
  if(mode==='offline'){
+  for(const width of [320,360,390,432,620]){
+   await p.setViewportSize({width,height:844});
+   for(const size of ['100%','140%']){
+    const rows=await p.evaluate(size=>{
+     document.documentElement.style.fontSize=size;
+     const footer=document.querySelector('.welcome-links'),bounds=footer.getBoundingClientRect();
+     const lines={};
+     for(const link of footer.querySelectorAll('a')){
+      const rect=link.getBoundingClientRect(),line=lines[Math.round(rect.y+rect.height/2)]??={left:rect.left,right:rect.right};
+      line.right=rect.right;
+     }
+     return Object.values(lines).map(l=>[l.left-bounds.left,bounds.right-l.right]);
+    },size);
+    for(const [left,right] of rows)assert.ok(left>=-1&&right>=-1&&Math.abs(left-right)<1,'Center each row of welcome links at '+width+'px and '+size);
+   }
+  }
+  await p.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+  await p.setViewportSize({width:390,height:960});
+  await p.screenshot({path:path.join(process.argv[2]||'.','google-welcome.png')});
+  await p.setViewportSize({width:390,height:844});
   const verifyCredit=async()=>{
    assert.equal(await p.locator('#sheetTitle').innerText(),'Developed by');
    assert.equal(await p.locator('.developer-card h3').innerText(),'Md Shohel Khan');

@@ -1,24 +1,24 @@
-# Google account backup
+# Google Drive backup
 
-The app uses the [Google authorization client](https://developer.android.com/identity/authorization) with the account picker and user-info endpoint. Google Play services supplies temporary access to the chosen account. The app checks the verified account subject on background use. It never places Google credentials in JavaScript or an export. No backend or embedded client secret is used.
+## On your phone
 
-## Registration for the preview
+1. Install the signed Daylight APK on Android 11 or newer with an updated Android System WebView. For direct Drive backup, use a device with Google Play services and an account that permits Drive access. The app also works offline and supports encrypted files.
+2. Choose **Sign in with Google** on first launch or under **Today → Backup**. Select your own account. Google handles authorization. You never need to obtain a token, set up a developer project or enter your Google password in Daylight.
+3. Daylight checks its private Drive folder first. For a new backup, choose a separate password of at least 12 characters and keep it safe outside the phone. A Google account alone cannot recover that password.
+4. Wait for a verified upload. Daily checks require a network connection and Android may delay them. The app writes a new encrypted copy when your records change. Older copies use Drive storage.
+5. On a new phone, select the same account. Choose a snapshot, enter its password and check the totals before replacing local records. The latest snapshot can resume daily backup. Review reminders after restoring.
 
-The signed Daylight Android preview is registered for private testing. The Android client, consent screen, test audience and four scopes were checked in the console. The Drive API is enabled. Billing was left off. The app remains in [Google’s testing mode](https://support.google.com/cloud/answer/15549945?hl=en), with the developer’s account as the only tester. Sharing the APK does not authorize other accounts. Keep the same project for future updates. Actual consent, upload and recovery are separate checks on Google-enabled devices.
+To resume on the same phone after pausing, select **Resume with this phone’s records** and enter the backup password. Daylight verifies the saved snapshot and adds a new copy with your current records. If another device saved a newer copy, check for backups and review it first. Save an independent encrypted file before changing devices. Use **Restore from a file** for manual exports.
 
-- The [Android OAuth client](https://console.cloud.google.com/auth/clients) uses package `app.daylight.planner`.
-- The preview certificate SHA-1 is `86:DF:FD:85:C3:76:0A:38:3F:00:4A:E7:3E:88:2D:C3:CD:FA:AA:F0`.
-- The consent screen identifies Daylight. Check the [test audience](https://console.cloud.google.com/auth/audience) if sign-in fails after selecting an account. No Gmail permissions are requested.
-- The requested scopes are openid, userinfo.email, userinfo.profile and [drive.appdata](https://developers.google.com/workspace/drive/api/guides/appdata). The client is associated with the package and signing certificate in Google’s console. A new certificate needs its own registration. Keep the same project to discover this app’s existing private backups.
-- A test Google account can require renewed consent. Reconnect from Backup when prompted. Do not rely on the app as your only copy.
+## Registration and privacy
 
-## Public access
+Google Auth Platform is configured for **External** accounts with publishing status **In production**. The Drive API is enabled and billing is off. Account or organization restrictions can still prevent sign-in. The OAuth publishing status is separate from distributing an APK through Google Play.
 
-The [homepage](https://shohelex.github.io/daylight/), [privacy policy](https://shohelex.github.io/privacy.html) and [terms](https://shohelex.github.io/terms.html) are public. Google OAuth remains in Testing. Verify website ownership in Search Console and configure the branding links before requesting production access. A separate build needs registration of its own signing certificate. Never commit a signing key or credentials.
+- Android package `app.daylight.planner`, certificate SHA-1 `86:DF:FD:85:C3:76:0A:38:3F:00:4A:E7:3E:88:2D:C3:CD:FA:AA:F0`. A different signing certificate requires a matching [Android OAuth client](https://console.cloud.google.com/auth/clients). Keep the same project for existing backups. Never commit keys or credentials.
+- The [Google authorization client](https://developer.android.com/identity/authorization) requests `openid`, `userinfo.email`, `userinfo.profile` and [`drive.appdata`](https://developers.google.com/workspace/drive/api/guides/appdata). The app can use its own private backup folder. It does not request Gmail or general Drive access.
+- Android checks the verified Google account identity before using a saved link. Temporary Google credentials stay in the native client and are excluded from the WebView and backups. Disconnect stops updates on the phone and keeps local records and existing Drive copies.
+- [Daylight homepage](https://shohelex.github.io/daylight/) · [Privacy policy](https://shohelex.github.io/privacy.html) · [Terms of service](https://shohelex.github.io/terms.html)
 
-## Acceptance checks on two Google-enabled devices
+## Device checks before relying on backup
 
-1. Use a test account and synthetic data. Sign in on device A. Cancel the consent flow and verify no changes. Reconnect, enable backups and verify the successful upload status.
-2. Change a reading position, back up and sign in as the same account on device B. Confirm the discovery date and counts, try a wrong password and cancel. Confirm the original records stayed in place.
-3. Restore and compare prayer history, Qaza totals, bookmarks and settings. Enable daily backups on device B. Disconnect device A to avoid conflicting uploads. Check a different account cannot see those snapshots.
-4. Exercise loss of access, offline use, quota limits, account removal and background delivery. A verified response from Google is required before treating Drive backup as operational.
+Use fictional records. Cancel and reconnect, verify a real upload and a scheduled update, then discover the backup from a second Google-enabled phone. Try a wrong password and cancel before restoring. Compare prayer history, Qaza totals, tasks, reading positions and settings. Disconnect the first phone and check that a different Google account sees only its own backups. Also check offline use, storage limits and revoked access. Simulated tests cannot establish that a particular device has completed a live backup.

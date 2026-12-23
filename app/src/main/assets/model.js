@@ -58,13 +58,28 @@ function estimate(input,asOf){
   });
  }
  let cursor=start,credited=0;
+ const covered=[];
  spans.sort(([a],[b])=>a.localeCompare(b));
  for(const [a,b] of spans){
   const first=a<cursor?cursor:a;
-  if(first<b){credited+=diff(first,b);cursor=b}
+  if(first<b){covered.push([first,b]);credited+=diff(first,b);cursor=b}
  }
  const days=elapsed-credited;
- return {start,elapsed,schedule:elapsed+1,credited,days,counts:units.map(()=>days),from:spans.length===1?spans[0][0]:null};
+ return {start,elapsed,schedule:elapsed+1,credited,covered,days,counts:units.map(()=>days),from:spans.length===1?spans[0][0]:null};
+}
+// A dated exception changes only its own prayer. The estimate already includes
+// every prayer for an uncovered day, but none for a credited day or today.
+function historyCounts(data,result,asOf,deduct){
+ const uncovered=s=>s>=result.start&&s<asOf&&!result.covered.some(([a,b])=>a<=s&&s<b);
+ const counts=result.counts.slice();
+ for(const [day,log] of Object.entries(data.logs)){
+  if(uncovered(day))counts.forEach((_,i)=>{if(log[i]===true)counts[i]--});
+ }
+ const left=deduct?afterLogged(counts,data.qaza.filter(l=>!l.forDay||uncovered(l.forDay))):counts;
+ return left.map((n,i)=>{
+  const confirmed=outstanding(data,i);
+  return Math.max(n+confirmed.filter(s=>!uncovered(s)).length,confirmed.length);
+ });
 }
 function afterLogged(counts,logs){
  const left=prayerCounts(counts);
@@ -171,7 +186,10 @@ function validateReviews(d){
  if(byId.size!==d.qaza.length)throw Error('Duplicate completion');
  for(const entry of d.qaza){
   if(!Number.isInteger(entry.index)||entry.index<0||entry.index>=6||!entry.id||!entry.day)throw Error('Invalid Qaza entry');
-  if(entry.forDay&&d.reviews?.[dateId(entry.forDay,entry.index)]?.id!==entry.id)throw Error('Missing link');
+  if(entry.forDay){
+   const review=d.reviews?.[dateId(entry.forDay,entry.index)];
+   if(review?.state!=='madeUp'||review.id!==entry.id||entry.day<entry.forDay)throw Error('Missing link');
+  }
  }
  for(const [k,rec] of Object.entries(d.reviews||{})){
   const [s,i]=k.split('|');
@@ -254,13 +272,14 @@ function validateArchive(candidate){
  }
  for(const [day,log] of Object.entries(d.logs)){
   check(isDate(day)&&record(log));
+  check(units.every((_,i)=>!(i in log)||typeof log[i]==='boolean'));
   check(!log.additional||Array.isArray(log.additional));
   for(const n of [log.sunnah,log.nawafil,...(log.additional||[])])check(n==null||(Number.isSafeInteger(n)&&n>=0));
   check(!log.checked||(Array.isArray(log.checked)&&log.checked.every(text)));
  }
  check(!d.balance||d.balance.every(Number.isInteger));
  check(d.qaza.every(row=>isDate(row.day)&&when(row.forDay)));
- if(d.goal)check(Number.isSafeInteger(d.goal.target)&&d.goal.target>0&&isDate(d.goal.start)&&isDate(d.goal.end));
+ if(d.goal)check(Number.isSafeInteger(d.goal.target)&&d.goal.target>0&&isDate(d.goal.start)&&isDate(d.goal.end)&&d.goal.start<=d.goal.end);
  if(d.alerts)check(record(d.alerts)&&(!d.alerts.clock||time(d.alerts.clock))&&when(d.alerts.since));
  if(d.place)check(record(d.place)&&text(d.place.mode));
  if(d.prayerMargins)check(record(d.prayerMargins)&&['rise','noon','set'].every(k=>{
@@ -307,11 +326,28 @@ function onDate(db,filter,s,pending=false){
  }
  return results.filter(o=>!pending||!o.state).sort(rowSort);
 }
+// A project shows one next open occurrence per series. Moved occurrences
+// retain the status of their original date and may precede the next match.
+function nextOpen(t,asOf){
+ const moved=new Set(t.moves.map(m=>m.from));
+ let next=null;
+ for(const m of t.moves){
+  if(m.to>=asOf&&!t.states[m.from]&&(!next||m.to<next.when))next=occurrence(t,m.from,m.to);
+ }
+ let cursor=asOf;
+ while(!next||cursor<next.when){
+  const day=repeatDates(t,cursor,1)[0];
+  if(!day||next&&next.when<=day)break;
+  if(!moved.has(day)&&!t.states[day])return occurrence(t,day);
+  cursor=plus(day,1);
+ }
+ return next;
+}
 function backlog(db,filter,asOf,all=false){
  let results=[];
  for(let t of scope(db,filter)){
   if(t.repeat.length){
-   if(all)results.push(...onDate({items:[t]},'all',asOf,true));
+   if(all){const next=nextOpen(t,asOf);if(next)results.push(next)}
    continue;
   }
   if(t.states[t.date])continue;
@@ -342,4 +378,4 @@ function example(day){
  d.items[0].states[day]='done';d.projects[0].deadline=d.items[7].id;d.projects[1].deadline=d.items[11].id;
  return d;
 }
-if(typeof module!=='undefined')module.exports={validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};
+if(typeof module!=='undefined')module.exports={historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};
