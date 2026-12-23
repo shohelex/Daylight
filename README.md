@@ -7,6 +7,10 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://shohelex.github.io/terms.html">Terms of service</a>
 </p>
 
+<p align="center">
+  <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
+</p>
+
 **Daylight 0.6.4 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
@@ -165,6 +169,24 @@ The UI tests require Node.js, Playwright and Chromium. Set CHROME_PATH to a loca
 The WebView accepts only bundled scripts and blocks network requests. Android’s native layer uses HTTPS to reach Google when you link Drive, EveryAyah for individual ayahs and MP3Quran for full surahs. Each audio provider sees the requested recording and network address. There is no background-location permission. The Android store uses [Android Keystore](https://developer.android.com/privacy-and-security/keystore), AES-GCM and atomic file writes. Phone coordinates stay in memory. Manual location choices and reading history are saved and included in encrypted backups. Browser storage remains plaintext.
 
 Google sign-in is in production. This APK is distributed directly. Verify recovery on a second Google-enabled device before relying on it. Independent security, local timetable, accessibility and hardware checks remain recommended.
+
+## How to cite
+
+Khan, M. S. (2026). *Daylight: an Android app for daily worship and planning* (Version 0.6.4) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25573480
+
+```bibtex
+@software{khan_daylight_2026,
+  author    = {Khan, Md Shohel},
+  title     = {Daylight: an Android app for daily worship and planning},
+  year      = {2026},
+  version   = {0.6.4},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25573480},
+  url       = {https://doi.org/10.5281/zenodo.25573480}
+}
+```
+
+This DOI is for version 0.6.4. To cite Daylight in general, use [10.5281/zenodo.25573479](https://doi.org/10.5281/zenodo.25573479), which always leads to the newest version.
 
 ## License
 
