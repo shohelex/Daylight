@@ -130,10 +130,10 @@ The complete Markdown product plan is stored alongside the Daylight project. No 
 
 ## Build and test
 
-Use Android SDK 36 with Build Tools 36.0.0, Kotlin 2.2.21, Android Gradle Plugin 8.11.1, Gradle 8.13 and JDK 17. Set ANDROID_HOME and put Gradle and the JDK on PATH. The PowerShell script builds release assets and runs the Kotlin tests before signing a preview APK. The default output is **build/Daylight-preview.apk**. Run the two Node build commands below to generate the local HTML previews. Sample builds need their own registered certificate. See [Google setup](GOOGLE.md).
+Use Android SDK 36 with Build Tools 36.0.0, Kotlin 2.2.21, Android Gradle Plugin 8.11.1, Gradle 8.13 and JDK 17. Set ANDROID_HOME and put Gradle and the JDK on PATH. The PowerShell script builds release assets and runs the Kotlin tests before signing a preview APK. The default output is **build/Daylight-preview.apk**. Run the two Node build commands below to generate the local HTML previews. The script needs a signing key. Pass its path with **-Key**, or use **-NewKey** once to create your own. It asks for the key password and never stores it. Google sign-in works only with a certificate registered in your own Google Cloud project. See [Building your own copy](GOOGLE.md#building-your-own-copy).
 
 ```powershell
-.\build-local.ps1
+.\build-local.ps1 -Key D:\private\signing.jks
 node .\tools\preview.cjs
 node .\tools\test-clock.cjs
 node .\tests\planner.cjs
@@ -156,7 +156,7 @@ node .\tests\worship-edge.cjs --ui
 node .\tests\site.cjs
 ```
 
-The preview signing keystore is private to the build machine. Never distribute it or use its development password for a production release. The sample reader assets are already bundled.
+Keep the signing key and its password private, outside the project, with a backup of both. An app signed with a different key cannot update an installed copy. The sample reader assets are already bundled.
 
 The UI tests require Node.js, Playwright and Chromium. Set CHROME_PATH to a local Chrome executable if needed. Set STANDALONE to 1 to exercise the single-file preview. See TESTS.md for results.
 

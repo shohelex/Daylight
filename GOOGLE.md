@@ -21,6 +21,15 @@ Google Auth Platform is configured for **External** accounts with publishing sta
 - Android checks the verified Google account identity before using a saved link. Temporary Google credentials stay in the native client and are excluded from the WebView and backups. Disconnect stops updates on the phone and keeps local records and existing Drive copies.
 - [Daylight homepage](https://shohelex.github.io/daylight/) · [Privacy policy](https://shohelex.github.io/privacy.html) · [Terms of service](https://shohelex.github.io/terms.html)
 
+## Building your own copy
+
+This repository has no Google token, client secret, API key or signing key. Google checks the package name and signing certificate of the installed app, so a build signed with your key cannot use Daylight’s Google Cloud project. Everything except direct Drive backup works without one. For Drive backup in your own copy:
+
+1. Choose your own `applicationId` in [app/build.gradle.kts](app/build.gradle.kts). Replace the contact, website and policy links with yours.
+2. Create your own signing key with `.\build-local.ps1 -NewKey`. Note the certificate SHA-1 that the script prints. Never commit the key or its password.
+3. In your own [Google Cloud project](https://console.cloud.google.com/), enable the Google Drive API and set up the consent screen with the four scopes listed above.
+4. Create an OAuth client of type **Android** with your package name and SHA-1. The app needs no client ID or secret in its code.
+
 ## Device checks before relying on backup
 
 Use fictional records. Cancel and reconnect, verify a real upload and a scheduled update, then discover the backup from a second Google-enabled phone. Try a wrong password and cancel before restoring. Compare prayer history, Qaza totals, tasks, reading positions and settings. Disconnect the first phone and check that a different Google account sees only its own backups. Also check offline use, storage limits and revoked access. Simulated tests cannot establish that a particular device has completed a live backup.
