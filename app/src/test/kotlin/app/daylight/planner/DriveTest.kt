@@ -36,6 +36,23 @@ class DriveTest {
         corrupt=true
         assertThrows(DriveFailure::class.java){api.upload(data,"")}
     }
+    @Test fun addACopyAndKeepOlderOnes() {
+        val data=ByteArray(65){it.toByte()}
+        val methods=mutableListOf<String>()
+        val api=DriveApi(Transport { method,url,_,_ ->
+            methods.add(method)
+            when(method) {
+                "POST" -> Reply(byteArrayOf(),"https://www.googleapis.com/upload/drive/v3/files?upload_id=abc")
+                "PUT" -> meta.replace("snapshot","newer").response()
+                else -> if(url.contains("alt=media")) Reply(data) else """{"files":[$meta]}""".response()
+            }
+        })
+        assertThrows(DriveFailure::class.java){api.upload(data,"another")}
+        assertEquals(listOf("GET"),methods)
+        methods.clear()
+        assertEquals("newer",api.upload(data,"snapshot").id)
+        assertEquals(listOf("GET","POST","PUT","GET"),methods)
+    }
     @Test fun recognizeOwnCopyAfterALostReply() {
         val data=ByteArray(65){it.toByte()}
         var stored=""

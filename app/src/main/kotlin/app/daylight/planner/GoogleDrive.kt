@@ -243,7 +243,7 @@ class GoogleDriveBridge(private val host: MainActivity) {
                         checkLatest(cfg,choices)
                         if (choices.isNotEmpty()) "found" else "empty"
                     }
-                    "enable", "continue" -> {
+                    "enable", "continue", "keep" -> {
                         if (cfg.has("secret")) throw DriveFailure("changed")
                         val api = silent(c,cfg)
                         if (action == "continue") {
@@ -253,11 +253,19 @@ class GoogleDriveBridge(private val host: MainActivity) {
                             }
                         } else {
                             if (pass.size < 12) throw DriveFailure("invalid")
-                            if (api.list().isNotEmpty()) throw DriveFailure("changed")
+                            if (action == "keep") {
+                                // Add a copy after the newest one the user was shown. The upload stops
+                                // if that has changed since, and older copies are never deleted.
+                                clear()
+                                cfg.put("head", choices.firstOrNull()?.id ?: throw DriveFailure("changed"))
+                                DriveStore.adopt(c,cfg,api)
+                            } else {
+                                if (api.list().isNotEmpty()) throw DriveFailure("changed")
+                                cfg.remove("head")
+                            }
                             val salt = bytes(16)
                             val key = Archive.derive(pass,salt)
                             try { cfg.put("salt",encode(salt)).put("secret",encode(key)) } finally { key.fill(0) }
-                            cfg.remove("head")
                         }
                         cfg.remove("hash")
                         DriveStore.refresh(c,cfg,api,raw)

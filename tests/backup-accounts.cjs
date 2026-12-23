@@ -61,6 +61,10 @@ const outdated=/test(?:er| list| account| build)|private preview|preview is priv
        if(fixture.changed)return reply('changed');
        state.daily=true;state.canResume=false;return reply('saved');
       case 'enable':state.daily=true;return reply('saved');
+      case 'keep':
+       if(fixture.changed)return reply('changed');
+       state.versions=[{time:1800000000000,size:4096},...state.versions];
+       state.daily=true;return reply('saved');
       case 'logout':Object.assign(state,{email:'',versions:[],daily:false,canResume:false});return reply('out');
       default:throw Error('Unexpected Drive action '+action);
      }
@@ -200,7 +204,40 @@ const outdated=/test(?:er| list| account| build)|private preview|preview is priv
   // The Backup screen itself closes on a Drive result, so it cannot show an old status.
   await click('backup');await p.evaluate(()=>window.driveResult('saved'));
   assert.equal(await p.evaluate(()=>sheet.open),false);
+  // Reconnect an account that already has backups and keep this phone's newer records.
+  await p.evaluate(()=>{testDrive.slow=false;testDrive.state.busy=false;testDrive.next='found'});
+  await click('backup');await click('gOut');await submit();
+  await p.locator('dialog[open]').waitFor({state:'hidden'});
+  await click('backup');await click('gConnect');await title('Backup found');
+  const before=await p.evaluate(()=>testDrive.calls.length),mine=await records();
+  await click('gKeep');await title('Keep this phone’s records?');
+  assert.match(await p.innerText('dialog'),/older copies stay in Drive/);
+  assert.match(await p.innerText('dialog'),new RegExp(mine.items.length+' planner items'));
+  for(const [one,two] of [['short','short'],[pass,'mismatched password']]){
+   await p.fill('[name=pw]',one);await p.fill('[name=again]',two);await submit();
+   assert.match(await p.innerText('#error'),/12 characters/);
+  }
+  await click('close');
+  assert.equal(await p.evaluate(()=>testDrive.calls.length),before);
+  for(const changed of [true,false]){
+   await p.evaluate(changed=>testDrive.changed=changed,changed);
+   await click('backup');await click('gFind');await click('gKeep');
+   await p.fill('[name=pw]',pass);await p.fill('[name=again]',pass);await submit();
+   if(changed){
+    await p.locator('.drive-error').waitFor();
+    assert.equal(await p.evaluate(()=>testDrive.state.daily),false);
+    await click('close');
+   }else await p.locator('dialog[open]').waitFor({state:'hidden'});
+  }
+  const kept2=await p.evaluate(()=>testDrive.calls.at(-1));
+  assert.equal(kept2.action,'keep');assert.deepEqual(JSON.parse(kept2.raw),mine);assert(!kept2.raw.includes(pass));
+  assert.deepEqual(await records(),mine);
+  assert.deepEqual(await p.evaluate(()=>[testDrive.state.daily,testDrive.state.versions.length]),[true,3]);
+  // Daily backup is on again, so the choice is no longer offered.
+  await click('backup');await click('gFind');await title('Backup found');
+  assert.equal(await p.locator('[data-act=gKeep]').count(),0);
+  await click('close');
   assert.deepEqual(errors,[]);
-  console.log('Google error recovery, invalid archives, version choice, cancel, failed writes, restore, account change, upload consent and resume after edits passed with a synthetic bridge.');
+  console.log('Google error recovery, invalid archives, version choice, cancel, failed writes, restore, account change, upload consent, resume after edits and keeping this phone’s records passed with a synthetic bridge.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -8,6 +8,8 @@
 4. Wait for a verified upload. Daily checks require a network connection and Android may delay them. The app writes a new encrypted copy when your records change. Older copies use Drive storage.
 5. On a new phone, select the same account. Choose a snapshot, enter its password and check the totals before replacing local records. The latest snapshot can resume daily backup. Review reminders after restoring.
 
+If you reconnect an account that already has backups and want to keep what is on this phone, choose **Keep this phone’s records** instead of restoring. Set a backup password. Daylight adds a new copy and turns on daily backup. Older copies stay in Drive with their own passwords, but the app lists only the five newest. Daily backup stops on any other phone using the same account.
+
 To resume on the same phone after pausing, select **Resume with this phone’s records** and enter the backup password. Daylight verifies the saved snapshot and adds a new copy with your current records. If another device saved a newer copy, check for backups and review it first. Save an independent encrypted file before changing devices. Use **Restore from a file** for manual exports.
 
 ## Registration and privacy

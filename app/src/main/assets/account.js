@@ -68,7 +68,7 @@ function driveWait(){
 }
 function googleAction(a){
  if(a==='offline'){startOffline();return true}
- if(!drive||!['gConnect','gFind','gOut','gStop','gNow','gRestore','gResume'].includes(a))return false;
+ if(!drive||!['gConnect','gFind','gOut','gStop','gNow','gRestore','gResume','gKeep'].includes(a))return false;
  googleStatus();if(google.busy){notify('A Google request is already in progress.');return true}
  if(a==='gRestore'){drivePrompt(true,driveVersion);return true}
  continuingDrive=false;
@@ -79,6 +79,21 @@ function googleAction(a){
    ${field('Backup password','pw','','password','required maxlength="256" autocomplete="off"')}
    ${btn('close','Cancel','soft')}`,'Back up and resume',f=>{
     continuingDrive=true;driveWait();drive.run('continue',f.pw,JSON.stringify(db),0)
+   });
+  return true
+ }
+ if(a==='gKeep'){
+  if(google.daily||!google.versions?.length)return true;
+  modal('Keep this phone’s records?',`<b class="account-email">${esc(google.email)}</b>
+   <p>Save the records on this phone as a new Drive backup and turn on daily updates. Nothing is restored, and older copies stay in Drive.</p>
+   <div class="panel stack"><small>On this phone now</small><b>${db.projects.length} projects · ${db.items.length} planner items</b>
+   <b>${Object.keys(db.logs).length} prayer days</b><b>${db.qaza.length} Qaza entries</b></div>
+   ${field('Create a backup password','pw','','password','required maxlength="256" autocomplete="off"')}
+   ${field('Confirm password','again','','password','required maxlength="256" autocomplete="off"')}
+   <small>Use at least 12 characters and keep it safe off this phone. Older copies still need their own password. Daylight lists the five newest copies, so restore an older one first if you need it. If another phone backs up to this account, its daily backup will stop.</small>
+   ${btn('close','Cancel','soft')}`,'Back up and enable daily updates',f=>{
+    if(f.pw.length<12||f.pw!==f.again)return notify('Use at least 12 characters and match both passwords.');
+    driveWait();drive.run('keep',f.pw,JSON.stringify(db),0)
    });
   return true
  }
@@ -104,7 +119,8 @@ function drivePrompt(found,selected=0){
  ${pw(found?'Backup password':'Create a backup password','pw')}
  ${found?'':pw('Confirm password','again')}
  <small>${found?'Use the separate password from the old phone. Previous file exports are under Restore from a file.':'Use at least 12 characters. Keep it safe off this phone. Your Google account cannot reset this password. Saved versions use Drive storage.'}</small>
- ${btn('close','Not now','soft')}`,found?'Review backup':'Back up and enable daily updates',f=>{
+ ${found&&!google.daily?btn('gKeep','Keep this phone’s records','soft'):''}
+ ${btn('close','Not now',found&&!google.daily?'text':'soft')}`,found?'Review backup':'Back up and enable daily updates',f=>{
   if(!found&&(f.pw.length<12||f.pw!==f.again))return notify('Use at least 12 characters and match both passwords.');
   driveVersion=Number(f.version||0);driveLatest=driveVersion===0;
   driveWait();drive.run(found?'open':'enable',f.pw,found?'':JSON.stringify(db),driveVersion)
