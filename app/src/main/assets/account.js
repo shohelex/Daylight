@@ -111,12 +111,19 @@ function drivePrompt(found,selected=0){
  });
  sheet.querySelector('[name=version]')?.addEventListener('change',e=>{$('#snapshotDetails').textContent=details(+e.target.value)});
 }
+// A result can arrive after its waiting sheet was dismissed. Leave any other open form alone.
+// The Backup screen has nothing to type, so it can be replaced and never shows an old status.
+const otherSheet=()=>sheet.open&&!['Google Drive','Disconnect Google?','Backup & restore'].includes($('#sheetTitle')?.textContent);
 window.driveResult=state=>{
  googleStatus();
  if(['found','empty','review'].includes(state)&&(!google.email||google.error==='storage'||(state==='found'&&!google.versions?.length))){
   drive.clear();state='storage';
  }
  if(page==='today')render(true);
+ // Do not open a backup prompt over a form that is being filled in.
+ if(['found','empty','review'].includes(state)&&otherSheet()){
+  drive.clear();return notify('Google Drive has replied. Close this form, then open Backup and choose Check for backups.')
+ }
  if(state==='found'||state==='empty'){
   if(welcoming){
    commit(()=>{db.setupComplete=true},()=>{welcoming=false;main.scrollTop=0});
@@ -128,6 +135,7 @@ window.driveResult=state=>{
   try{showRestore(drive.candidate(),true);return}catch{drive.clear();state='invalid'}
  }
  if(driveErrors[state]){
+  if(otherSheet())return notify(driveErrors[state]);
   const signIn=['cancel','incomplete','signIn','authorize','setup','network','access','services'].includes(state);
   const help=['cancel','incomplete','signIn','access','authorize'].includes(state)?'Choose your Google account and allow access to Daylight’s private Drive folder. To restore, choose the same account you used for backup.':'';
   modal('Google Drive',`<div class="drive-error"><p role="alert">${esc(driveErrors[state])}</p>${help?'<small>'+esc(help)+'</small>':''}</div>
@@ -138,6 +146,6 @@ window.driveResult=state=>{
   ${btn('backup','Backup options','text')}
   <small>For a separate backup file, choose Google Drive or device storage in Android’s file picker. Keep the backup password somewhere safe.</small>`);return;
  }
- if(sheet.open)sheet.close();
+ if(sheet.open&&!otherSheet())sheet.close();
  notify(({out:'Google disconnected. Local records kept.',saved:'Drive backup verified. Daily backup is on.',resumed:'Restored. Daily Drive backup is on.',once:'Saved to Drive. Turn automatic backups on again later.',paused:'Automatic Drive backup paused.'})[state]||'Check Backup for details.')
 };

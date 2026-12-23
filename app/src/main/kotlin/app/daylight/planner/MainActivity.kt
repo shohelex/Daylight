@@ -67,9 +67,13 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        timetable = intent.action == "app.daylight.planner.TIMETABLE"
-        calendar = intent.action == CALENDAR
-        review = intent.action == REVIEW
+        // A restored activity, or one reopened from Recents, still holds the intent of a
+        // notification that was already opened.
+        if (state == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            timetable = intent.action == "app.daylight.planner.TIMETABLE"
+            calendar = intent.action == CALENDAR
+            review = intent.action == REVIEW
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             setRecentsScreenshotEnabled(false)
             onBackInvokedDispatcher.registerOnBackInvokedCallback(0) { navigateBack() }

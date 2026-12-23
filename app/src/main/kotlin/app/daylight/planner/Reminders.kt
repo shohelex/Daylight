@@ -99,6 +99,7 @@ private object Alerts {
             for (i in 0..7) n.cancel(TIMED + i)
             return old.isEmpty() || file.save("{}")
         }
+        if (replacement != null) keepEvents(plan, previous)
         val now = System.currentTimeMillis()
         val zoneChanged = event == Intent.ACTION_TIMEZONE_CHANGED
         val batch = advanceQueue(plan, now, zoneChanged)

@@ -28,6 +28,14 @@ internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, v
 
 internal data class AlertBatch(val due: List<TimeAlert>, val reviewDue: Boolean, val next: Long?)
 
+// Automatic location is unknown on every launch until a fix arrives, and a lookup can fail.
+// Keep the queue from the last fix when the time zone and reminder choices still match.
+internal fun keepEvents(plan: JSONObject, previous: JSONObject) {
+    if (!plan.optBoolean("awaiting") || !previous.optBoolean("enabled")) return
+    if (listOf("zone", "basis").any { plan.optString(it) != previous.optString(it) }) return
+    previous.optJSONArray("events")?.let { plan.put("events", it) }
+}
+
 internal fun advanceQueue(plan: JSONObject, now: Long, resetZone: Boolean): AlertBatch {
     val checks = plan.optBoolean("checks", true)
     val old = plan.optJSONArray("times") ?: JSONArray()

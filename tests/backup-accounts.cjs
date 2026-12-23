@@ -180,6 +180,26 @@ const outdated=/test(?:er| list| account| build)|private preview|preview is priv
   assert.match(await p.innerText('#error'),/Wait for Google Drive/);
   assert.deepEqual(await records(),edited);
   assert.equal((await actions()).at(-1),'find');
+  // Late replies leave an unrelated form open, and a declined file request is not reported as saved.
+  await click('close');await click('add');await p.fill('dialog [name=title]','Keep this draft');
+  for(const reply of ['saved','network','found','empty','review']){
+   await p.evaluate(reply=>window.driveResult(reply),reply);
+   assert.equal(await p.inputValue('dialog [name=title]'),'Keep this draft');
+  }
+  await click('close');await p.evaluate(()=>DaylightBackup.pick=()=>false);
+  await click('backup');await click('import');await p.fill('[name=pass]',pass);await submit();
+  assert.match(await p.innerText('#error'),/still running/);
+  assert.equal(await p.evaluate(()=>backupBusy),false);
+  // The earlier update finishing must not close this form or claim that it was saved.
+  await p.evaluate(()=>window.backupResult('saved'));
+  assert.equal(await p.innerText('#sheetTitle'),'Restore a backup');
+  assert.match(await p.innerText('#error'),/not been submitted/);
+  await p.evaluate(()=>DaylightBackup.pick=()=>true);await p.fill('[name=pass]',pass);await submit();
+  await p.evaluate(()=>window.backupResult('canceled'));
+  assert.equal(await p.evaluate(()=>sheet.open),false);
+  // The Backup screen itself closes on a Drive result, so it cannot show an old status.
+  await click('backup');await p.evaluate(()=>window.driveResult('saved'));
+  assert.equal(await p.evaluate(()=>sheet.open),false);
   assert.deepEqual(errors,[]);
   console.log('Google error recovery, invalid archives, version choice, cancel, failed writes, restore, account change, upload consent and resume after edits passed with a synthetic bridge.');
  }finally{await browser.close()}

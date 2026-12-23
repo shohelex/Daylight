@@ -23,7 +23,7 @@ internal fun calendarMatch(rules: Set<String>, day: LocalDate): Boolean {
         (wd == 0 && ((n == 2 && "second" in rules) || (left < 7 && "last" in rules)))
 }
 
-// Only pending timestamps and delivered local dates are kept in the encrypted alarm file.
+// Only pending timestamps and delivered local times are kept in the encrypted alarm file.
 // Read the current planner at each wakeup so edits and exceptions apply even after a reboot.
 internal fun advanceCalendar(items: JSONArray, plan: JSONObject, previous: JSONObject, now: Long,
                              zone: ZoneId, resetZone: Boolean): CalendarBatch {
@@ -48,10 +48,11 @@ internal fun advanceCalendar(items: JSONArray, plan: JSONObject, previous: JSONO
         val moved = mutableSetOf<String>()
         val destinations = mutableSetOf<LocalDate>()
         var first: Long? = null
-        val lastDay = priorSent?.optString(id).orEmpty()
-        if (lastDay.isNotEmpty()) sent.put(id, lastDay)
+        val last = priorSent?.optString(id).orEmpty()
+        if (last.isNotEmpty()) sent.put(id, last)
         fun consider(day: LocalDate, original: String) {
-            if (day < today || states.has(original) || sent.optString(id) == day.toString()) return
+            // A new time later the same day is due again. Version 0.6.3 stored only the date.
+            if (day < today || states.has(original) || sent.optString(id) in setOf("$day", "$day $at")) return
             // atZone shifts a nonexistent spring time forward and uses one offset in autumn.
             val local = day.atTime(at).atZone(zone)
             if (local.toLocalDate() != day) return
@@ -59,7 +60,7 @@ internal fun advanceCalendar(items: JSONArray, plan: JSONObject, previous: JSONO
             if (epoch > now) first = minOf(first ?: epoch, epoch)
             else if (!resetZone && priorAt?.optLong(id) == epoch) {
                 due.add(CalendarNotice(id, t.getString("name").take(100), local.toLocalTime()))
-                sent.put(id, day.toString())
+                sent.put(id, "$day $at")
             }
         }
         for (j in 0 until moves.length()) {

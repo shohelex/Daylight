@@ -44,6 +44,17 @@ class CalendarAlertsTest {
         assertTrue(advance(t, at-1000).due.isEmpty())
         assertTrue(advance(t, at).due.isEmpty())
     }
+    @Test fun newTimeLaterTheSameDay() {
+        val t = item()
+        val at = time("2024-01-01")
+        advance(t, at-1000)
+        assertEquals(1, advance(t, at).due.size)
+        t.put("time","15:00")
+        assertEquals(time("2024-01-01","15:00"), advance(t, at+60000).next)
+        assertEquals(1, advance(t, time("2024-01-01","15:00")).due.size)
+        plan = JSONObject().put("calendarSent", JSONObject().put("lecture","2024-01-01"))
+        assertNull(advance(t, at+60000).next)
+    }
     @Test fun leapDaysAndNoExpiryAfter42Days() {
         val t = item("day31")
         assertEquals(time("2024-03-31"), advance(t, time("2024-01-31")).next)

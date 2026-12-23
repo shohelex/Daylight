@@ -28,6 +28,17 @@ class AlertPlanTest {
         val manual=plan("[[200,4,400,400]]").put("auto",false)
         assertEquals(200L,advanceQueue(manual,100,true).next)
     }
+    @Test fun keepAlertsUntilLocationReturns() {
+        fun saved() = plan("[[200,1,400,400]]").put("enabled",true).put("zone","Asia/Dhaka").put("basis","a")
+        fun waiting() = plan("[]").put("awaiting",true).put("zone","Asia/Dhaka").put("basis","a")
+        fun next(p: JSONObject, old: JSONObject): Long? { keepEvents(p,old); return advanceQueue(p,100,false).next }
+        assertEquals(200L,next(waiting(),saved()))
+        assertNull(next(waiting().put("awaiting",false),saved()))
+        assertNull(next(waiting().put("zone","Europe/London"),saved()))
+        assertNull(next(waiting().put("basis","b"),saved()))
+        assertNull(next(waiting(),saved().put("enabled",false)))
+        assertNull(next(waiting(),JSONObject()))
+    }
     @Test fun legacyReview() {
         val p=JSONObject("""{"clock":"20:00","times":[100,300]}""")
         val batch=advanceQueue(p,100,false)

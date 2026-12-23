@@ -36,6 +36,29 @@ class DriveTest {
         corrupt=true
         assertThrows(DriveFailure::class.java){api.upload(data,"")}
     }
+    @Test fun recognizeOwnCopyAfterALostReply() {
+        val data=ByteArray(65){it.toByte()}
+        var stored=""
+        val api=DriveApi(Transport { method,url,_,_ ->
+            when(method) {
+                "POST" -> Reply(byteArrayOf(),"https://www.googleapis.com/upload/drive/v3/files?upload_id=abc")
+                "PUT" -> { stored=meta;throw java.net.SocketTimeoutException() }
+                else -> if(url.contains("alt=media")) Reply(data) else """{"files":[$stored]}""".response()
+            }
+        })
+        assertNull(api.confirm("",fingerprint(data)))
+        assertThrows(java.net.SocketTimeoutException::class.java){api.upload(data,"")}
+        assertEquals("snapshot",api.confirm("",fingerprint(data))?.id)
+        assertNull(api.confirm("",fingerprint(ByteArray(65))))
+        assertNull(api.confirm("",""))
+        assertNull(api.confirm("snapshot",fingerprint(data)))
+    }
+    @Test fun rateLimitsCanBeRetried() {
+        fun body(reason:String)="""{"error":{"errors":[{"domain":"usageLimits","reason": "$reason"}],"code":403}}"""
+        for(reason in listOf("userRateLimitExceeded","rateLimitExceeded","dailyLimitExceeded"))assertEquals("network",deniedReason(body(reason)))
+        for(reason in listOf("insufficientFilePermissions","storageQuotaExceeded"))assertEquals("access",deniedReason(body(reason)))
+        assertEquals("access",deniedReason(""))
+    }
     @Test fun endpoints() {
         assertFalse(trustedEndpoint("http://www.googleapis.com/"))
         assertFalse(trustedEndpoint("https://www.googleapis.com.example.org/"))

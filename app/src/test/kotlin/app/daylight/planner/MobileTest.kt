@@ -15,7 +15,8 @@ class MobileTest {
         assertEquals("setup",googleFailure(10))
         assertEquals("incomplete",googleFailure(16))
         assertEquals("signIn",googleFailure(12500))
-        assertEquals("network",googleFailure(7))
+        for (code in listOf(7,8,20,22)) assertEquals("network",googleFailure(code))
+        assertEquals("authorize",googleFailure(4))
     }
     @Test fun sixCompleteRecordings() {
         for (qari in 0..5) for (chapter in 1..114) {

@@ -35,6 +35,8 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
  assert(plan.events.length>=42*11);
  assert(plan.events.every(([t,k,b,exp],i)=>exp>t&&b>=t&&(!i||t>=plan.events[i-1][0])));
  for(const [k,values] of [[0,[30,15,5]],[1,[15,12]]])assert.deepEqual(plan.events.filter(e=>e[1]===k).slice(0,values.length).map(e=>(e[2]-e[0])/60000),values);
+ const waiting=await p.evaluate(()=>{db.place.mode='auto';syncReminders(true);return window.plan});
+ assert.equal(plan.awaiting,false);assert.equal(waiting.awaiting,true);assert.equal(waiting.events.length,0);assert.equal(waiting.basis,plan.basis);
  await p.reload();await act('alerts');assert.equal(await p.inputValue('[name=iftarExtra]'),'12');
  await p.uncheck('[name=enable]');await save();assert.equal((await p.evaluate(()=>window.plan)).events.length,0);
  const late=async(i,kind,reason,time)=>{

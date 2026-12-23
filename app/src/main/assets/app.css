@@ -372,6 +372,12 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .repeat-week{border-top:1px solid var(--line)}
 .repeat-picker .alarm-preview{overflow-wrap:anywhere}
 @media(max-width:370px){.repeat-row,.repeat-dates{gap:3px}.repeat-row label,.repeat-dates label{font-size:.78rem}}
-
-
-
+/* These cards keep their light background, so they keep the light text colors too. */
+@media(prefers-color-scheme:dark){
+ .prayer-face,.caution-card,.fast-block,.solar-band,.avoid-band,.margin-settings,#surahs,.fast-week details[open]{color-scheme:light;--paper:#fffaf4;--ink:#30223e;--sub:#725c67;--rose:#8d384d;--line:#efdbd1;--primary:#713752;color:var(--ink)}
+ .guide-row.upcoming,.guide-row.avoid-now{--sub:#725c67}
+ .reader .arabic{color:var(--ink)}
+ .study-note{color:var(--green)}
+ .reading-card .soft{color:#246761}
+ .reader details summary,.item-reminder .checkline,.repeat-picker summary{color:var(--rose)}
+}

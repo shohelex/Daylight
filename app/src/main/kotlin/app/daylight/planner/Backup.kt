@@ -179,8 +179,8 @@ class BackupBridge(private val host: MainActivity) {
     @JavascriptInterface fun status() = Copies.status(c)
     @JavascriptInterface fun candidate(): String? = pending
     @JavascriptInterface fun discard() { pending = null }
-    @JavascriptInterface fun pick(restore: Boolean, pass: String, daily: Boolean, raw: String) {
-        if (busy || pass.length !in 1..256 || raw.length > 4000000) return
+    @JavascriptInterface fun pick(restore: Boolean, pass: String, daily: Boolean, raw: String): Boolean {
+        if (busy || pass.length !in 1..256 || raw.length > 4000000) return false
         busy = true
         host.runOnUiThread {
             password = pass.toCharArray()
@@ -195,6 +195,7 @@ class BackupBridge(private val host: MainActivity) {
             try { host.startActivityForResult(intent, 74) }
             catch (_: Exception) { clear(); finish("error") }
         }
+        return true
     }
     @JavascriptInterface fun refresh() {
         if (busy) return

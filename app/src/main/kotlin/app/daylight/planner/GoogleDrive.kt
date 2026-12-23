@@ -32,7 +32,7 @@ private fun request(email: String?) = AuthorizationRequest.builder()
 internal fun googleFailure(status: Int): String = when(status) {
     10 -> "setup"
     16, 12501 -> "incomplete"
-    7, 14, 15 -> "network"
+    7, 8, 14, 15, 20, 21, 22 -> "network" // Includes internal and reconnection errors, which can be retried.
     17, 18 -> "services"
     12500 -> "signIn"
     else -> "authorize"
@@ -79,21 +79,32 @@ private object DriveStore {
         check(c.getSystemService(JobScheduler::class.java).schedule(job) == JobScheduler.RESULT_SUCCESS)
         write(c,cfg)
     }
+    fun adopt(c: Context, cfg: JSONObject, api: DriveApi) {
+        val copy = api.confirm(cfg.optString("head"),cfg.optString("pending")) ?: return
+        cfg.put("head",copy.id).put("last",copy.time)
+        cfg.remove("hash")
+        cfg.remove("pending")
+        write(c,cfg)
+    }
     fun refresh(c: Context, cfg: JSONObject, api: DriveApi, supplied: String? = null) {
         val text = supplied ?: checkNotNull(PlannerStore(c).read())
         if (text.isEmpty() && supplied == null) return
         check(text.isNotBlank() && text.length <= 4_000_000 && JSONObject(text).getInt("v") == 1)
         val hash = digest(text.toByteArray())
+        adopt(c,cfg,api)
         val head = cfg.optString("head")
         if (hash == cfg.optString("hash")) {
             if (api.list().firstOrNull()?.id != head) throw DriveFailure("changed")
         } else {
             val key = decode(cfg.getString("secret"))
             val data = try { Archive.seal(text,decode(cfg.getString("salt")),key) } finally { key.fill(0) }
+            // Save only the fingerprint first. A new password or key is kept after the upload is verified.
+            write(c,read(c).put("pending",fingerprint(data)))
             val uploaded = api.upload(data, head)
             cfg.put("head",uploaded.id).put("last",uploaded.time).put("hash",hash)
         }
         cfg.remove("error")
+        cfg.remove("pending")
         write(c,cfg)
     }
     fun failure(c: Context, reason: String) {
@@ -199,6 +210,7 @@ class GoogleDriveBridge(private val host: MainActivity) {
             val cfg = DriveStore.read(c)
             val user = api.user(cfg.optString("sub").ifBlank { null })
             val found = api.list()
+            DriveStore.adopt(c,cfg,api)
             checkLatest(cfg,found)
             cfg.put("email",user.email).put("name",user.firstName).put("sub",user.subject)
             cfg.remove("error")
@@ -225,7 +237,9 @@ class GoogleDriveBridge(private val host: MainActivity) {
                     "logout" -> { DriveStore.stop(c,JSONObject()); clear(); choices = emptyList(); "out" }
                     "pause" -> { DriveStore.stop(c,cfg); "paused" }
                     "find" -> {
-                        choices = silent(c,cfg).list()
+                        val api = silent(c,cfg)
+                        DriveStore.adopt(c,cfg,api)
+                        choices = api.list()
                         checkLatest(cfg,choices)
                         if (choices.isNotEmpty()) "found" else "empty"
                     }
@@ -233,6 +247,7 @@ class GoogleDriveBridge(private val host: MainActivity) {
                         if (cfg.has("secret")) throw DriveFailure("changed")
                         val api = silent(c,cfg)
                         if (action == "continue") {
+                            DriveStore.adopt(c,cfg,api)
                             api.unlockLatest(cfg.optString("head"),pass) { salt,key ->
                                 cfg.put("salt",encode(salt)).put("secret",encode(key))
                             }
@@ -278,6 +293,7 @@ class GoogleDriveBridge(private val host: MainActivity) {
                         for (k in listOf("salt","secret","head","last")) cfg.put(k,options.get(k))
                         cfg.remove("hash")
                         cfg.remove("error")
+                        cfg.remove("pending")
                         DriveStore.schedule(c,cfg)
                         "resumed"
                     }

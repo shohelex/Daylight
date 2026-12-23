@@ -39,7 +39,10 @@ function syncReminders(force=false){
   const checks=enabled&&db.alerts?.checks!==false;
   const times=enabled&&checks?reminderPlan(db,Date.now(),dailyTimes(),checkWindows()):[];
   const place=reminderPlace(),events=enabled?timeQueue(db.alerts,place,db.place,db.prayerMargins,Date.now()):[];
-  const plan=JSON.stringify({enabled:enabled||calendar,calendar,checks,clock,times,events,auto:db.place?.mode==='auto',zone:place?.zone||deviceZone()});
+  // Without a recent fix the phone keeps its last timed alerts, if these choices are unchanged.
+  const auto=db.place?.mode==='auto',a=db.alerts||{};
+  const basis=JSON.stringify([db.place?.method,db.place?.asr,db.prayerMargins||defaultMargins,a.suhoor,a.iftar,a.solar]);
+  const plan=JSON.stringify({enabled:enabled||calendar,calendar,checks,clock,times,events,auto,awaiting:enabled&&auto&&!place,basis,zone:place?.zone||deviceZone()});
   if(force||calendar||plan!==lastAlertPlan){
    alertError=!alerts.replace(plan);
    lastAlertPlan=alertError?'':plan;
@@ -269,7 +272,7 @@ function backupForm(restore){
    const raw=restore?'':JSON.stringify(db);
    backupBusy=true;$('#error').textContent='Working…';
    try{
-    if(cloud){cloud.pick(restore,f.pass,!!f.autoCopy,raw);sheet.querySelectorAll('[type=password]').forEach(el=>el.value='');return}
+    if(cloud){if(cloud.pick(restore,f.pass,!!f.autoCopy,raw)===false){backupBusy=false;return notify('Another file update is still running. Wait for it to finish, then try again.')}sheet.querySelectorAll('[type=password]').forEach(el=>el.value='');return}
     const result=await webBackup(restore,f.pass,raw,f.archive);
     backupBusy=false;
     if(restore)showRestore(result);
@@ -278,13 +281,16 @@ function backupForm(restore){
  });
 }
 window.backupResult=state=>{
- backupBusy=false;
+ // An update of the linked file can finish while a save or restore form is still being filled in.
+ const submitted=backupBusy;backupBusy=false;
  if(state==='review'){
   try{showRestore(cloud.candidate());cloud.discard();return}
   catch(e){cloud.discard();state='invalid'}
  }
  const messages={saved:'File saved and verified. Check Drive sync.',scheduled:'Verified. Daily updates are on.',oneOff:'File saved. This location did not allow daily updates.',invalid:'Check the file and password. No records changed.',canceled:'File selection canceled.',failed:'Could not update the linked file. Save a new copy.',paused:'Daily updates are off.',error:'Could not verify the file. Your records are still on the phone.'};
- if(sheet.open&&['Save a backup','Restore a backup','Backup & restore'].includes($('#sheetTitle')?.textContent))sheet.close();
+ const title=sheet.open?$('#sheetTitle')?.textContent:'',form=['Save a backup','Restore a backup'].includes(title);
+ if(form&&!submitted&&state==='saved')return notify('The linked file was updated. This form has not been submitted yet.');
+ if(title==='Backup & restore'||(form&&submitted))sheet.close();
  notify(messages[state]||messages.error);
 };
 function backupAction(a){

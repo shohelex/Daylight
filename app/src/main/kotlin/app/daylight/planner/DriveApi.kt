@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.time.Instant
 import javax.net.ssl.HttpsURLConnection
 
@@ -26,6 +27,13 @@ internal fun trustedEndpoint(url: String): Boolean {
     val uri = URI(url)
     return uri.scheme == "https" && uri.rawAuthority == "www.googleapis.com" && uri.fragment == null
 }
+
+// Drive also answers 403 when requests arrive too fast. Only the other reasons need the user.
+internal fun deniedReason(body: String): String =
+    if (Regex("\"reason\"\\s*:\\s*\"(userRateLimitExceeded|rateLimitExceeded|dailyLimitExceeded)\"").containsMatchIn(body)) "network"
+    else "access"
+internal fun fingerprint(data: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
 
 internal class GoogleTransport(private val bearer: String) : Transport {
     override fun request(method: String, url: String, body: ByteArray?, limit: Int): Reply {
@@ -50,7 +58,9 @@ internal class GoogleTransport(private val bearer: String) : Transport {
             when (c.responseCode) {
                 200, 201 -> Unit
                 401 -> throw DriveFailure("authorize")
-                403 -> throw DriveFailure("access")
+                403 -> throw DriveFailure(deniedReason(runCatching {
+                    c.errorStream?.use { String(it.readBytes(), Charsets.UTF_8) }
+                }.getOrNull().orEmpty()))
                 404 -> throw DriveFailure("changed")
                 else -> throw DriveFailure("network")
             }
@@ -115,6 +125,13 @@ internal class DriveApi(private val transport: Transport) {
         if (data.size != latest.size) throw DriveFailure("invalid")
         try { Archive.open(data, pass, reuse) }
         catch (_: Exception) { throw DriveFailure("invalid") }
+    }
+    // The reply to an upload can be lost after Drive saved the file. Recognize that copy
+    // by its fingerprint, so it is not mistaken for one from another phone.
+    fun confirm(head: String, pending: String): Remote? {
+        if (pending.isEmpty()) return null
+        val latest = list().firstOrNull() ?: return null
+        return latest.takeIf { it.id != head && fingerprint(download(it.id)) == pending }
     }
     fun upload(payload: ByteArray, expectedHead: String): Remote {
         require(payload.size in 49..MAX_FILE)
