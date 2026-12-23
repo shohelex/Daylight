@@ -14,7 +14,7 @@ The signed Daylight Android preview is registered for private testing. The Andro
 
 ## Public access
 
-The [homepage](https://shohelex.github.io/), [privacy policy](https://shohelex.github.io/privacy.html) and [terms](https://shohelex.github.io/terms.html) are public. Google OAuth remains in Testing. Verify website ownership in Search Console and configure the branding links before requesting production access. A separate build needs registration of its own signing certificate. Never commit a signing key or credentials.
+The [homepage](https://shohelex.github.io/daylight/), [privacy policy](https://shohelex.github.io/privacy.html) and [terms](https://shohelex.github.io/terms.html) are public. Google OAuth remains in Testing. Verify website ownership in Search Console and configure the branding links before requesting production access. A separate build needs registration of its own signing certificate. Never commit a signing key or credentials.
 
 ## Acceptance checks on two Google-enabled devices
 

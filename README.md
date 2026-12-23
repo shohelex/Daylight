@@ -1,7 +1,7 @@
 # Daylight
 Daylight is an Android app for daily worship and planning. Track Salah and Qaza, check local prayer and fasting times, read the Quran and Hadith, and listen to your favorite Qari. Organize tasks, seminars and long-term projects with recurring reminders, then back up your records to your own Google Drive and restore them on a new phone.
 
-[Website](https://shohelex.github.io/) · [Privacy policy](https://shohelex.github.io/privacy.html) · [Terms of service](https://shohelex.github.io/terms.html)
+[Website](https://shohelex.github.io/daylight/) · [Privacy policy](https://shohelex.github.io/privacy.html) · [Terms of service](https://shohelex.github.io/terms.html)
 
 **Android preview 0.6.2** · Direct Google Drive backup is currently limited to the Google OAuth test audience. Other users can choose an encrypted file through the Android document picker.
 
