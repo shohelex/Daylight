@@ -1,0 +1,60 @@
+'use strict';
+const {chromium}=require('playwright'),path=require('path'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('url');
+const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../releases/Daylight-preview.html':'../app/src/main/assets/index.html')).href;
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
+ try{
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',timezoneId:'Asia/Dhaka'});
+ p.setDefaultTimeout(7000);
+ const errors=[];p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+ const shot=name=>p.screenshot({path:path.join(process.argv[2]||'.',name+'.png')});
+ const act=async(a,v)=>(await p.locator('dialog[open]').count()?p.locator('dialog[open]'):p).locator('[data-act="'+a+'"]'+(v!==undefined?'[data-value="'+v+'"]':'')).first().click();
+ const save=()=>p.locator('dialog button[type=submit]').click();
+ await p.addInitScript(()=>{
+  window.events=[];window.fixes=[];window.signIn='incomplete';
+  window.DaylightStore={read:()=>localStorage.getItem('mobile')||'',save:raw=>{localStorage.setItem('mobile',raw);return true}};
+  window.DaylightDrive={status:()=>'{}',clear:()=>{},connect:()=>setTimeout(()=>window.driveResult(window.signIn),15)};
+  window.TravelLocation={locate:(ask,id)=>fixes.push({ask,id}),openSettings:device=>events.push(['settings',device]),stop:()=>{}};
+  window.DaylightAudio={play:(...args)=>{events.push(args);window.recitationState('playing',args[1])},stop:()=>events.push('stop')};
+ });
+ await p.goto(target);await act('gConnect');
+ await p.getByText(/sign-in did not finish/).waitFor();await shot('google-retry');
+ await p.evaluate(()=>window.signIn='setup');await act('gConnect');
+ await p.getByText(/app configuration error/).waitFor();
+ assert.equal(await p.evaluate(()=>localStorage.getItem('mobile')),null);
+ await act('offline');await save();await act('place');await p.selectOption('[name=place]','Dhaka');await save();
+ await act('place');await act('here');assert.match(await p.innerText('#fixStatus'),/Finding/);
+ const result=(status,extra={})=>p.evaluate(([status,extra])=>daylightPosition({status,request:fixes.at(-1).id,...extra}),[status,extra]);
+ await result('disabled');assert.match(await p.innerText('#fixStatus'),/Turn on Location/);
+ await act('fixSettings');assert.deepEqual(await p.evaluate(()=>events.pop()),['settings',true]);
+ await act('here');await result('denied');await act('fixSettings');assert.deepEqual(await p.evaluate(()=>events.pop()),['settings',false]);
+ await act('here');await result('timeout');await shot('location-retry');
+ assert.equal(await p.evaluate(()=>db.place.mode),'Dhaka');
+ await act('here');await act('close');await act('place');
+ assert.equal(await p.isEnabled('[data-act=here]'),true,'A dismissed request cannot lock the new form');
+ await result('ok',{lat:25,lon:92,timestamp:Date.now()});
+ assert.equal(await p.evaluate(()=>db.place.mode),'Dhaka');
+ await act('here');await p.evaluate(()=>daylightPosition({status:'ok',request:fixes[0].id,lat:20,lon:10,timestamp:Date.now()}));
+ assert.equal(await p.evaluate(()=>db.place.mode),'Dhaka');
+ await result('ok',{lat:23.81,lon:90.41,timestamp:Date.now(),cached:true});
+ assert.equal(await p.evaluate(()=>db.place.mode),'auto');assert.match(await p.innerText('#fixStatus'),/Recent phone location/);await shot('location-ready');
+ await act('close');await p.evaluate(()=>daylightResume());await result('unavailable');
+ assert.equal(await p.evaluate(()=>schedule()?.place.lat),23.81);
+ assert(!JSON.stringify(await p.evaluate(()=>db.place)).includes('23.81'));
+ await act('place');await act('here');await p.selectOption('[name=place]','London');await save();
+ await result('ok',{lat:23.81,lon:90.41,timestamp:Date.now()});
+ assert.equal(await p.evaluate(()=>db.place.mode),'London');
+ await act('page','library');await act('read','q114|1');await act('next');await act('listen');
+ assert.equal(await p.inputValue('[name=playback]'),'surah');await p.selectOption('[name=voice]','2');await shot('audio-full');
+ await act('playAudio');assert.deepEqual(await p.evaluate(()=>events.at(-1)),[114,1,2,true]);
+ await act('next');assert.match(await p.innerText('#audioState'),/Full surah/);
+ assert.equal(await p.evaluate(()=>events.length),1);
+ await act('listen');await act('listen');await p.selectOption('[name=playback]','ayah');await shot('audio-single');
+ await act('playAudio');assert.deepEqual(await p.evaluate(()=>events.at(-1)),[114,3,2,false]);
+ await p.evaluate(()=>window.recitationState('stopped',3));
+ await p.reload();await act('read','q114|3');await act('listen');assert.equal(await p.inputValue('[name=playback]'),'ayah');
+ assert.equal(await p.inputValue('[name=voice]'),'2');assert.deepEqual(errors,[]);
+ console.log('Sign-in retry, offline entry, manual preservation, stale callbacks, location recovery and both audio modes passed.');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

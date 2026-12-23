@@ -1,0 +1,75 @@
+# Daylight 0.6.2 preview checks
+
+## Calendar reminders
+
+- All 23 Kotlin tests passed. Seven calendar tests check weekday positions, all numbered dates, the end of February, overlapping rules, rescheduling, completion, skips, time zones, daylight saving, simultaneous items and delivery after the schedule reloads.
+- Across 72 months, the calendar model checked 4,824 rule and month combinations in each of Asia/Dhaka, America/New_York and Pacific/Auckland, alongside 413 previous checks per time zone. Browser tests ran on the source and generated standalone page. They checked the two monthly tabs at five widths, mixed selection, invalid end dates, persistence, permission requests and independent reminder controls.
+- On the Android 16 emulator, one item was scheduled for both the fourth Wednesday and the 23rd of every month. Both matched December 23, 2026. Android posted a single notification during the 3 PM minute, and tapping it opened that date in Day view. The previous prayer alarm stayed scheduled. Without precise alarm access Android delayed the notification by several seconds. Delivery on Samsung hardware remains unverified.
+
+## 0.6.1 checks
+
+## Private backup, current location and Quran playback
+
+- All 16 Kotlin tests passed. Each run of the 413 JavaScript checks passed in Asia/Dhaka, America/New_York and Pacific/Auckland. Browser checks ran against both the source and the standalone preview. They covered incomplete Google authorization, retry, encrypted file recovery, simulated backup discovery, prayer and reading history, reminders and both playback modes.
+- Upgraded a private Android 16 emulator from 0.6.0 and confirmed the saved Dhaka setting survived. With no position available, the app timed out after 12 seconds and offered retry. Closing and reopening the dialog during a lookup kept the button responsive. A simulated Android network location near Chattogram then updated the map, city and prayer timetable. These were simulated coordinates. Samsung provider behavior needs a device check.
+- Checked that full-surah mode starts at ayah 1 and single-ayah mode uses the displayed ayah. Verified that browsing within a playing surah does not restart the stream. Checked that the selected mode and Qari survive a reload. The first and last surah URLs for all six Qaris responded with audio. Android reported active Al-Faatiha playback while the emulator screen was locked. Playback ended with the reading position and read count intact. Selecting Single ayah then played ayah 1 once and stopped. The emulator was muted, so listening quality needs a device check. Only a sample of recordings was tested.
+- The Android OAuth package and certificate, enabled Drive API, four scopes and one test account were verified in the Google console. The emulator lacks Google Play services. Live sign-in, an actual encrypted upload, scheduled updates and a second-device restore remain open checks. See [Google testing instructions](GOOGLE.md).
+
+## 0.6.0 reminders, Salah progress and repeated reading
+
+- Installed the signed 0.5.1 APK on a fresh private Android 16 virtual device, saved Dhaka, then installed 0.6.0 over it. The city survived the upgrade. Swiped through Today and the Reminders dialog with hidden scrollbars. Screens are in tests/evidence/android-v60-*.png.
+- Enabled 30 and 5 minutes before Suhoor ends, 15 minutes before Iftar, and both edges of all three solar windows. Granted notifications through the Android prompt. Checked a private test notification and the next scheduled alarm against the Dhaka timetable. With Daylight in the background, advanced only the emulator clock and verified private Android notifications for the Zawal start at 11:47 AM, end at 11:58 AM, Iftar warning at 5:02 PM and next-day Suhoor warning at 4:47 AM. Restored the clock. These checks verify delivery under simulated clock changes. Real battery-saving delays and audio on Samsung hardware remain untested.
+- Recorded a delayed Fajr within its window in the emulator. Weekly progress showed one completion and two rakats. Browser tests covered separate on-time, within-time, made-up, outstanding and deferred entries, all four graph ranges, the seven-bar layout, and a prayer due December 31 but made up January 1. Encrypted restore kept two on-time prayers plus a distinct Maghrib make-up for a total of three completed prayers and nine main rakats.
+- Repeated a Hadith, read and repeated An-Naas, reloaded in the middle of the repeat, then used a 6,235-ayah fixture to finish the Quran and begin again. Checked the completed reading date, retained bookmark, Hadith, counts, next reading progress and invalid duplicate rejection.
+- Both source and standalone browser builds passed the UI tests. The temporary clock simulator exercised the 15-minute Suhoor alert, Fajr and Iftar transitions and reload reset. Kotlin passed five alert tests, five Drive tests and three calendar tests. The new browser cases are in tests/progress-ui.cjs.
+
+## Fasting timers and prayer restrictions
+
+- The former inline Tomorrow label shifted the countdown by 25 pixels at 320 CSS pixels wide and by 27 pixels at 390, both with a 19-pixel root font. The new shared rows aligned at widths 320, 360, 390, 412 and 432 with 15- and 19-pixel root text. Checked both Today and its timetable dialog.
+- Browser tests checked exact time labels and remaining seconds immediately before and at Fajr and Maghrib, during the separate one-minute notice, after dismissal and at midnight. A Dhaka case correctly shows 24 hours and 1 minute for tomorrow when the next day’s time is a minute later.
+- Home displays all three estimated solar restrictions, with two additional conditional reminders for Nafl. The active window is highlighted on the dashboard and on Sun & night. The separate test page ran both eight-second countdowns, highlighted each restriction and discarded test changes on reload.
+- Verified the signed 0.5.1 update over 0.5.0 on Android 16. The selected Dhaka location persisted. See tests/evidence/android-v51-live.png, android-v51-forbidden.png and android-v51-today.png. The Android unit tests and all 390 JavaScript checks passed, with the JavaScript checks repeated under three time zones. Both regular browser builds passed the regression suite.
+
+## Live prayer and fasting timetable
+
+- 88 timetable checks ran alongside the original 302 checks under Asia/Dhaka, America/New_York and Pacific/Auckland. Covered eight methods, actual sunset versus Maghrib, a different sunrise cutoff, clock changes, midnight, dawn, exact caution boundaries, last third of the night, polar fallback, custom margins and rejection of invalid restored values.
+- Both source and bundled web builds passed five screen widths, simulated clock transitions, location changes, margin persistence, reset and expanded week details. The existing planner, reading, welcome and recovery scenarios passed. Run tests/timetable.cjs and tests/timetable-ui.cjs as described in README.md.
+- Android 16 ran the signed 0.5.0 update over 0.4.2. Selected Dhaka, viewed the three margins, observed the counters decreasing, and checked Today, Sun & night and 7 days at 1440 × 3120. Eight Kotlin tests passed. Evidence is under tests/evidence with names starting android-v50 and v50.
+- The tests verify behavior and calculations against the bundled library. Local mosque comparison, scholarly review of the margins, actual travel and Samsung hardware tests remain open.
+
+## Changes in 0.4
+
+- The developer credit opened from the welcome page, Today and About Daylight. Browser tests verified both destinations, the name and horizontal fit at 390 and 320 CSS pixels. An Android 16 upgrade retained the last reading position and showed the credit card. Without a mail app the card displayed the address and an error. No email was sent. External app handling on a physical phone remains untested.
+- Both browser builds passed the welcome and recovery scenarios for a new user, offline restart, canceled sign-in, restore discovery, explicit opt-in and no premature backup. Simulated accounts exercise the UI without accessing anyone’s Drive. The installed Android preview displayed the welcome page, accepted a preferred name offline and personalized Today.
+- Gradle built the release APK with the same preview signing certificate. Five Kotlin tests passed using simulated Drive replies for discovery, account identity, incomplete searches, conflicts, upload verification and allowed URLs. Three calendar tests verified date matching, old or incomplete source rejection and the local month-end fallback. A live emulator request displayed the Bangladesh regional calendar and Android registered its scheduled job. The 20 and 40 minute intervals were checked in the schedule. A real month-end observation remains untested.
+- Source and standalone browser tests exercised the greeting, location picker, manual map selection, language switch, and date changes before, at and after midnight, sunrise and sunset in Dhaka. A synthetic Google response offered a restore preview, cancellation and a confirmed replacement. No live Google account was used in automated tests.
+- The importer checked all 6,236 verse IDs in four texts, 30,845 original Arabic records and the source references for 34,157 English entries across six hadith collections. Four of the matched Arabic rows lack text. Browser tests opened the English lists, reached the last English and original Arabic records, checked reading notes, restored history from an encrypted file and reopened a bookmark.
+- The installed build showed the বাংলা shortcut and Bengali text in Al-Fatiha. The Android selector displayed six Qaris. Streaming with Mahmoud Khalil Al-Husary advanced from verse 1 to verse 2. Network probes reached the first and last verse files for each of the five added voices.
+- The emulator ran Android 16 without Google Play services. Verified the Google fallback, Quran reader, Arabic playback state advancing through several ayahs of Al-Fatiha, and the home screen. The emulator was muted. Audio quality and every recording have not been audited. Live Google consent and recovery require separate testing.
+
+## Completed
+
+| Check | Observed result |
+| --- | --- |
+| Android package | Kotlin and JavaScript development APK built with Android 36 tools. APK Signature Scheme v3 verified with the original signing certificate. The manifest includes approximate location, notifications, optional precise alarm access, reboot events, network state and internet for Google and Arabic streaming. No background location permission. |
+| Device simulation | Local Android 16 x86_64 emulator, 1440 × 3120 at 540 dpi. Tested startup, selection, scrolling, the fixed bottom bar, Android Back, restoration across restart and an APK update, sample plan and switching calendar views. No physical phone was paired. |
+| Prayer checklist | Checked 2 before Fajr, 4 before Dhuhr, 2 Duha and 2 extra Nafl. After restart the display retained 6 Sunnah and 4 Nafl with 0 main prayers. Rechecked the Save button after a layout correction. |
+| Upgrade and Fajr | Android accepted a data-preserving update from 0.1.0 with the same signing certificate. Prior optional entries appeared in the weekly summary. Saving both Fajr rows gave 4 daily rakats and 1 of 6 main prayers. Restart preserved them. |
+| Qaza methods | Android saved 9,789 prayers and 32,456 rakats from six sample counts. Browser tests also verified the start age, recent years, overlapping ranges, manual override, edit, save, undo and restart. |
+| Graphical progress | Checked Fajr with each selection changed independently. A seven-day browser fixture produced daily main counts of 3, 4, 4, 6, 5, 6 and 1 for a total of 29. Qaza stayed separate. |
+| Travel | Observed the permission prompt and unavailable-location state. Tested a simulated Android provider with Dhaka and London coordinates and corresponding Android time zones. Times and next prayer changed. A rapid location change can reuse an earlier coarse fix. The app shows its timestamp. |
+| JavaScript | 93 planner and prayer checks, 43 worship and time checks, 189 review, reminder, Qaza and restore checks and 88 timetable checks passed in Asia/Dhaka, America/New_York and Pacific/Auckland. This is 413 checks per zone. |
+| Calculation | 200 fully missed days produce six counts of 200 and 4,000 rakats. A 200-rakat target over five days starts at 40 per day. Logging and undo update both the balance and the challenge. The chosen start date is included. Today is excluded from the missed-day estimate. |
+| UI regression | Both source assets and standalone HTML passed the Chromium suite at 432 × 936, 412 × 839, 360 × 780, 320 × 640 and 780 × 360. Checked horizontal fit, fixed navigation, access to the last row, project filtering, repeat rules, move and skip, restart, input escaping, manual cities, invalid time zones and failed browser saves. |
+| Prayer review | Verified Add later with no charge, on-time correction, duplicate saves, generic and named make-up, undo and restart. On Android, Dhuhr moved 9,789 prayers and 32,456 rakats to 9,790 and 32,460. Making it up returned both original totals. |
+| Notifications | Tested notification permission in the private emulator. Verified the scheduled Android alarm and a test notification with private visibility. Timetable and fallback times are covered by automated tests. |
+| Android backup | Created local encrypted files through the system document picker. Verified the daily schedule was registered. Forced job 437 with the emulator scheduler after marking Dhuhr missed. The linked file changed, the independent snapshot stayed unchanged and the restored balance matched the new figures. Verified updates paused on restore. |
+| Fresh storage | Cleared only the emulator app’s fictional data. With empty storage, opened the updated file and recovered two projects, 12 planner entries, two prayer dates and the expected Qaza balance. A fresh Chromium profile also restored that Android file. |
+| Browser recovery | Source and standalone versions both passed encrypted export and restore. Incorrect passwords and canceled previews preserved the current records. Added checks for malformed dates, wrong types, invalid status and project references, duplicates, bad counts and invalid settings. |
+| Earlier models | The two separate planning programs cover 88 checks. They are independent of the Android code. |
+
+## Boundaries
+
+The timetable fixtures check library integration and date behavior. Compare with a local mosque before relying on the estimates. The Android image lacks Samsung One UI and a signed-in Drive provider. No real Google account or personal records were used. Background jobs were triggered for testing, without waiting a full day. Actual Drive sync, long-running alarm delivery, time-zone changes on a journey, real phone migration, very large text, TalkBack, a security audit and production signing remain open.
+
+Images with the android prefix come from the virtual device. Other images show the same app interface in Chromium. Examples use synthetic entries.

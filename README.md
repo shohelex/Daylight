@@ -1,2 +1,141 @@
 # Daylight
 Daylight is an Android app for daily worship and planning. Track Salah and Qaza, check local prayer and fasting times, read the Quran and Hadith, and listen to your favorite Qari. Organize tasks, seminars and long-term projects with recurring reminders, then back up your records to your own Google Drive and restore them on a new phone.
+
+[Website](https://shohelex.github.io/) · [Privacy policy](https://shohelex.github.io/privacy.html) · [Terms of service](https://shohelex.github.io/terms.html)
+
+**Android preview 0.6.2** · Direct Google Drive backup is currently limited to the Google OAuth test audience. Other users can choose an encrypted file through the Android document picker.
+
+A personal planner for prayer, Qaza and long-term work. Use fictional records in this development build. Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Access to a Google account alone cannot recover a backup password.
+
+## Monthly reminders in 0.6.2
+
+Open **Calendar → Add**. Choose the first eligible date and the local time, then select **Remind me at this time**. Expand **Repeat options**. The two monthly tabs work together.
+
+- **By weekday** lets you select the first, second, third, fourth or last occurrence of any weekday. Choose several for the same item, such as the first Saturday and the last Thursday.
+- **By date** accepts dates 1–31 and the last calendar day. Months without a chosen date skip it. Choose **Last day of the month** to include February 28 or 29 automatically.
+- The preview shows the next three matching dates before individual moves or skips. On a day with multiple matches, the item appears once. Skipped and completed dates stay quiet. Moving a date moves its reminder too.
+- **Today → Reminders → Calendar reminders** controls these alerts separately from prayer and fasting. Allow Android notifications. Exact alarm access and battery settings may affect delivery. Tap an alert to open today's calendar.
+
+| By weekday | By date |
+| --- | --- |
+| ![Choose monthly weekdays](tests/evidence/v62-month-weekdays.png) | ![Select monthly dates](tests/evidence/v62-month-dates.png) |
+
+## What changed in 0.6.1
+
+- **Listen → Full surah** streams one recording from the beginning. **Single ayah** plays your current ayah once. Choose any of the six Qaris. Listening leaves your reading history and progress intact. You can lock the screen or stop from the notification. Moving to a different surah or leaving the reader ends playback. Calls and network problems can interrupt streaming.
+- **Current location** tries available Android providers together, checks recent approximate fixes and offers a retry or settings shortcut if it cannot get a fix. A lookup times out after 12 seconds. Your saved city stays active until the phone returns a usable fix. Dismissing the request discards a late reply.
+- Google Drive registration is complete for private testing. If Google returns an error or stops before authorization finishes, Daylight offers a retry and recovery options. Keep an independent encrypted copy until you have verified backup and restore on your own devices.
+
+## Reminders, progress and rereading in 0.6.0
+
+1. Choose your location. In **Today → Reminders**, enable notifications and choose any combination of 30, 15 and 5 minutes, plus one custom lead from 1 to 180 minutes per event. Suhoor ends at the timetable’s Fajr and Iftar follows Maghrib. Select the start and end separately for the estimated sunrise, Zawal and sunset windows. Each empty row stays off. Save and allow [Android notifications](https://developer.android.com/develop/ui/views/notifications/notification-permission). The voluntary prayer cautions after you personally pray Fajr or Asr have no fixed start alarm.
+2. The app schedules up to 42 days ahead for the selected location. Reopen after travel, after changing system permissions and at least once every 42 days. Timed alerts identify the event and the time, with a generic public lock-screen version. Tapping one opens the timetable. **Alarms & reminders access** is optional. Without access, Android can group alarms. [Battery restrictions](https://developer.android.com/training/monitoring-device-state/doze-standby) can delay even precise alarms. Overdue reminders expire and a newer lead supersedes an older one.
+3. To record a delay, tap a prayer and choose **I prayed later**. Choose whether you prayed within its window or made it up afterward. Enter the day offered and optionally the time and reason. An after-window entry creates one linked completion and settles only that prayer. **Add later** means you still want a prompt. Use the on-time box if you simply forgot to log a prayer.
+4. Open **Today → Daily Salah → Progress**. Tap a bar to zoom in. Weekly shows seven dates ending today. Monthly groups dates into blocks of up to seven days. Yearly shows months and Lifetime shows years from the first dated record. Prayer counts belong to the due date. The rakats chart uses the day offered and includes separate Qaza, Sunnah and Nawafil totals. An estimated balance without dates cannot fill past bars.
+5. In **Library**, use **Mark read** once, then **Read again** for each additional reading of an ayah or Hadith. Completing a surah enables **Read surah again** with its own progress. After all 6,236 distinct ayahs, confirm **Start another Quran reading** to begin at Al-Fatihah. This starts a fresh Quran checklist and clears in-progress surah repeat checklists. It preserves full reading dates, repeat counts, bookmarks, recent history, preferences and Hadith progress.
+6. In **releases/Daylight-test.html**, enable **Prayer & fasting reminders**, choose an alert and save, then select **5 sec before next alert** at the top. The notification is simulated on the page. Reloading clears this test session. Scroll by touch, wheel or keyboard even with the scrollbars hidden.
+
+## Prayer clock
+
+On **Today**, tap the location pin, choose a city or phone location, then save. The sky follows that location’s sunrise and sunset. The first timer counts down to the next Salah. While Fajr is active, it shows the time left to its timetable cutoff. The Suhoor and Iftar timers point to the next Fajr and Maghrib. The green card shows the nearer event. Each timer immediately advances to its next occurrence when the cutoff arrives. A separate message stays visible for one minute. Both clocks show the day and time on aligned rows, including when the text size is enlarged. These are live in-app clocks and require no new notification permissions.
+
+- Tap the top of the card for **Today** with the five start times, sunrise, remaining intervals and the estimated fasting duration.
+- Tap the sunrise strip for **Sun & night**. Review Duha, the three estimated caution windows, the night midpoint, the last third for Tahajjud and the Qibla bearing measured clockwise from true north. This bearing is calculated from the selected coordinates without a compass sensor.
+- **Forbidden prayer times** on Today shows the estimated sunrise, Zawal and sunset intervals and marks the active window. Separate rows show when the caution for general voluntary prayers ends after praying Fajr and Asr. Tap the card for detailed guidance. These rows do not imply that the prayers have already been performed.
+- Open **7 days** for Fajr and Maghrib. Expand any date to see its other times.
+- Under **Location & calculation settings**, adjust the minutes after sunrise, before solar noon and before sunset. Defaults are 20, 10 and 20. Duha uses the gap between the first two windows. Follow your mosque’s guidance for your location, season and school. A warning leaves Qaza and the prayer log unchanged.
+- The selected method can move Fajr’s cutoff or Maghrib away from the solar event. The clock distinguishes sunrise and sunset from these method times. Without a usable calculation, choose a manual location or consult your local timetable.
+
+See the [prayer guide and references](TIMES.md) for calculation details.
+
+## Earlier features in 0.4
+
+- Tap **Developed by** at the bottom of Today or the welcome page. The developer card shows **Md Shohel Khan**, [shohel.expo@gmail.com](mailto:shohel.expo@gmail.com) and [github.com/shohelex](https://github.com/shohelex). Choosing a link opens your email app or GitHub. Daylight attaches no planner or account data.
+- On first launch, choose Google sign-in, restore an encrypted file or continue offline with a preferred name. The preview is [registered for private testing](GOOGLE.md). Users never enter Google tokens. During testing, Google access is limited to listed accounts.
+- Tap the greeting to set your preferred name, Hijri date language and sighting adjustment. After sign-in, the Google given name is used unless you specify another name.
+- The home clock uses the selected location. English changes at midnight, Bangla at sunrise and Hijri at sunset. Without valid sunrise and sunset times, all three use midnight and the screen explains that a location is needed. These are display preferences. Planner dates and daily logs continue to use the phone’s civil date.
+- Tap the city pin and tap **Current location** on Android or select a city. The regional map follows the active fix. Tap the map for a manual point and check the suggested time zone. The offline city index is approximate.
+- Android checks the online date at sunset and shortly after sunrise. It targets two additional attempts after 20 and 40 minutes near the end of a lunar month. Tap the greeting to disable online checks or override the date. The Dhaka zone uses [BD Hijri Dates](https://github.com/qomarhsn/bd-hijri-dates) and [The Islamic Information](https://theislamicinformation.com/islamic-date-today/bangladesh/) as third-party sources. [AlAdhan](https://aladhan.com/islamic-calendar-api) supplies the fallback estimate. A repeated date check does not verify a sighting. Android may delay background work. Open Daylight to refresh the 42-day schedule. The services receive the requested date and see the network address. The app sends no coordinates, Google profile or personal records to these services.
+- Open **Library → Holy Quran**, then select a surah. Tap **বাংলা** above the Arabic to show the Bengali translation and **টীকা** to read the translator’s notes where available. For Bengali without English, choose **Reading options → Translation → বাংলা → Save**. Latin transliteration is optional. **Listen** offers six Qaris, one ayah or the full surah on Android. Keep the reader open during playback.
+- **Library → Hadith** lists six collections. Choose one to browse English headings, search by reference, topic or opening words and open a narration. The reading note is separate from the text. Expand the Arabic where available. **Arabic edition** keeps the earlier text, numbering and bookmarks.
+- Daylight keeps the last position per surah and book, the 100 most recently opened distinct passages, bookmarks and passages you explicitly mark read. Reading progress travels in both backup formats. See [data provenance](LIBRARY.md).
+- **Backup → Sign in with Google** uses the account selected in Google Play services. It checks the private Drive folder before uploading. An existing snapshot offers review and optional restore. A new account asks you to set a separate recovery password before enabling daily backup. You can opt out at the restore step. Disconnect stops this phone’s automatic Drive jobs and clears local link details. Google account consent can be managed separately.
+- The private Drive folder is separate from files previously saved with the document picker. Use **Restore from a file** for those. New Drive snapshots are created on changes, with the five newest available for review. Older files consume Drive space. This preview never deletes them automatically. If another phone changes the latest snapshot, automatic writes pause. This is backup, not simultaneous editing. Keep an independent file before migrating.
+
+## Try it
+
+- Open **releases/Daylight-test.html** for a temporary plan in Dhaka. Choose **8 sec before Fajr** or **8 sec before Iftar** to watch the clocks change, or select a caution period to see its highlight. Tap the replay arrow to repeat it. Reload to erase the test session. The test page only changes its own clock. The Android app and the regular browser preview always use real time.
+- Open **releases/Daylight-preview.html** in a modern desktop browser. The preview stores records in this browser profile in plain local storage. Use fictional data. Automatic location is exclusive to the Android build.
+- **Daylight-preview.apk** is a development-signed Android 11+ package tested on an Android 16 emulator. Selecting automatic location requests approximate foreground location. Notifications are optional. Boot and network-state permissions support reminders and scheduled file updates.
+- Start empty or scroll down on Today and choose **Load sample plan**. The fictional data includes a research paper, Spanish study, deadlines and an independent seminar. **Projects → Clear sample plan** removes those examples. Your own items in example projects become independent.
+- **Calendar** includes Day, Week and Month views. Tap the date heading to jump, choose a project or No project, and use Pending to see unfinished work. Select a date and add an item. Choose one or more rules for a recurring seminar. Tap its title to skip or move one date. Enable **Remind me at this time** for optional Android alerts.
+- **Today → Fajr** lets you check 2 Sunnah and 2 Fard independently. Reopen a prayer to edit it. Progress bars show the six main prayers and the Sunnah checklist. Today shows combined daily rakats and a short message. **Progress** opens the interactive history.
+- **Today → Sunnah & Nawafil** opens the checkboxes. Each preset supplies its own rakats. Tap +2 or +4 for extra Nafl, undo individual additions and save. Today’s six prayer counts, Qaza and optional prayers stay separate.
+- **Today → location pin** offers Android approximate location, 16 manual cities or coordinates with a named time zone. Automatic mode follows the phone time zone and shows the fix time. It refreshes on resume and approximately every 15 minutes while visible. A recent fix may lag during travel. Select a city if the location looks wrong. The location lookup depends on Android’s providers. The prayer calculation itself runs offline.
+- The initial calculation settings are Karachi and Hanafi Asr. You can change both. Suhoor end uses Fajr and Iftar uses Maghrib. Compare with a local timetable before relying on the estimates.
+- **Qaza → Estimate** accepts your own starting age with your birthday or a specific date. Credit the most recent full calendar years, all days from a certain date, exact periods or none. The estimate runs through yesterday. Uncovered days start at six missed prayers each. Adjust each row before saving.
+- **Qaza → Manual counts** accepts six outstanding balances directly, without dates. Review both units. Saving replaces the balance, preserves the existing Qaza log and keeps challenge progress. Qaza you log afterwards reduces the balance once. Undo reverses it.
+
+## Prayer review
+
+On Today, tap a prayer and select **Add later**, **Missed** or the on-time checkbox. Leaving it empty never adds Qaza. Select an earlier date in **Review prayers** to record an on-time prayer later. You can also check optional prayers separately. A missed entry adds one named prayer and its rakats once. Open it to correct it or tap **I made up**. A correction removes the charge without adding make-up credit. A general Qaza log applies to the earliest outstanding confirmed date for that prayer first. Undo restores the link and both totals.
+
+Enable **Prayer reviews & Qaza follow-ups** for check-ins. The app prepares 15 days of review prompts, refreshing on use. When times are available, the app allows five minutes after the end of a window and groups Isha and Witr after the next Fajr. Without a timetable it uses the daily review time. A confirmed miss gets a follow-up after about an hour. Daily reviews continue while Qaza remains. Review notifications omit prayer names, locations and balances.
+
+## Encrypted backup and recovery
+
+1. Choose **Today → Backup → Save a new backup**. Set a separate password of at least 12 characters. Keep it off the phone. Files include projects, tasks, seminars, recurring events, prayer logs, Qaza, challenges and saved preferences.
+2. Optionally select **Update the chosen file daily**. Choose Google Drive in the [Android document picker](https://developer.android.com/training/data-storage/shared/documents-files) if available. Select the desired Google account there. No Gmail access, Google password or API token is requested by Daylight. A local copy also works if you transfer it off the device yourself.
+3. Check **Daily update**. An ongoing link requires a provider that supports persistent access, reading and rewriting. Android schedules the job when online. A one-time save still works where updates are unavailable. **Update linked file now** runs it on demand. The app checks for external changes before rewriting. Keep an independent snapshot because a failed provider write can damage the linked file. **Last verified file write** checks the file returned by Android. Confirm cloud sync in Drive separately.
+4. On another device, open **Backup → Restore from a file**. Enter the separate backup password and select the saved file. Confirm the counts, then choose **Replace with this backup**. This replaces existing records. Cancel to leave them intact. Check your location and re-enable phone reminders and scheduled updates after recovery.
+
+Android and browser exports use the same DLB1 file format. Each file uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random 16-byte salt and AES-256-GCM with a fresh nonce per write. Android keeps an encrypted update key for a linked file. A new installation needs the backup password. The web preview supports manual exports and restores only.
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| app/src/main/assets | JavaScript app, styles, local HTML, date logic and prayer calculations |
+| app/src/main/kotlin | Android activity, protected storage, audio, location, reminders, file picker, Google account consent and scheduled backups |
+| app/src/main/AndroidManifest.xml | Android permissions and entry point |
+| tests | Executable JavaScript checks and the two earlier independent Java planning models |
+| tests/evidence | Example browser and Android emulator screenshots |
+| site | Public website, privacy policy and terms |
+| releases | Locally generated browser previews and optional development APK, excluded from Git |
+| licenses | Adhan JS, Quran edition notices and Open Hadith Data terms |
+
+The complete Markdown product plan is stored alongside the Daylight project. No Java application source is required. The Java planning models are retained for reproducibility outside the Android module.
+
+## Build and test
+
+Use Android SDK 36 with Build Tools 36.0.0, Kotlin 2.2.21, Android Gradle Plugin 8.11.1, Gradle 8.13 and JDK 17. Set ANDROID_HOME and put Gradle and the JDK on PATH. The PowerShell script builds release assets and runs the Kotlin tests before signing a preview APK. The default output is **build/Daylight-preview.apk**. Run the two Node build commands below to generate the local HTML previews. Sample builds need their own registered certificate. See [Google setup](GOOGLE.md).
+
+```powershell
+.\build-local.ps1
+node .\tools\preview.cjs
+node .\tools\test-clock.cjs
+node .\tests\planner.cjs
+node .\tests\recurrence.cjs
+node .\tests\recurrence-ui.cjs
+node .\tests\worship.cjs
+node .\tests\timetable.cjs
+node .\tests\checkins.cjs
+node .\tests\ui.cjs
+node .\tests\test-clock.cjs
+node .\tests\timetable-ui.cjs
+node .\tests\restore-ui.cjs
+node .\tests\library-ui.cjs
+node .\tests\welcome.cjs
+node .\tests\progress-ui.cjs
+node .\tests\mobile-recovery.cjs
+```
+
+The preview signing keystore is private to the build machine. Never distribute it or use its development password for a production release. The sample reader assets are already bundled.
+
+The UI tests require Node.js, Playwright and Chromium. Set CHROME_PATH to a local Chrome executable if needed. Set STANDALONE to 1 to exercise the single-file preview. See TESTS.md for results.
+
+## Privacy and release limits
+
+The WebView accepts only bundled scripts and blocks network requests. Android’s native layer uses HTTPS to reach Google when you link Drive, EveryAyah for individual ayahs and MP3Quran for full surahs. Each audio provider sees the requested recording and network address. There is no background-location permission. The Android store uses [Android Keystore](https://developer.android.com/privacy-and-security/keystore), AES-GCM and atomic file writes. Phone coordinates stay in memory. Manual location choices and reading history are saved and included in encrypted backups. Browser storage remains plaintext.
+
+This is an unpublished preview. Google sign-in is limited to the approved test account. Verify recovery on a second Google-enabled device before depending on this build. A production release also needs independent security, local timetable, accessibility and hardware checks.

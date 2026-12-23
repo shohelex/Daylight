@@ -1,0 +1,48 @@
+*{box-sizing:border-box}
+:root{font:17px/1.6 system-ui,sans-serif;color:#36273f;background:#fffaf3;--wine:#7a3455}
+body{margin:auto;width:min(1120px,92%)}
+header,footer,.brand,nav,.links{display:flex;align-items:center;gap:clamp(14px,3vw,32px)}
+header,footer{justify-content:space-between;padding:25px 0;flex-wrap:wrap}
+.brand{font:1.8rem Georgia,serif;letter-spacing:-1px;text-decoration:none;color:#372746;gap:10px}
+nav,.links{font-size:.92rem;flex-wrap:wrap}
+a{color:var(--wine);text-underline-offset:.25em;text-decoration-thickness:1px;overflow-wrap:anywhere}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #12605d;outline-offset:4px}
+.sky{display:flex;align-items:flex-start;min-height:min(42vw,480px);background:#fac9af url('sunset.svg') center bottom / cover no-repeat;border-radius:32px;overflow:hidden}
+.intro{padding:clamp(28px,5vw,60px) 6% clamp(107px,10vw,150px);width:56%}
+.label,.features span{font-size:.76rem;letter-spacing:.14em;font-weight:750;text-transform:uppercase;color:#702948;margin:0}
+h1,h2{font:normal clamp(3.2rem,7vw,5.1rem)/.98 Georgia,serif;letter-spacing:-.048em;margin:.18em 0 .25em}
+h2{font-size:2rem;letter-spacing:-.035em;line-height:1.14}
+p{margin:0 0 1em}
+.intro p:last-child{font-size:clamp(1rem,1.55vw,1.17rem);max-width:24em;line-height:1.5;margin:0}
+.features,.backup{display:grid;gap:5%;grid-template-columns:repeat(3,1fr);padding:54px 5%}
+.features p,.backup p{margin-bottom:.8em}
+.features p{color:#584755}
+.backup{grid-template-columns:36% 1fr;background:#e4f0e9;border-radius:26px;color:#184747}
+.backup a,.backup .label{color:#166058}
+.backup h2{font-size:2.35rem}
+footer{font-size:.88rem;line-height:1.85;padding:38px 1% 45px}
+.document{max-width:725px;margin:22px auto 60px}
+.document h1{font-size:clamp(2.6rem,6vw,4.35rem)}
+.document h2{margin-top:1.25em;font-size:1.8rem}
+.date{color:#715860;font-size:.94rem;margin:1.4em 0}
+.document li{margin:.7em 0}
+.document ul{padding-left:1.3em}
+.document+footer{border-top:1px solid #ecd5c5}
+@media(max-width:950px){
+ .sky{background:#f1b8aa url('sunset.svg') center bottom / 100% auto no-repeat}
+ .intro{padding-bottom:13vw}
+ .features,.backup{padding:36px 4%;gap:3%}
+}
+@media(max-width:760px){
+ :root{font-size:16px}
+ header{padding:20px 0;gap:12px}
+ nav,.links{font-size:.875rem}
+ .sky{background:#f1b8aa url('sunset.svg') right bottom / 127% auto no-repeat;border-radius:22px}
+ .intro{padding:32px 7% 41vw;width:100%}
+ .intro h1{font-size:clamp(3rem,11vw,4.4rem)}
+ .features,.backup{grid-template-columns:1fr;gap:16px;padding:32px 6%}
+ .backup h2{font-size:2rem}
+ .document{padding:0 2%}
+ footer{gap:16px}
+}
