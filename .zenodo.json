@@ -1,0 +1,25 @@
+{
+  "title": "Daylight: an Android app for daily worship and planning",
+  "upload_type": "software",
+  "description": "<p>Source code of Daylight, an Android app for daily worship and planning. It tracks Salah and Qaza, calculates local prayer and fasting times, includes an offline Quran and Hadith library, and organizes tasks, seminars and projects with recurring reminders. Records stay on the phone and can be saved as encrypted backups to a file or to the user's own Google Drive.</p><p>The MIT License covers Daylight's own source code. The bundled Quran, Hadith and map data and the Adhan JS library keep their own licenses, listed in LIBRARY.md and the licenses folder.</p>",
+  "creators": [
+    {
+      "name": "Khan, Md Shohel",
+      "affiliation": "Bangladesh University of Engineering and Technology",
+      "orcid": "0000-0002-2568-4766"
+    }
+  ],
+  "keywords": [
+    "Android",
+    "prayer times",
+    "Quran",
+    "Hadith",
+    "planner",
+    "recurring reminders",
+    "offline-first",
+    "encrypted backup"
+  ],
+  "license": "mit",
+  "access_right": "open",
+  "language": "eng"
+}
