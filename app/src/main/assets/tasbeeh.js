@@ -65,6 +65,22 @@ function countTap(step){
  showCount()
 }
 window.daylightPause=storeTaps;
+// Android sends no click after a long or slightly sliding press, so a lifted finger is counted here.
+// Moving further is a scroll. Keyboards, mice and screen readers still use the click.
+const presses=new Map();
+document.addEventListener('touchstart',e=>{
+ for(const t of e.changedTouches)if(t.target.closest?.('#bead'))presses.set(t.identifier,[t.clientX,t.clientY])
+},{passive:true});
+document.addEventListener('touchend',e=>{
+ for(const t of e.changedTouches){
+  const from=presses.get(t.identifier);
+  if(!from)continue;
+  presses.delete(t.identifier);
+  if(e.cancelable)e.preventDefault();
+  if(Math.hypot(t.clientX-from[0],t.clientY-from[1])<=24)countTap(1)
+ }
+},{passive:false});
+document.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)presses.delete(t.identifier)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)storeTaps()});
 window.addEventListener('pagehide',storeTaps);
 

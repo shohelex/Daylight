@@ -11,11 +11,15 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
 </p>
 
-**Daylight 0.6.6 · Android 11 and newer**
+**Daylight 0.6.7 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.6.7
+
+- The tasbeeh counts every press. Earlier versions missed a press held for more than about half a second, a thumb that slid slightly and two thumbs tapping together. A swipe that scrolls the page is still not counted.
 
 ## Changes in 0.6.6
 
@@ -189,21 +193,20 @@ Google sign-in is in production. This APK is distributed directly. Verify recove
 
 ## How to cite
 
-Khan, M. S. (2026). *Daylight: an Android app for daily worship and planning* (Version 0.6.4) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25573480
+Khan, M. S. (2026). *Daylight: an Android app for daily worship and planning* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25573479
 
 ```bibtex
 @software{khan_daylight_2026,
   author    = {Khan, Md Shohel},
   title     = {Daylight: an Android app for daily worship and planning},
   year      = {2026},
-  version   = {0.6.4},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25573480},
-  url       = {https://doi.org/10.5281/zenodo.25573480}
+  doi       = {10.5281/zenodo.25573479},
+  url       = {https://doi.org/10.5281/zenodo.25573479}
 }
 ```
 
-This DOI is for version 0.6.4. To cite Daylight in general, use [10.5281/zenodo.25573479](https://doi.org/10.5281/zenodo.25573479), which always leads to the newest version.
+This DOI stays the same for every version and always leads to the newest one on Zenodo. To cite one exact version, use the DOI shown beside it there. Version 0.6.4 is [10.5281/zenodo.25573480](https://doi.org/10.5281/zenodo.25573480).
 
 ## License
 

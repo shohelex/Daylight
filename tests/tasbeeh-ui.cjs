@@ -53,6 +53,19 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
  await p.fill('[name=fresh]','Ya Salam');await fits();await shot('tasbeeh-add-new');await save();assert.equal(await p.innerText('#sheetTitle'),'Ya Salam');await says('dialog',/All time 300/i);await act('close');
  d=await data();assert.equal(d.own[0].name,'Ya Salam');assert.deepEqual(d.log[d.own[0].id],[['2026-12-24T21:30',300]]);assert.equal(d.log.durood.length,2);
  await p.evaluate(()=>commit(()=>{delete db.dhikr.log[db.dhikr.own[0].id];db.dhikr.own=[]}));
+ // A resting or slightly sliding thumb and two thumbs together count. A swipe scrolls and does not.
+ {
+  const cdp=await p.context().newCDPSession(p),send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+  let x,y;const read=async()=>Number(await p.innerText('#beadCount')),was=await read();
+  const aim=async()=>{await p.locator('#bead').scrollIntoViewIfNeeded();await p.waitForTimeout(250);const r=await p.locator('#bead').boundingBox();x=r.x+r.width/2;y=r.y+r.height/2};
+  const press=async(ms,dx=0,dy=0)=>{await aim();await send('touchStart',[[x,y]]);if(ms)await p.waitForTimeout(ms);for(let i=1;i<=4&&(dx||dy);i++)await send('touchMove',[[x+dx*i/4,y+dy*i/4]]);await send('touchEnd',[]);await p.waitForTimeout(60)};
+  await press(0);assert.equal(await read(),was+1,'tap');await press(800);assert.equal(await read(),was+2,'held');
+  await press(0,14);assert.equal(await read(),was+3,'slid across');await press(0,0,14);assert.equal(await read(),was+4,'slid down');
+  await press(0,0,-120);assert.equal(await read(),was+4,'swipe');await aim();
+  await send('touchStart',[[x-30,y],[x+30,y]]);await send('touchEnd',[]);await p.waitForTimeout(60);assert.equal(await read(),was+6,'two thumbs');
+  await p.focus('#bead');await p.keyboard.press('Enter');assert.equal(await read(),was+7,'keyboard');await p.click('#bead');assert.equal(await read(),was+8,'mouse');
+  for(let i=0;i<8;i++)await act('dhikrLess');assert.equal(await read(),was);await p.clock.runFor(1100)
+ }
  // The person's own tasbeeh.
  await act('dhikrNew');await save();assert(await p.locator('dialog[open]').count(),'a name is required');
  await p.fill('[name=title]','durood');await save();await says('#error',/already have/);

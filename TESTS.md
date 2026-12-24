@@ -1,5 +1,11 @@
 # Daylight checks
 
+## 0.6.7 checks
+
+- The Android release build passed all 29 Kotlin tests. The signed APK uses version code 16 and the same certificate as 0.6.6. All JavaScript and browser checks passed.
+- On the Android 16 emulator, 0.6.6 counted 29 of the first 30 quick taps, and none of 8 presses held for 0.7 to 1.5 seconds or 10 presses that slid slightly. 0.6.7 counted all 60 quick taps and all 18 of those presses, and did not count a swipe that scrolled the page. An in-place update kept the open count.
+- The [tasbeeh screen tests](tests/tasbeeh-ui.cjs) now also cover held, sliding and two-thumb presses, a swipe, the keyboard and the mouse. Two thumbs were checked in the browser only. A physical phone remains a separate acceptance check.
+
 ## 0.6.6 checks
 
 - The Android release build passed all 29 Kotlin tests. The signed APK uses version code 15 and the same certificate as 0.6.5. All JavaScript and browser checks passed.
