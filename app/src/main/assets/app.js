@@ -8,6 +8,7 @@ const paths={
  cloud:'M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9M12 16V9m-3 3 3-3 3 3',
  pin:'M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 1 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
  today:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
+ tasbeeh:'M10.7 15.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M7.1 10.9a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M8.4 5.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M13.5 2.8a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M18.7 5.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M20.0 10.9a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M16.4 15.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M12 16.4v5m-2-2.4 2-2.6 2 2.6',
  calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5',
  projects:'M3 6V4h7l2 3h9v13H3z M3 10h18',
  qaza:'M4 10a8.5 8.5 0 1 1 2 8 M4 4v6h6 M12 7v5l3 2',
@@ -34,12 +35,14 @@ const dot=id=>`<i class="dot c${project(id)?.color??2}"></i>`;
 const encoded=o=>o.t.id+'|'+o.original;
 function decode(value){const [id,original]=value.split('|');return occurrence(item(id),original)}
 function notify(text){if(sheet.open){$('#error').textContent=text;return}$('#status').textContent=text;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('#status').textContent='',3200)}
+function writeRecords(){
+ const raw=JSON.stringify(db);
+ if(native){if(!native.save(raw))throw Error('Save failed')}else localStorage.setItem(storeKey,raw)
+}
 function commit(change,after){
  const before=JSON.stringify(db);
  try{
-  change();validate(db);
-  const raw=JSON.stringify(db);
-  if(native){if(!native.save(raw))throw Error('Save failed')}else localStorage.setItem(storeKey,raw);
+  change();validate(db);writeRecords();
  }catch(e){db=JSON.parse(before);notify('Could not save. Check your storage and try again. Your previous records are intact.');return}
  if(sheet.open)sheet.close();
  if(after)after();
@@ -358,9 +361,10 @@ function render(keep=false){
  if(welcoming){welcomeScreen();return}
  const pos=main.scrollTop;
  nav.hidden=false;
- nav.innerHTML=['today','qaza','library','calendar','projects'].map(p=>btn('page','<span>'+icon(p)+'</span>'+p[0].toUpperCase()+p.slice(1),'',p,p===page?'aria-current="page"':'')).join('');
- main.innerHTML='<div class="body">'+({today:home,library:libraryPage,calendar,qaza,projects:()=>projects(false)})[page]()+'</div>';
+ nav.innerHTML=['today','qaza','tasbeeh','library','calendar','projects'].map(p=>btn('page','<span>'+icon(p)+'</span>'+p[0].toUpperCase()+p.slice(1),'',p,p===page?'aria-current="page"':'')).join('');
+ main.innerHTML='<div class="body">'+({today:home,library:libraryPage,calendar,qaza,tasbeeh:tasbeehPage,projects:()=>projects(false)})[page]()+'</div>';
  if(page==='library'&&!readingView&&bookList)showNarrations();
+ if(page==='tasbeeh')showCount();
  main.scrollTop=keep?pos:0;
 }
 function go(p){readRequest++;stopReadingAudio();readingView=null;bookList=null;page=p;render()}
@@ -570,7 +574,7 @@ document.addEventListener('change',e=>{if(e.target.id==='scope'){filter=e.target
 function act(a,v){
  const s=today();
  if(a==='profile')return profileForm();
- if(googleAction(a)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
+ if(googleAction(a)||dhikrAction(a,v)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
  if(a==='retry')return load();
  if(a==='page'){if(v==='today'&&page==='today')main.scrollTop=0;return go(v)}
  if(a==='developer'){
@@ -579,7 +583,7 @@ function act(a,v){
    <a class="contact" href="mailto:shohel.expo@gmail.com" rel="noreferrer"><span><small>Email</small>shohel.expo@gmail.com</span>${icon('right')}</a>
    <a class="contact" href="https://github.com/shohelex" rel="noopener noreferrer" ${link}><span><small>GitHub</small>github.com/shohelex</span>${icon('right')}</a>`);
  }
- if(a==='info')return modal('Daylight · Preview',`<p>Today, Qaza, Library texts, Calendar and Projects work offline. ${native?'Records are stored in this installation.':'This browser preview uses local storage. Use fictional data only.'}</p><p>Back up your data before removing this app. Android reminders are optional. To get a calendar reminder, edit an item and choose Remind me.</p>${btn('developer','Developed by Md Shohel Khan '+icon('right'),'soft full')}${btn('close','Got it','primary')}`);
+ if(a==='info')return modal('Daylight · Preview',`<p>Today, Qaza, Tasbeeh, Library texts, Calendar and Projects work offline. ${native?'Records are stored in this installation.':'This browser preview uses local storage. Use fictional data only.'}</p><p>Back up your data before removing this app. Android reminders are optional. To get a calendar reminder, edit an item and choose Remind me.</p>${btn('developer','Developed by Md Shohel Khan '+icon('right'),'soft full')}${btn('close','Got it','primary')}`);
  if(a==='close'){restoreDraft=null;drive?.clear();return sheet.close()}
  if(a==='add')return taskForm(null,v||(page==='calendar'&&project(filter)?filter:''));
  if(a==='edit')return taskForm(decode(v));

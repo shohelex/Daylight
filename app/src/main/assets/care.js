@@ -211,14 +211,14 @@ function showRestore(raw,fromDrive=false){
  const previous=db;
  try{
   db=candidate;
-  home();qaza();projects(false);calendar();
+  home();qaza();tasbeehPage();projects(false);calendar();
  }finally{db=previous}
  restoreDraft=candidate;
  modal('Review backup',`<p>Restoring replaces the records on this device. Save your current data first if you want to keep it.</p>
  <div class="panel stack"><b>${candidate.projects.length} projects · ${candidate.items.length} planner items</b>
  <b>${Object.keys(candidate.logs).length} prayer days</b><b>${candidate.qaza.length} Qaza entries</b>
  <small>${candidate.balance?qazaLabel(candidate.balance)+' remaining':'No Qaza balance configured'}</small></div>
- <small>${candidate.reading?.recent?.length||0} recent reading positions</small>
+ <small>${candidate.reading?.recent?.length||0} recent reading positions · ${nfmt(savedCounts(candidate))} tasbeeh counts</small>
  <p class="small">Phone alerts and linked file updates will need to be enabled again on this device.</p>
  ${fromDrive&&driveLatest?'<label class="checkline"><input type="checkbox" name="resume" checked>Back up changes to this account daily</label>':''}
  ${btn('cancelRestore','Cancel and keep my data','soft')}`,'Replace with this backup',f=>{
@@ -261,7 +261,7 @@ async function webBackup(restore,pass,raw,file){
 }
 function backupForm(restore){
  const passField=(label,name)=>field(label,name,'','password','required maxlength="256" autocomplete="new-password"');
- modal(restore?'Restore a backup':'Save a backup',`<p class="small">${restore?'Choose a .daylight file and use the password you set when saving it. You can review the contents before replacing anything.':'This file includes your planner, prayer history, Qaza balance, challenges and saved settings. Use 12 or more characters for a separate backup password.'}</p>
+ modal(restore?'Restore a backup':'Save a backup',`<p class="small">${restore?'Choose a .daylight file and use the password you set when saving it. You can review the contents before replacing anything.':'This file includes your planner, prayer history, Qaza balance, challenges, tasbeeh counts and saved settings. Use 12 or more characters for a separate backup password.'}</p>
  ${restore&&!cloud?'<label>Backup file<input type="file" name="archive" required></label>':''}
  ${passField('Backup password','pass')}
  ${restore?'':passField('Confirm backup password','repeatPass')}

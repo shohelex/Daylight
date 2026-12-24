@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:icon="@drawable/ic_daylight" android:label="Daylight"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

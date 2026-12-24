@@ -19,7 +19,7 @@ private val mime = mapOf("index.html" to "text/html", "app.css" to "text/css",
     "account.js" to "application/javascript", "local.js" to "application/javascript", "reading.js" to "application/javascript",
     "narrations.js" to "application/javascript", "timetable.js" to "application/javascript",
     "adhan.js" to "application/javascript", "prayers.js" to "application/javascript",
-    "history.js" to "application/javascript", "alerts.js" to "application/javascript",
+    "tasbeeh.js" to "application/javascript", "history.js" to "application/javascript", "alerts.js" to "application/javascript",
     "care.js" to "application/javascript", "model.js" to "application/javascript", "app.js" to "application/javascript")
 
 class MainActivity : Activity() {
@@ -147,6 +147,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(drive, "DaylightDrive")
             addJavascriptInterface(MoonBridge(this@MainActivity), "DaylightMoon")
             addJavascriptInterface(reader, "DaylightAudio")
+            addJavascriptInterface(TouchBridge(this@MainActivity), "DaylightTouch")
             loadUrl(ORIGIN + "index.html")
         }
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
@@ -170,6 +171,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        web.evaluateJavascript("window.daylightPause && window.daylightPause()", null)
         travel.active = false
         reader.active = false
         travel.cancel()
@@ -186,6 +188,7 @@ class MainActivity : Activity() {
         reader.detach()
         backups.clear()
         drive.clear()
+        web.removeJavascriptInterface("DaylightTouch")
         web.removeJavascriptInterface("DaylightAudio")
         web.removeJavascriptInterface("DaylightDrive")
         web.removeJavascriptInterface("DaylightMoon")

@@ -1,5 +1,12 @@
 # Daylight checks
 
+## 0.6.5 checks
+
+- The Android release build passed all 29 Kotlin tests. The signed APK uses version code 14 and the same certificate as 0.6.4. All JavaScript and browser checks passed, with the tasbeeh screens repeated against the single-file preview.
+- [Tasbeeh record tests](tests/tasbeeh.cjs) match each built-in Arabic text to its cited narration and refuse damaged records. [Tasbeeh screen tests](tests/tasbeeh-ui.cjs) cover counting, reset, undo, own entries, counts added by hand, history, deleting, a failed save, a change of day, 320 to 620 CSS pixels, dark mode and backup.
+- On the Android 16 emulator, an in-place update from 0.6.4 kept a saved Fajr entry. 100 fast taps were all counted, reset added 100 to the total, and a new dhikr created while adding a count by hand was still there after a forced stop. Vibration was checked in the system log of an earlier build of this version.
+- Taps are written about once a second and when the app is left. In that earlier build, killing the app straight after 5 taps lost those 5. Real Google Drive, alarms and a physical phone remain separate acceptance checks.
+
 ## 0.6.4 checks
 
 - The Android release build passed all 29 Kotlin tests. The signed APK uses version code 13 and the same certificate as 0.6.3. The JavaScript, browser and Java checks passed, with the account, welcome and main interface tests repeated against the single-file preview.

@@ -242,11 +242,63 @@ function reminderPlan(data,now,daily,windows){
  }
  return [...pending].sort((a,b)=>a-b).filter((v,i,arr)=>!i||v-arr[i-1]>=60000);
 }
+// Tasbeeh. A counter is [time of the last tap, count]. Resetting it moves that pair to the
+// end of its dhikr's log. Nothing leaves a log unless the person deletes it.
+const maxCount=999999;
+const dhikrOf=data=>data.dhikr??={own:[],goals:{},hidden:[],now:{},log:{}};
+function countDhikr(data,id,step,at){
+ const d=dhikrOf(data),n=Math.min(maxCount,Math.max(0,(d.now[id]?.[1]||0)+step));
+ if(n)d.now[id]=[at,n];else delete d.now[id];
+ return n
+}
+function saveDhikr(data,id){
+ const d=dhikrOf(data),entry=d.now[id];
+ if(!entry)return 0;
+ (d.log[id]??=[]).push(entry);delete d.now[id];
+ return entry[1]
+}
+function returnDhikr(data,id){
+ const d=dhikrOf(data),entry=d.log[id]?.pop();
+ if(!entry)return;
+ if(!d.log[id].length)delete d.log[id];
+ d.now[id]=[entry[0],Math.min(maxCount,entry[1]+(d.now[id]?.[1]||0))]
+}
+function dropDhikr(data,id,i,at,n){
+ const list=dhikrOf(data).log[id],entry=list?.[i];
+ if(!entry||entry[0]!==at||entry[1]!==n)throw Error('This entry has changed. Reopen the history.');
+ list.splice(i,1);if(!list.length)delete data.dhikr.log[id]
+}
+function dhikrTotals(data,ids,asOf){
+ const t={today:0,week:0,month:0,total:0,times:0},week=plus(asOf,-6),first=monthStart(asOf);
+ for(const id of ids)for(const [at,n] of data.dhikr?.log[id]||[]){
+  const day=at.slice(0,10);
+  t.total+=n;t.times++;
+  if(day===asOf)t.today+=n;
+  if(day>=week&&day<=asOf)t.week+=n;
+  if(day>=first&&day<=asOf)t.month+=n
+ }
+ return t
+}
+function checkDhikr(d){
+ if(d===undefined)return;
+ const check=valid=>{if(!valid)throw Error('Invalid tasbeeh records')};
+ const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),text=(x,max)=>typeof x==='string'&&x.length<=max;
+ const id=x=>text(x,100)&&/^[a-zA-Z0-9_-]+$/.test(x),whole=(n,min)=>Number.isInteger(n)&&n>=min&&n<=maxCount;
+ const entry=e=>Array.isArray(e)&&e.length===2&&whole(e[1],1)&&typeof e[0]==='string'&&
+  /^\d{4}-\d\d-\d\d(T([01]\d|2[0-3]):[0-5]\d)?$/.test(e[0])&&key(date(e[0].slice(0,10)))===e[0].slice(0,10);
+ check(record(d)&&Array.isArray(d.own)&&Array.isArray(d.hidden)&&[d.goals,d.now,d.log].every(record));
+ check(d.own.every(x=>record(x)&&id(x.id)&&text(x.name,80)&&x.name.trim()&&text(x.ar??'',600)&&text(x.note??'',600)));
+ check(new Set(d.own.map(x=>x.id)).size===d.own.length&&d.hidden.every(id)&&(d.active===undefined||id(d.active)));
+ check([d.goals,d.now,d.log].every(o=>Object.keys(o).every(id)));
+ check(Object.values(d.goals).every(n=>whole(n,0))&&Object.values(d.now).every(entry));
+ check(Object.values(d.log).every(list=>Array.isArray(list)&&list.length&&list.every(entry)))
+}
 function validate(d){
  if(!d||d.v!==1||!Array.isArray(d.projects)||!Array.isArray(d.items)||!d.logs||!Array.isArray(d.qaza))throw Error('Unsupported data');
  if(d.items.some(x=>!x.id||!x.name||!x.states||!Array.isArray(x.repeat)||!Array.isArray(x.moves))||d.projects.some(x=>!x.id||!x.name))throw Error('Invalid record');
  validateReviews(d);
  validateAlerts(d.alerts);
+ checkDhikr(d.dhikr);
  return d;
 }
 // Verify imported records before showing a preview or replacing any local data.
@@ -378,4 +430,4 @@ function example(day){
  d.items[0].states[day]='done';d.projects[0].deadline=d.items[7].id;d.projects[1].deadline=d.items[11].id;
  return d;
 }
-if(typeof module!=='undefined')module.exports={historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};
+if(typeof module!=='undefined')module.exports={countDhikr,saveDhikr,returnDhikr,dropDhikr,dhikrTotals,checkDhikr,historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};
