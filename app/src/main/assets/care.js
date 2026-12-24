@@ -66,7 +66,8 @@ function reviewStrip(){
  const title=due.length?due.length+' to review':later?later+' saved for later':'Review prayers';
  return `<div class="between reviews">${btn('review',icon('calendar')+title,'text')}${btn('alerts',icon('bell')+' Reminders','text')}</div>`;
 }
-function reviewForm(day=today()){
+function reviewForm(day=today(),note=''){
+ const {sunnah,nafl}=extras(db.logs[day]);
  const status=prayers.map((p,i)=>{
   const key=dateId(day,i),state=reviewState(db,day,i),rec=db.reviews?.[key];
   const later=state==='later'?' · '+new Date(rec.remindAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
@@ -75,7 +76,8 @@ function reviewForm(day=today()){
  const earlier=needsReview().filter(k=>!k.startsWith(day+'|')).sort().reverse();
  modal('Review prayers',`<label>Prayer date<input type="date" name="reviewDay" min="1900-01-01" max="${today()}" value="${day}"></label>
  <p class="small">If you prayed on time, choose the prayer and check Fard or Witr now. Logging later never creates Qaza.</p>
- <div>${status}</div>
+ ${note?`<p class="small" role="status">${esc(note)}</p>`:''}
+ <div>${status}${btn('extra',`<span class="grow">Sunnah & Nawafil</span><small>${sunnah||nafl?sunnah+' Sunnah · '+nafl+' Nafl':'Not logged'}</small>${icon('right')}`,'full left prayer-review'+(sunnah||nafl?' offered':''),day)}</div>
  ${earlier.length?`<h3>Other dates to review</h3>${earlier.map(k=>reviewLink(k)).join('')}`:''}
  ${btn('alerts','Reminder settings','soft')}`);
  const field=$('[name=reviewDay]');
@@ -133,11 +135,13 @@ function prayerForm(s,index){
    const details={kind:f.timingKind.value,date:f.offeredDate.value,time:f.offeredTime.value,reason:f.reason.value};
    if(late.checked)checkTiming(s,details);
    commit(()=>late.checked?recordLater(db,s,index,next,details,Date.now()):recordDay(db,s,index,choice,next,Date.now(),delay),()=>{
-     if(late.checked)return notify(name+' saved · '+(details.kind==='after'?'made up, no outstanding charge.':'within time.'));
+     // An earlier day opens again so the rest of it can be filled in.
+     const done=text=>s===today()?notify(text):reviewForm(s,text);
+     if(late.checked)return done(name+' saved · '+(details.kind==='after'?'made up, no outstanding charge.':'within time.'));
     const delta=choice==='missed'&&prior!=='missed'?1:prior==='missed'&&choice!=='missed'?-1:0;
-    if(delta)notify(name+' Qaza · '+(delta>0?'+1':'−1')+' prayer · '+(delta>0?'+':'−')+units[index]+' rakats');
-    else if(choice==='later')notify(name+' saved for later. No new Qaza.');
-    else notify(stats.total>old.total?'MashaAllah, '+name+' saved · '+stats.total+' rakats for the day.':name+' updated.');
+    if(delta)done(name+' Qaza · '+(delta>0?'+1':'−1')+' prayer · '+(delta>0?'+':'−')+units[index]+' rakats');
+    else if(choice==='later')done(name+' saved for later. No new Qaza.');
+    else done(stats.total>old.total?'MashaAllah, '+name+' saved · '+stats.total+' rakats for the day.':name+' updated.');
    });
  });
  const form=sheet.querySelector('form'),mainCheck=form.querySelector('[value=main]'),later=form.elements.later,missed=form.elements.missed,late=form.elements.prayedLater;

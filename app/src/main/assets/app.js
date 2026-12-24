@@ -268,8 +268,10 @@ function extraForm(s){
  <div class="between"><b>Extra Nawafil</b>${btn('plusNafl','+ 2 rakats','soft','2')}${btn('plusNafl','+ 4','soft','4')}</div>
  <div id="moreNafl"></div>
  ${a.sunnah||a.nawafil?`<small>Earlier manual entries</small><div class="pair">${amount('Sunnah','sunnah',a.sunnah||0)}${amount('Nawafil','nawafil',a.nawafil||0)}</div>`:''}
- <small>These checks never affect Qaza. Only add extra prayers you haven’t checked above.</small>`,'Save today',(f,data)=>{
-  commit(()=>Object.assign(db.logs[s]??={},{checked:data.getAll('prayer'),additional:added,sunnah:Number(f.sunnah||0),nawafil:Number(f.nawafil||0)}));
+ <small>These checks never affect Qaza. Only add extra prayers you haven’t checked above.</small>`,s===today()?'Save today':'Save for '+short(s),(f,data)=>{
+  const next={checked:data.getAll('prayer'),additional:added,sunnah:Number(f.sunnah||0),nawafil:Number(f.nawafil||0)},x=extras(next);
+  // Saving an empty form must not create a record for that date.
+  commit(()=>{if(db.logs[s]||x.sunnah||x.nafl)Object.assign(db.logs[s]??={},next)},()=>{if(s!==today())reviewForm(s,'Sunnah & Nawafil saved.')});
  });
  function refresh(){
   const data=new FormData($('form'));
@@ -615,7 +617,7 @@ function act(a,v){
  }
  if(a==='pray')return prayerForm(s,+v);
  if(a==='weekStats')return weekStats();
- if(a==='extra')return extraForm(s);
+ if(a==='extra')return extraForm(v||s);
  if(a==='plusNafl'||a==='removeNafl')return;
  if(a==='times')return timetable();
  if(a==='sunGuide')return timetable('sun');

@@ -1,5 +1,11 @@
 # Daylight checks
 
+## 0.6.6 checks
+
+- The Android release build passed all 29 Kotlin tests. The signed APK uses version code 15 and the same certificate as 0.6.5. All JavaScript and browser checks passed.
+- [Earlier day tests](tests/past-day-ui.cjs) add, correct and remove Sunnah and Nawafil for a past date, log prayers for that date, and check that today, Qaza and the other records stay the same. They also cover an empty form, a failed save, the weekly graph and 320 to 620 CSS pixels.
+- On the Android 16 emulator, an in-place update from 0.6.5 kept a saved Fajr entry. Nawafil added for the previous day with the Android date picker were still there after a forced stop. A physical phone remains a separate acceptance check.
+
 ## 0.6.5 checks
 
 - The Android release build passed all 29 Kotlin tests. The signed APK uses version code 14 and the same certificate as 0.6.4. All JavaScript and browser checks passed, with the tasbeeh screens repeated against the single-file preview.

@@ -11,11 +11,16 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
 </p>
 
-**Daylight 0.6.5 · Android 11 and newer**
+**Daylight 0.6.6 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.6.6
+
+- Sunnah and Nawafil can be added or corrected for any earlier day. Open **Today → Review prayers**, choose the date and tap **Sunnah & Nawafil**. The rakats count on that day in Progress.
+- After saving a prayer for an earlier day, that day’s list opens again so you can fill in the rest.
 
 ## Tasbeeh in 0.6.5
 
@@ -105,7 +110,7 @@ See the [prayer guide and references](TIMES.md) for calculation details.
 - Start empty or scroll down on Today and choose **Load sample plan**. The fictional data includes a research paper, Spanish study, deadlines and an independent seminar. **Projects → Clear sample plan** removes those examples. Your own items in example projects become independent.
 - **Calendar** includes Day, Week and Month views. Tap the date heading to jump, choose a project or No project, and use Pending to see unfinished work. Select a date and add an item. Choose one or more rules for a recurring seminar. Tap its title to skip or move one date. Enable **Remind me at this time** for optional Android alerts.
 - **Today → Fajr** lets you check 2 Sunnah and 2 Fard independently. Reopen a prayer to edit it. Progress bars show the six main prayers and the Sunnah checklist. Today shows combined daily rakats and a short message. **Progress** opens the interactive history.
-- **Today → Sunnah & Nawafil** opens the checkboxes. Each preset supplies its own rakats. Tap +2 or +4 for extra Nafl, undo individual additions and save. Today’s six prayer counts, Qaza and optional prayers stay separate.
+- **Today → Sunnah & Nawafil** opens the checkboxes. Each preset supplies its own rakats. Tap +2 or +4 for extra Nafl, undo individual additions and save. Today’s six prayer counts, Qaza and optional prayers stay separate. For an earlier day, open **Today → Review prayers**, choose the date and use **Sunnah & Nawafil** at the end of the list.
 - **Today → location pin** offers Android approximate location, 16 manual cities or coordinates with a named time zone. Automatic mode follows the phone time zone and shows the fix time. It refreshes on resume and approximately every 15 minutes while visible. A recent fix may lag during travel. Select a city if the location looks wrong. The location lookup depends on Android’s providers. The prayer calculation itself runs offline.
 - The initial calculation settings are Karachi and Hanafi Asr. You can change both. Suhoor end uses Fajr and Iftar uses Maghrib. Compare with a local timetable before relying on the estimates.
 - **Qaza → Estimate** accepts your own starting age with your birthday or a specific date. Credit the most recent full calendar years, all days from a certain date, exact periods or none. The estimate runs through yesterday. Uncovered days start at six missed prayers each. Adjust each row before saving.
@@ -157,6 +162,7 @@ node .\tests\timetable.cjs
 node .\tests\checkins.cjs
 node .\tests\tasbeeh.cjs
 node .\tests\tasbeeh-ui.cjs
+node .\tests\past-day-ui.cjs
 node .\tests\ui.cjs
 node .\tests\test-clock.cjs
 node .\tests\timetable-ui.cjs
