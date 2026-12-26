@@ -1,5 +1,11 @@
 # Daylight checks
 
+## 0.6.9 checks
+
+- The Android release build passed all 29 Kotlin tests. The signed APK uses version code 18 and the same certificate as 0.6.8. All JavaScript and browser checks passed.
+- [Location tests](tests/location.cjs) run hours on a simulated clock. They cover an older place at start, a weak or missing signal, short visits, a return after hours, another time zone, the location switch, alarms, and coordinates staying out of storage. In the same simulated hour without a signal, 0.6.8 searched 30 times and showed no prayer times for 45 minutes. 0.6.9 searched 6 times and kept them on screen.
+- On the Android 16 emulator with a 15-minute-old place and no signal, 0.6.8 showed “Location timed out” and no times. 0.6.9 showed the times for Dhaka and changed to Chattogram when that position arrived. Five short visits started five searches in 0.6.8 and none in 0.6.9. Positions were simulated. Location on a physical phone remains a separate acceptance check.
+
 ## 0.6.8 checks
 
 - The Android release build passed all 29 Kotlin tests. The signed APK uses version code 17 and the same certificate as 0.6.7. All JavaScript and browser checks passed.

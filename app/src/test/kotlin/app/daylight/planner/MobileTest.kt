@@ -7,6 +7,9 @@ class MobileTest {
     @Test fun ageAndAccuracy() {
         assertTrue(usableFix(23.8,90.4,2500f,30000))
         assertFalse(usableFix(23.8,90.4,5000f,900001))
+        assertTrue(usableFix(23.8,90.4,5000f,900001,KEPT_MS))
+        assertFalse(usableFix(23.8,90.4,5000f,KEPT_MS+1,KEPT_MS))
+        assertFalse(usableFix(23.8,90.4,5000f,-1,KEPT_MS))
         assertFalse(usableFix(23.8,90.4,28000f,1))
         assertFalse(usableFix(Double.NaN,90.4,100f,1))
         assertFalse(usableFix(23.8,90.4,100f,-1))

@@ -16,9 +16,12 @@ import android.provider.Settings
 import android.webkit.JavascriptInterface
 import org.json.JSONObject
 
-internal fun usableFix(lat: Double, lon: Double, accuracy: Float, ageMs: Long) =
+internal const val FRESH_MS = 900000L
+internal const val KEPT_MS = 86400000L
+
+internal fun usableFix(lat: Double, lon: Double, accuracy: Float, ageMs: Long, limitMs: Long = FRESH_MS) =
     lat in -90.0..90.0 && lon in -180.0..180.0 &&
-        accuracy in 0f..25000f && ageMs in 0L..900000L
+        accuracy in 0f..25000f && ageMs in 0L..limitMs
 
 // Use only foreground approximate location. Coordinates are never stored on disk.
 class TravelLocation(private val host: Activity, private val deliver: (String) -> Unit) {
@@ -34,15 +37,16 @@ class TravelLocation(private val host: Activity, private val deliver: (String) -
     private val timeout = Runnable { running?.let { complete(it, "timeout", fallback) } }
 
     private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1000000
-    private fun usable(l: Location) = l.hasAccuracy() && usableFix(l.latitude,l.longitude,l.accuracy,ageMs(l))
+    private fun usable(l: Location, limitMs: Long = FRESH_MS) =
+        l.hasAccuracy() && usableFix(l.latitude,l.longitude,l.accuracy,ageMs(l),limitMs)
+    private fun JSONObject.fix(l: Location) = put("status","ok").put("lat",l.latitude).put("lon",l.longitude)
+        .put("timestamp",System.currentTimeMillis() - ageMs(l))
 
     private fun complete(id: Int, state: String, location: Location? = null) {
         if (running != id) return
         val out = JSONObject().put("request", id).put("status", state)
         if (location != null && usable(location)) {
-            out.put("status","ok").put("lat",location.latitude).put("lon",location.longitude)
-                .put("timestamp",System.currentTimeMillis() - ageMs(location))
-                .put("cached",location === fallback)
+            out.fix(location).put("cached",location === fallback)
         }
         cancel()
         if (!host.isFinishing && !host.isDestroyed) deliver(out.toString())
@@ -67,12 +71,17 @@ class TravelLocation(private val host: Activity, private val deliver: (String) -
                 val providers = mutableListOf(LocationManager.NETWORK_PROVIDER)
                 if (Build.VERSION.SDK_INT >= 31) providers.add(0,LocationManager.FUSED_PROVIDER)
                 val enabled = providers.filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
-                fallback = (enabled + LocationManager.PASSIVE_PROVIDER)
+                val last = (enabled + LocationManager.PASSIVE_PROVIDER)
                     .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-                    .filter(::usable).maxByOrNull { it.elapsedRealtimeNanos }
+                    .filter { usable(it,KEPT_MS) }.maxByOrNull { it.elapsedRealtimeNanos }
+                fallback = last?.takeIf { usable(it) }
+                // A routine check takes the phone's fresh location without starting a search.
+                if (!ask && fallback != null) { complete(id,"ok",fallback); return@runOnUiThread }
+                // Otherwise show the last known place while the search runs.
+                if (last != null) deliver(JSONObject().put("request",id).fix(last).put("cached",true).put("provisional",true).toString())
                 outstanding = enabled.size
                 if (outstanding == 0) { complete(id,"unavailable",fallback); return@runOnUiThread }
-                handler.postDelayed(timeout,12000)
+                handler.postDelayed(timeout,if (fallback != null) 4000 else 12000)
                 // A null or unavailable fused fix must not prevent a network fix.
                 for (provider in enabled) {
                     val signal = CancellationSignal()

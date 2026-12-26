@@ -117,10 +117,10 @@ const art=`<svg class="sky" viewBox="0 0 420 178" preserveAspectRatio="none" ari
 <path d="M331 139v-21h4v-5q0-6 10-11 10 5 10 11v5h4v14zm34-4V90h-1v-4h2v-5l1-7 2 7v5h1v4h-1v44zm13-6v-23h4q0-8 12-14 12 6 12 14h5v17z" fill="#513f60"/>
 <path d="M0 149Q69 168 169 155T280 151Q359 146 420 113V178H0" fill="#402f54"/>
 <path d="M0 160Q104 174 197 161T305 153" fill="none" stroke="#ffdeba" stroke-opacity=".48"/></svg>`;
-let positionFix=null,lastRequest=0,shownHour=new Date().getHours();
+let positionFix=null,nextRequest=0,missedFixes=0,shownHour=new Date().getHours();
 function schedule(){
  try{
-  if(db.place?.mode==='auto'&&positionFix?.timestamp&&Date.now()-positionFix.timestamp>900000)return null;
+  if(db.place?.mode==='auto'&&!knownFix(positionFix))return null;
   const place=placeFor(db.place,positionFix);
   if(!place)return null;
   return {...timesFor(db.place,place),place};
@@ -185,9 +185,18 @@ const fixMessages={
  disabled:'Turn on Location in your phone settings.',unavailable:'No recent location. Check Wi-Fi or mobile service and try again.',
  timeout:'No location after 12 seconds. Retry or choose a city below.',stale:'The last location expired. Tap Current location to retry.'
 };
-function recentFix(fix){
+// A location is fresh for 15 minutes. After that it stays in use for up to a day while the
+// phone looks for a new one, unless the phone has moved to another time zone.
+const freshFor=900000,keptFor=86400000;
+function recentFix(fix,limit=freshFor){
  const age=Date.now()-fix?.timestamp;
- return fix?.status==='ok'&&Number.isFinite(fix.lat)&&Math.abs(fix.lat)<=90&&Number.isFinite(fix.lon)&&Math.abs(fix.lon)<=180&&age>=-5000&&age<=900000;
+ return fix?.status==='ok'&&Number.isFinite(fix.lat)&&Math.abs(fix.lat)<=90&&Number.isFinite(fix.lon)&&Math.abs(fix.lon)<=180&&age>=-5000&&age<=limit;
+}
+const knownFix=fix=>recentFix(fix,keptFor)&&fix.zone===deviceZone();
+// Android's last location carries no time zone, so compare the clock of its nearest town.
+function fitsZone(fix){
+ const now=new Date(),clock=zone=>now.toLocaleString('en-GB',{timeZone:zone});
+ return clock(nearest(fix.lat,fix.lon).town[3])===clock(deviceZone())
 }
 function missingLocation(){
  return ({denied:'Location permission needed',disabled:'Phone location is off',waiting:'Finding your location…',unavailable:'Location unavailable · Retry',timeout:'Location timed out · Retry'})[fixState]||'Refresh location or choose a city'
@@ -195,23 +204,24 @@ function missingLocation(){
 function locationStatus(){
  const status=$('#fixStatus'),retry=$('[data-act=here]');
  if(!status||!retry)return;
- const valid=recentFix(positionFix),state=valid&&fixState==='ok'?'ok':fixState==='ok'?'stale':fixState;
+ const valid=knownFix(positionFix),state=valid&&fixState==='ok'?'ok':fixState==='ok'?'stale':fixState;
  retry.disabled=fixPending;
  retry.innerHTML=icon('pin')+(fixPending?' Finding your location…':state&&state!=='ok'?' Retry current location':' Current location');
  status.hidden=!state;
  if(!state){status.innerHTML='';return}
  const place=valid?placeFor({mode:'auto'},positionFix):null;
- const source=valid?(positionFix.cached?'Recent phone location':'Phone location')+' · '+placeLabel(place)+' · '+new Date(positionFix.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+ const source=valid?(!recentFix(positionFix)?'Last phone location':positionFix.cached?'Recent phone location':'Phone location')+' · '+placeLabel(place)+' · '+new Date(positionFix.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
  const help=fixMessages[state]||'';
  const retained=db.place&&db.place.mode!=='auto'?'Your saved location stays active until a fix is found.':'';
  const settings=['disabled','denied'].includes(state)&&window.TravelLocation?.openSettings;
  status.innerHTML=`<span>${esc([help,source,retained].filter(Boolean).join(' '))}</span>${settings?btn('fixSettings',state==='disabled'?'Open location settings':'Open app settings','soft full'):''}`;
 }
+const afterFix=()=>Math.max(positionFix.timestamp+freshFor,Date.now()+300000);
 function cancelPosition(keepFix=false){
  clearTimeout(fixTimer);fixId++;fixPending=false;fixDraft=null;
- if(!keepFix||!recentFix(positionFix))positionFix=null;
+ if(!keepFix||!knownFix(positionFix))positionFix=null;
  fixState=positionFix?'ok':'';
- lastRequest=positionFix?.timestamp??Date.now()-840000;
+ missedFixes=0;nextRequest=positionFix?afterFix():Date.now()+60000;
  window.TravelLocation?.stop?.()
 }
 sheet.addEventListener('close',()=>{
@@ -222,8 +232,8 @@ function requestPosition(ask=false,draft=null){
  if(fixPending&&!ask)return;
  clearTimeout(fixTimer);
  if(draft)draft.form=sheet.querySelector('form');
- fixDraft=draft;fixState='waiting';fixPending=true;lastRequest=Date.now();
- if(!recentFix(positionFix))positionFix=null;
+ fixDraft=draft;fixState='waiting';fixPending=true;
+ if(!knownFix(positionFix))positionFix=null;
  const id=++fixId;
  fixTimer=setTimeout(()=>window.daylightPosition({status:'timeout',request:id}),16000);
  updatePanel();locationStatus();
@@ -231,20 +241,30 @@ function requestPosition(ask=false,draft=null){
 }
 window.daylightPosition=position=>{
  if(!fixPending||(position?.request!=null&&position.request!==fixId))return;
+ if(position?.provisional){
+  // Show the times for the phone's last location now. The search goes on.
+  if(recentFix(position,keptFor)&&(!positionFix||position.timestamp>positionFix.timestamp)&&fitsZone(position)){
+   positionFix={...position,zone:deviceZone()};
+   updatePanel();locationStatus();refreshReview()
+  }
+  return
+ }
  clearTimeout(fixTimer);fixPending=false;
  const draft=fixDraft;fixDraft=null;
  if(draft&&(!sheet.open||!draft.form?.isConnected)){cancelPosition(true);updatePanel();locationStatus();return}
  const ok=recentFix(position);
  fixState=ok?'ok':fixMessages[position?.status]&&position.status!=='waiting'?position.status:'unavailable';
  if(ok){
-  positionFix=position;
-  lastRequest=Math.min(Date.now(),position.timestamp);
+  positionFix={...position,zone:deviceZone()};
+  missedFixes=0;nextRequest=afterFix();
   if(draft){
    commit(()=>{db.place=draft.place;db.prayerMargins=draft.margins},()=>{if(!draft.close)locationForm()});
   }
  }else{
-  if(!recentFix(positionFix)||['denied','disabled'].includes(fixState))positionFix=null;
-  lastRequest=Date.now()-840000;
+  const off=['denied','disabled'].includes(fixState);
+  if(!knownFix(positionFix)||off)positionFix=null;
+  // Wait longer after each miss. Permission and the location switch are quick to check.
+  nextRequest=Date.now()+(off?1:[1,2,5,15][Math.min(missedFixes++,3)])*60000;
  }
  updatePanel();locationStatus();refreshReview();syncReminders();syncMoon()
 };
@@ -254,7 +274,7 @@ window.daylightResume=()=>{
  if(!fixPending&&['denied','disabled'].includes(fixState)&&sheet.open&&$('#cityMap')&&db?.place?.mode!=='auto'){
   const form=sheet.querySelector('form');
   requestPosition(false,{place:{mode:'auto',method:form.elements.namedItem('method').value,asr:form.elements.namedItem('asr').value},margins:readMargins(form)})
- }else if(fixPending||db?.place?.mode==='auto'){
+ }else if(fixPending||(db?.place?.mode==='auto'&&(fixState!=='ok'||!recentFix(positionFix)||!knownFix(positionFix)))){
   fixPending=false;requestPosition(false,pending)
  }
  tick();window.refreshChecks();syncMoon();window.moonUpdated();
@@ -651,7 +671,7 @@ function act(a,v){
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;try{act(b.dataset.act,b.dataset.value)}catch(e){notify(e.message)}});
 window.daylightBack=()=>{if(sheet.open){drive?.clear();restoreDraft=null;sheet.close();return true}if(page==='library'&&readingView&&readingView.k[0]!=='q'){backToList();return true}if(page==='library'&&(readingView||bookList)){go('library');return true}if(page!=='today')go('today');else return false;return true};
 function tick(){
- if(db&&!document.hidden&&!fixPending&&Date.now()-lastRequest>900000&&db.place?.mode==='auto')requestPosition();
+ if(db&&!document.hidden&&!fixPending&&(Date.now()>=nextRequest||(positionFix&&!knownFix(positionFix)))&&db.place?.mode==='auto')requestPosition();
  if(db&&!sheet.open){
   const hour=new Date().getHours();
   if(page==='today'&&hour!==shownHour){shownHour=hour;render(true)}

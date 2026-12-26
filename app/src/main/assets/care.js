@@ -7,7 +7,7 @@ function timeForClock(day,clock){
 }
 function checkWindows(){
  const place=placeFor(db.place,positionFix);
- if(!place || (db.place.mode==='auto'&&Date.now()-positionFix.timestamp>900000))return {};
+ if(!place || (db.place.mode==='auto'&&!knownFix(positionFix)))return {};
  const zone=deviceZone(),token=JSON.stringify([today(),zone,place,db.place]);
  if(reviewCache===token)return reviewDates;
  const result={},series={};
@@ -39,7 +39,7 @@ function syncReminders(force=false){
   const checks=enabled&&db.alerts?.checks!==false;
   const times=enabled&&checks?reminderPlan(db,Date.now(),dailyTimes(),checkWindows()):[];
   const place=reminderPlace(),events=enabled?timeQueue(db.alerts,place,db.place,db.prayerMargins,Date.now()):[];
-  // Without a recent fix the phone keeps its last timed alerts, if these choices are unchanged.
+  // Without a known location the phone keeps its last timed alerts, if these choices are unchanged.
   const auto=db.place?.mode==='auto',a=db.alerts||{};
   const basis=JSON.stringify([db.place?.method,db.place?.asr,db.prayerMargins||defaultMargins,a.suhoor,a.iftar,a.solar]);
   const plan=JSON.stringify({enabled:enabled||calendar,calendar,checks,clock,times,events,auto,awaiting:enabled&&auto&&!place,basis,zone:place?.zone||deviceZone()});

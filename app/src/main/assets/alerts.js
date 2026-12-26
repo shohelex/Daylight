@@ -31,7 +31,7 @@ function timeQueue(a,place,setting,margins,now,days=42){
  return timedCache.filter(row=>row[0]>now)
 }
 function reminderPlace(){
- if(db.place?.mode==='auto'&&(!positionFix?.timestamp||Date.now()-positionFix.timestamp>900000))return null;
+ if(db.place?.mode==='auto'&&!knownFix(positionFix))return null;
  return placeFor(db.place,positionFix)
 }
 function leadInputs(name,label,list=[]){
