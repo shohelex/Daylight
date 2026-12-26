@@ -38,6 +38,8 @@ function localHeader(data=schedule()){
  const now=new Date(),zone=data?.place?.zone||deviceZone();
  const days=calendarDays(now,zone,data),fmtTime=lang=>now.toLocaleTimeString(lang,{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true});
  const hour=Number(now.toLocaleTimeString('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).slice(0,2));
+ // Night lasts until Fajr, or 5 AM without a timetable. Before 3 AM is never morning, even where Fajr is earlier.
+ const night=hour<3||(days.solar&&data.values[0]<data.sunrise?now<data.values[0]:hour<5);
 
  const offset=[-2,-1,0,1,2].includes(db.profile?.hijri)?db.profile.hijri:0;
  const arabic=db.profile?.dateLanguage==='ar';
@@ -52,7 +54,7 @@ function localHeader(data=schedule()){
  const moon=arabic?hijriText.replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x])+' هـ':hijriText+' AH';
  const name=String(db.profile?.name||google.name||'').slice(0,32);
  return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','','aria-label="Location and prayer settings"')}</div>${btn('backup',icon('cloud')+' Backup','jewel')}</div>
- ${btn('profile',`<h1>Good ${hour<12?'morning':hour<17?'afternoon':'evening'}${name?', '+esc(name)+'!':''}</h1>${icon('edit')}`,'salute','','aria-label="Edit greeting and Hijri date"')}
+ ${btn('profile',`<h1>Good ${night||hour>=17?'evening':hour<12?'morning':'afternoon'}${name?', '+esc(name)+'!':''}</h1>${icon('edit')}`,'salute','','aria-label="Edit greeting and Hijri date"')}
  <div class="clocks">
  <div><span>${now.toLocaleDateString('en-GB',{timeZone:zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><b>${fmtTime('en-US')}</b></div>
  <div lang="bn"><span>${banglaDate(days.bangla)}</span><b>${fmtTime('bn-BD-u-nu-beng').replace(/\s*(AM|PM)/i,'')+' '+(hour<5?'রাত':hour<12?'সকাল':hour<15?'দুপুর':hour<18?'বিকেল':hour<20?'সন্ধ্যা':'রাত')}</b></div>

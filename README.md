@@ -11,11 +11,15 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
 </p>
 
-**Daylight 0.6.7 · Android 11 and newer**
+**Daylight 0.6.8 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.6.8
+
+- The greeting no longer says “Good morning” after midnight. It stays “Good evening” until Fajr at your location, or until 5 AM if no location is set.
 
 ## Changes in 0.6.7
 

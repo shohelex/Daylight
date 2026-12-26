@@ -1,5 +1,11 @@
 # Daylight checks
 
+## 0.6.8 checks
+
+- The Android release build passed all 29 Kotlin tests. The signed APK uses version code 17 and the same certificate as 0.6.7. All JavaScript and browser checks passed.
+- The [reader and header tests](tests/library-ui.cjs) now check the greeting through the day without a location, just before and after Fajr in Dhaka in December and June, and with a Fajr before 3 AM.
+- On the Android 16 emulator, 0.6.7 said “Good morning” at 2 AM and 0.6.8, installed over it, said “Good evening”. With Dhaka set and the app left open, the greeting changed to “Good morning” between 5:10 and 5:30 AM on 27 December, when Fajr began. A physical phone remains a separate acceptance check.
+
 ## 0.6.7 checks
 
 - The Android release build passed all 29 Kotlin tests. The signed APK uses version code 16 and the same certificate as 0.6.6. All JavaScript and browser checks passed.

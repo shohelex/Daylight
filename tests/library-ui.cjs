@@ -16,7 +16,38 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
  const data=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('daylight-local-v1')));
  assert.deepEqual(await p.evaluate(()=>['2026-04-14','2024-03-14','2025-02-21','2026-12-16'].map(banglaDate)),['১ বৈশাখ ১৪৩৩','৩০ ফাল্গুন ১৪৩০','৮ ফাল্গুন ১৪৩১','১ পৌষ ১৪৩৩']);
  await act('profile');await p.fill('[name=first]','Shohel');await save();await has('Good evening, Shohel!');
+ const fixed=new Date('2026-12-21T13:25:36Z');
+ const greetings=async(day,times)=>{
+  const said=[];
+  for(const time of times){
+   await p.clock.setFixedTime(new Date(day+'T'+time+':00+06:00'));
+   said.push(time+' '+await p.evaluate(()=>{updatePanel();return document.querySelector('.salute h1').textContent.match(/^Good (\w+), Shohel!$/)[1]}))
+  }
+  await p.clock.setFixedTime(fixed);await p.evaluate(()=>updatePanel());return said
+ };
+ // Without a location the night ends at 5 AM.
+ assert.deepEqual(await greetings('2026-12-21',['00:00','02:00','04:59','05:00','11:59','12:00','16:59','17:00','21:00','23:59']),
+  ['00:00 evening','02:00 evening','04:59 evening','05:00 morning','11:59 morning','12:00 afternoon','16:59 afternoon','17:00 evening','21:00 evening','23:59 evening']);
  await act('place');await p.selectOption('[name=place]','Dhaka');await shot('dhaka-map');await save();await has('Dhaka');await shot('shohel');
+ // With a timetable it ends at Fajr, in winter and in summer.
+ for(const day of ['2026-12-21','2026-06-21']){
+  const fajr=await p.evaluate(day=>+timesFor(db.place,schedule().place,new Date(day+'T12:00:00+06:00')).values[0],day);
+  const clock=at=>new Date(at+21600000).toISOString().slice(11,16);
+  const before=clock(fajr-60000),after=clock(fajr+60000);
+  assert(before>'03:30'&&after<'05:30',before);
+  assert.deepEqual(await greetings(day,['00:00','03:00',before,after,'11:59','12:00','17:00','23:59']),
+   ['00:00 evening','03:00 evening',before+' evening',after+' morning','11:59 morning','12:00 afternoon','17:00 evening','23:59 evening']);
+ }
+ // An early northern Fajr does not turn the middle of the night into morning.
+ const north=[];
+ for(const time of ['02:00','03:00']){
+  await p.clock.setFixedTime(new Date('2026-12-21T'+time+':00+06:00'));
+  north.push(await p.evaluate(()=>{
+   const at=text=>new Date('2026-12-21T'+text+':00+06:00');
+   return localHeader({place:{zone:'Asia/Dhaka'},values:[at('01:30')],sunrise:at('04:00'),sunset:at('22:00')}).match(/Good (\w+)/)[1]
+  }))
+ }
+ assert.deepEqual(north,['evening','morning']);await p.clock.setFixedTime(fixed);
  assert.match(await p.locator('.clocks').innerText(),/Rajab.*1448 AH/);
  const checks=await p.evaluate(()=>moonTimes(schedule().place,db.place,new Date()).map(x=>x[0]));
  assert(checks.some((v,i)=>checks[i+1]-v===1200000&&checks[i+2]-v===2400000));
