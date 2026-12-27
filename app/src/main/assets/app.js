@@ -10,7 +10,7 @@ const paths={
  today:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
  tasbeeh:'M10.7 15.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M7.1 10.9a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M8.4 5.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M13.5 2.8a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M18.7 5.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M20.0 10.9a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M16.4 15.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M12 16.4v5m-2-2.4 2-2.6 2 2.6',
  calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5',
- projects:'M3 6V4h7l2 3h9v13H3z M3 10h18',
+ notes:'M6 3h9l4 4v14H6zM15 3v4h4M9 11h7m-7 3.5h7M9 18h4',
  qaza:'M4 10a8.5 8.5 0 1 1 2 8 M4 4v6h6 M12 7v5l3 2',
  add:'M5 12h14m-7-7v14',close:'M6 6l12 12M6 18 18 6',check:'M5 12l5 5 9-10',
  left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',filter:'M3 6h18M6 12h12m-9 6h6',
@@ -71,7 +71,7 @@ function empty(){
  const filtered=page==='calendar'&&filter!=='all';
  return `<div class="empty"><h3>${page==='calendar'&&pending?'Nothing pending':'Your day is open'}</h3><p>${filtered?'Try another project or add something here.':'Add a task, activity or seminar.'}</p>${filtered?btn('reset','Show all projects','soft'):btn('add','Add an item','soft')}</div>`
 }
-function sample(){return !db.projects.length&&!db.items.length?`<div class="panel"><h3>Explore a sample week</h3><p>Try two projects, a seminar and deadlines with fictional data. You can clear the examples from Projects.</p>${btn('sample','Load sample plan','primary')}</div>`:''}
+function sample(){return !db.projects.length&&!db.items.length?`<div class="panel"><h3>Explore a sample week</h3><p>Try two projects, a seminar and deadlines with fictional data. You can clear the examples in Notes, under Projects.</p>${btn('sample','Load sample plan','primary')}</div>`:''}
 function calendar(){
  const day=today(),week=weekStart(selected),start=monthStart(selected);
  const len=diff(start,month(start,1)),first=weekStart(start);
@@ -106,7 +106,7 @@ function projects(home){
  ${!home?ib('project','edit','Edit '+p.name,p.id):''}</div>
  ${expanded===p.id?`<div class="panel">${p.details?'<p>'+esc(p.details)+'</p>':''}${rows(list,true)}<div class="between">${btn('scope','Calendar','text',p.id)}${btn('add',icon('add')+' Add item','text',p.id)}</div></div>`:''}`
  }).join('');
- return (home?bar('My projects',btn('project',icon('add')+' New project','soft')):heading('Projects','Long-term plans',btn('project',icon('add')+' New','primary')))+html+(!html?`<div class="empty"><h3>Start with a project</h3><p>Set a deadline and track the work left to do.</p>${btn('project','Create project','soft')}</div>`:'')+(!home?sample()+(db.demo?btn('clear','Clear sample plan','text full'):''):'');
+ return (home?bar('My projects',btn('project',icon('add')+' New project','soft')):'')+html+(!html?`<div class="empty"><h3>Start with a project</h3><p>Set a deadline and track the work left to do.</p>${btn('project','Create project','soft')}</div>`:'')+(!home?sample()+(db.demo?btn('clear','Clear sample plan','text full'):''):'');
 }
 const art=`<svg class="sky" viewBox="0 0 420 178" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="330" cy="74" r="35" fill="#fff5c7"/>
@@ -324,12 +324,13 @@ function dailyProgress(a,stats){
  const prayed=stats.prayed+settled.filter(Boolean).length;
  const main=stats.main+sum(units.filter((_,i)=>settled[i]));
  const total=stats.total+sum(db.qaza.filter(e=>e.day===day).map(e=>units[e.index]));
+ const beside=besideCounts(db,day,day),besideText=[beside.masjid?beside.masjid+' at the Masjid':'',beside.home?beside.home+' at home':'',beside.adhkar?'all adhkar after '+beside.adhkar:''].filter(Boolean).join(' · ');
  const later=Object.values(a.timing||{}).filter(t=>t.kind==='within').length;
  return `<div class="between"><h2>Daily Salah</h2>${btn('weekStats',`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V4M16 19v-6m5 6V7"/></svg>Progress`,'text')}</div>
  <div class="prayers">${prayers.map((p,i)=>{const status=reviewState(db,today(),i);return btn('pray',`<span>${a[i]?icon('check'):status==='missed'?'!':status==='later'?icon('bell'):status==='madeUp'?icon('qaza'):units[i]}</span>${p}`,status,i,`aria-pressed="${!!a[i]}" aria-haspopup="dialog" aria-label="${p} · ${esc(prayerStatus(db,today(),i))}"`)}).join('')}</div>
  <div class="daily-meters"><div class="between"><b>Fard + Witr</b><span>${prayed}/6 prayers · ${main}/20 rakats</span></div>
  <progress value="${prayed}" max="6" aria-label="Fard and Witr prayers"></progress>
- ${later||prayed>stats.prayed?`<small>${stats.prayed-later} on time · ${later} later within time · ${prayed-stats.prayed} made up</small>`:''}
+ ${later||prayed>stats.prayed?`<small>${stats.prayed-later} on time · ${later} later within time · ${prayed-stats.prayed} made up</small>`:''}${besideText?`<small class="beside">${besideText}</small>`:''}
  <button type="button" class="optional-link" data-act="extra"><span class="between"><b>Sunnah · ${sunnah}</b><span>Nawafil · ${nafl} ${icon('add')}</span></span><progress aria-label="Daily Sunnah checklist in rakats" value="${preset}" max="12"></progress><small>${preset}/12 Sunnah rakats on the checklist</small></button>
  <div class="daily-message" role="status"><strong>${nfmt(total)} rakats today</strong><span>${prayed>stats.prayed?'MashaAllah, your make-up is recorded.':prayerMessage(stats,a)}</span></div></div>`;
 }
@@ -383,8 +384,8 @@ function render(keep=false){
  if(welcoming){welcomeScreen();return}
  const pos=main.scrollTop;
  nav.hidden=false;
- nav.innerHTML=['today','qaza','tasbeeh','library','calendar','projects'].map(p=>btn('page','<span>'+icon(p)+'</span>'+p[0].toUpperCase()+p.slice(1),'',p,p===page?'aria-current="page"':'')).join('');
- main.innerHTML='<div class="body">'+({today:home,library:libraryPage,calendar,qaza,tasbeeh:tasbeehPage,projects:()=>projects(false)})[page]()+'</div>';
+ nav.innerHTML=['today','qaza','tasbeeh','library','calendar','notes'].map(p=>btn('page','<span>'+icon(p)+'</span>'+p[0].toUpperCase()+p.slice(1),'',p,p===page?'aria-current="page"':'')).join('');
+ main.innerHTML='<div class="body">'+({today:home,library:libraryPage,calendar,qaza,tasbeeh:tasbeehPage,notes:notesPage})[page]()+'</div>';
  if(page==='library'&&!readingView&&bookList)showNarrations();
  if(page==='tasbeeh')showCount();
  main.scrollTop=keep?pos:0;
@@ -596,7 +597,7 @@ document.addEventListener('change',e=>{if(e.target.id==='scope'){filter=e.target
 function act(a,v){
  const s=today();
  if(a==='profile')return profileForm();
- if(googleAction(a)||dhikrAction(a,v)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
+ if(googleAction(a)||dhikrAction(a,v)||noteAction(a,v)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
  if(a==='retry')return load();
  if(a==='page'){if(v==='today'&&page==='today')main.scrollTop=0;return go(v)}
  if(a==='developer'){
@@ -605,7 +606,7 @@ function act(a,v){
    <a class="contact" href="mailto:shohel.expo@gmail.com" rel="noreferrer"><span><small>Email</small>shohel.expo@gmail.com</span>${icon('right')}</a>
    <a class="contact" href="https://github.com/shohelex" rel="noopener noreferrer" ${link}><span><small>GitHub</small>github.com/shohelex</span>${icon('right')}</a>`);
  }
- if(a==='info')return modal('Daylight · Preview',`<p>Today, Qaza, Tasbeeh, Library texts, Calendar and Projects work offline. ${native?'Records are stored in this installation.':'This browser preview uses local storage. Use fictional data only.'}</p><p>Back up your data before removing this app. Android reminders are optional. To get a calendar reminder, edit an item and choose Remind me.</p>${btn('developer','Developed by Md Shohel Khan '+icon('right'),'soft full')}${btn('close','Got it','primary')}`);
+ if(a==='info')return modal('Daylight · Preview',`<p>Today, Qaza, Tasbeeh, Library texts, Calendar, Notes and Projects work offline. ${native?'Records are stored in this installation.':'This browser preview uses local storage. Use fictional data only.'}</p><p>Back up your data before removing this app. Android reminders are optional. To get a calendar reminder, edit an item and choose Remind me.</p>${btn('developer','Developed by Md Shohel Khan '+icon('right'),'soft full')}${btn('close','Got it','primary')}`);
  if(a==='close'){restoreDraft=null;drive?.clear();return sheet.close()}
  if(a==='add')return taskForm(null,v||(page==='calendar'&&project(filter)?filter:''));
  if(a==='edit')return taskForm(decode(v));

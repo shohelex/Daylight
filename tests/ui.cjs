@@ -25,7 +25,7 @@ try{
  assert(!((await p.locator('main').innerText()).includes('Islamic seminar')));
  await click('pending');assert(!((await p.locator('main').innerText()).includes('Revise the abstract')));
  await click('pending');await p.selectOption('#scope','none');await has('Islamic seminar');
- await click('page','projects');await click('project','');await set('title','PhD');await set('date','2030-03-20');await save();await has('PhD');
+ await click('page','notes');await click('notesView','projects');await click('project','');await set('title','PhD');await set('date','2030-03-20');await save();await has('PhD');
  await p.locator('button.project-link').last().click();assert.equal(await p.locator('#scope option:checked').innerText(),'PhD');
  await click('jump');await set('date','2030-03-20');await save();await has('PhD deadline');
  await click('add');await set('title','Lab seminar');await p.selectOption('dialog [name=kind]','Seminar');
@@ -74,7 +74,7 @@ try{
  await p.reload();await has('PhD');await has('London');await has('Nawafil · 2');await has('1/6 prayers');await has('4,000 rakats');await has('Sunnah · 4');
  for(const [width,height] of [[432,936],[412,839],[360,780],[320,640],[780,360]]){
   await p.setViewportSize({width,height});
-  for(const tab of ['today','qaza','projects','calendar']){
+  for(const tab of ['today','qaza','notes','calendar']){
    await click('page',tab);
    for(const mode of tab==='calendar'?['Day','Week','Month']:['']){
     if(mode)await click('mode',mode);
@@ -92,7 +92,7 @@ try{
   }
  }
  await p.setViewportSize({width:432,height:936});
- await click('page','projects');await click('clear');await save();await has('PhD');
+ await click('page','notes');await click('notesView','projects');await click('clear');await save();await has('PhD');
  assert(!((await p.locator('main').innerText()).includes('Research paper')));
  await click('page','calendar');await p.selectOption('#scope',{label:'PhD'});await click('jump');await set('date','2030-04-01');await save();await has('Lab seminar');await has('Attended');
  await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('no storage')}});

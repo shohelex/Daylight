@@ -1,12 +1,23 @@
 'use strict';
 const solarLabels=['Sunrise','Zawal','Sunset'];
-const leadChoices=[30,15,5];
-const hasTiming=a=>!!(a?.suhoor?.length||a?.iftar?.length||a?.solar?.length);
+const leadChoices=[30,15,5],jamaatLeads=[10,15,30];
+const jamaatNames=prayers.slice(0,5);
+// Salah notices are part of the prayer reminders unless they are switched off.
+const salahChoices=(a=db.alerts||{},jamaat=db.jamaat)=>({salah:a.salah!==false,lead:a.lead===undefined?15:a.lead,jamaat:jamaat||[]});
+const hasTiming=a=>!!(a?.suhoor?.length||a?.iftar?.length||a?.solar?.length||a?.salah||(a?.lead!=null&&a?.jamaat?.some(n=>n!=null)));
+// The start, end and jamaat of the five prayers on one day of the timetable.
+function salahTimes(day,jamaat=[]){
+ const v=day.values.map(Number),starts=[v[0],v[2],v[3],v[4],v[5]],ends=[v[1],v[3],v[4],v[5],v[5]+4*3600000];
+ return starts.map((from,i)=>{
+  const at=jamaat[i]==null?null:from+jamaat[i]*60000;
+  return {from,to:ends[i],jamaat:at!==null&&at<ends[i]?at:null}
+ })
+}
 let timedCacheKey='',timedCache=[];
 function timeQueue(a,place,setting,margins,now,days=42){
  if(!hasTiming(a)||!place)return [];
  const local=zoneDate(place.zone,now);
- const cacheKey=JSON.stringify([local,place,setting,margins,a.suhoor,a.iftar,a.solar,days]);
+ const cacheKey=JSON.stringify([local,place,setting,margins,a.suhoor,a.iftar,a.solar,a.salah,a.lead,a.jamaat,days]);
  if(cacheKey!==timedCacheKey){
   const events=[];
   for(let n=-1;n<=days;n++){
@@ -19,6 +30,12 @@ function timeQueue(a,place,setting,margins,now,days=42){
      events.push([at,code,boundary,expiry]);expiry=at
     }
    }
+   salahTimes(day,a.jamaat).forEach(({from,to,jamaat},i)=>{
+    // The day tells the phone which prayer to open. A jamaat soon after the time begins is
+    // announced before it, so the full notice is always kept.
+    if(a.salah)events.push([from,8+i,jamaat??from,to,day.local]);
+    if(jamaat!==null&&a.lead!=null)events.push([jamaat-a.lead*60000,13+i,jamaat,to,day.local])
+   });
    dayWindows(day,margins).avoid.forEach(({from,to},i)=>{
     const code=2+i*2;
     if(a.solar?.includes(code))events.push([from,code,to,to]);
@@ -46,17 +63,50 @@ function readAlertForm(form){
  const values=name=>fd.getAll(name).map(Number);
  const leads=name=>[...new Set([...values(name),...fd.get(name+'Extra')?[Number(fd.get(name+'Extra'))]:[]])].sort((x,y)=>y-x);
  const a={enabled:fd.has('enable'),calendar:fd.has('calendarAlerts'),clock:fd.get('reviewTime'),since:db.alerts?.since||today(),checks:fd.has('checks'),
-  suhoor:leads('suhoor'),iftar:leads('iftar'),solar:values('solar')};
+  suhoor:leads('suhoor'),iftar:leads('iftar'),solar:values('solar'),salah:fd.has('salah'),lead:Number(fd.get('leadExtra')||fd.get('lead'))||null};
  validateAlerts(a);return a
+}
+function readJamaat(form){
+ const list=jamaatNames.map((_,i)=>{const s=form.elements['jamaat'+i].value;return s===''?null:Number(s)});
+ validateJamaat(list);
+ return list.some(n=>n!==null)?list:undefined
+}
+// Everything Android reports that can delay or silence a reminder, with a button to its setting.
+const troubles={
+ off:['Notifications are off for Daylight.','Open notification settings'],
+ late:['Android may deliver reminders late.','Allow exact alarms'],
+ restricted:['Android restricts Daylight in the background, so reminders can be missed.','Open app settings'],
+ items:['Pop-ups are off for calendar reminders.','Fix calendar reminders'],
+ salah:['Pop-ups are off for Salah times.','Fix Salah alerts'],
+ fasting:['Pop-ups are off for fasting and forbidden times.','Fix fasting alerts'],
+ quiet:['The alarm volume is at zero, so calendar reminders make no sound.','Open sound settings']
+};
+function alertTrouble(){
+ if(!alerts?.trouble||!(db.alerts?.enabled||db.alerts?.calendar))return [];
+ try{return JSON.parse(alerts.trouble()).filter(id=>troubles[id])}catch{return []}
+}
+function troublePanel(){
+ const list=alertTrouble();
+ return list.length?`<div class="panel alert-trouble" role="status"><b>Check these settings on your phone</b>${list.map(id=>`<p>${troubles[id][0]}</p>${btn('fixAlert',troubles[id][1],'soft full',id)}`).join('')}</div>`:''
 }
 function reminderForm(){
  const a=db.alerts||{},allowed=alerts?.enabled(),exact=alerts?.preciseEnabled?.();
  const box=(key,label,checked)=>`<label class="checkline"><input name="${key}" type="checkbox" ${checked?'checked':''}>${label}</label>`;
  const solarToggle=(i,edge)=>`<label><input type="checkbox" name="solar" value="${i}" aria-label="${solarLabels[Math.floor((i-2)/2)]} ${edge}" ${a.solar?.includes(i)?'checked':''}></label>`;
- modal('Reminders',`<div class="alert-master">${box('calendarAlerts','Calendar reminders',a.calendar)}
+ const salah=salahChoices(a);
+ modal('Reminders',`${troublePanel()}<div class="alert-master">${box('calendarAlerts','Calendar reminders',a.calendar)}
  <small>In Calendar, set the time and turn on “Remind me” for each item. ${db.items.filter(t=>t.remind).length} selected.</small>
  ${box('enable','Prayer & fasting reminders',a.enabled)}
  <small>${!alerts?'Browser preview only. Install the APK for phone notifications.':allowed?'Alerts are private on the lock screen.':'Allow notifications when prompted, or use Android settings.'}</small></div>
+ <section class="alarm-setup" id="salahSetup"><h3>Salah & jamaat</h3>
+ ${box('salah','Tell me when each Salah time starts',salah.salah)}
+ <fieldset class="lead-options"><legend>Remind me before the jamaat</legend><div>
+ ${jamaatLeads.map(n=>`<label><input type="checkbox" name="lead" value="${n}" ${salah.lead===n?'checked':''}><span>${n} min</span></label>`).join('')}
+ <label><input name="leadExtra" type="number" min="1" max="120" step="1" inputmode="numeric" aria-label="Before the jamaat, custom minutes" placeholder="Custom" value="${salah.lead==null||jamaatLeads.includes(salah.lead)?'':salah.lead}"></label>
+ </div></fieldset>
+ <small>Choose one, or enter 1–120 minutes. Leave it empty to turn this off. Salah and jamaat alerts pop up and vibrate without a sound.</small>
+ <h3>Jamaat times</h3><small>How many minutes after the Salah time begins does your jamaat start? Leave a prayer empty if you don’t need it.</small>
+ <div class="jamaat-rows">${jamaatNames.map((p,i)=>`<label><b>${p}</b><input type="number" name="jamaat${i}" min="0" max="180" step="1" inputmode="numeric" placeholder="–" value="${salah.jamaat[i]??''}" aria-label="${p} jamaat, minutes after the time begins"><span>min after</span><output id="jamaatAt${i}"></output></label>`).join('')}</div></section>
  <section class="alarm-setup"><h3>Fasting reminders</h3>
  <small>Choose any combination or enter 1–180 minutes. Leave a row empty to turn it off.</small>
  ${leadInputs('suhoor','Before Suhoor ends · Fajr',a.suhoor)}
@@ -69,12 +119,13 @@ function reminderForm(){
  ${field('Daily follow-up','reviewTime',a.clock||'20:00','time','required')}
  <small>Review first. Only a confirmed miss adds to the outstanding balance.</small></div>
  ${alerts?`<small>${exact?'Precise alarm access is on.':'Android may group alerts without Alarms & reminders access.'} Battery saving may delay alerts. Open Daylight after travel and at least every 42 days to refresh times.</small>
- ${exact===false?btn('precise','Alarms & reminders access','soft'):''}
- ${allowed?btn('testAlert','Send a test notification','soft'):''}`:''}
+ ${exact===false&&!alerts.trouble?btn('precise','Alarms & reminders access','soft'):''}
+ ${allowed?btn('testAlert','Try a reminder in 10 seconds','soft'):''}
+ ${alerts.settings?`<div class="pair">${btn('fixAlert','Calendar sound','soft','items')}${btn('fixAlert','Salah vibration','soft','salah')}</div>`:''}`:''}
  ${alertError?'<small class="error">Scheduling failed. Check notification permission and save again.</small>':''}`,'Save reminders',()=>{
-   const choice=readAlertForm(form);
-   if(choice.enabled&&!choice.checks&&!hasTiming(choice))throw Error('Choose a prayer or fasting reminder, or turn that section off.');
-   commit(()=>db.alerts=choice,()=>{
+   const choice=readAlertForm(form),jamaat=readJamaat(form);
+   if(choice.enabled&&!choice.checks&&!hasTiming({...choice,jamaat}))throw Error('Choose a prayer or fasting reminder, or turn that section off.');
+   commit(()=>{db.alerts=choice;if(jamaat)db.jamaat=jamaat;else delete db.jamaat},()=>{
     const any=choice.enabled||choice.calendar;
     if(any&&alerts&&!alerts.enabled())alerts.request();
     notify(any?(alerts?'Reminder settings saved.':'Reminder preview saved. Android sends phone alerts.'):'Phone reminders off.')
@@ -82,19 +133,32 @@ function reminderForm(){
  });
  const form=sheet.querySelector('form');
  function preview(){
-  const el=$('#nextAlerts');
+  const el=$('#nextAlerts'),day=schedule();
+  jamaatNames.forEach((_,i)=>{
+   const s=form.elements['jamaat'+i].value,n=Number(s),out=$('#jamaatAt'+i);
+   if(s===''||!day?.values||!Number.isInteger(n)||n<0||n>180){out.textContent='';return}
+   const at=salahTimes(day,jamaatNames.map(()=>n))[i].jamaat;
+   out.textContent=at===null?'After its time':new Date(at).toLocaleTimeString('en-US',{timeZone:day.place.zone,hour:'numeric',minute:'2-digit'})
+  });
   try{
-   const prefs=readAlertForm(form),place=reminderPlace();
-   if(!hasTiming(prefs)){el.textContent='No fasting or forbidden time alerts selected.';return}
+   const prefs={...readAlertForm(form),jamaat:readJamaat(form)||[]},place=reminderPlace();
+   if(!hasTiming(prefs)){el.textContent='No Salah, fasting or forbidden time alerts selected.';return}
    if(!place){el.textContent='Choose a location on Today to schedule these alerts.';return}
    const rows=timeQueue(prefs,place,db.place,db.prayerMargins,Date.now(),2);
    const at=t=>new Date(t).toLocaleString('en-US',{timeZone:place.zone,weekday:'short',hour:'numeric',minute:'2-digit',hour12:true});
-   const name=([t,k,end])=>k<2?(k?'Iftar':'Suhoor')+' · '+((end-t)/60000)+' min before':solarLabels[Math.floor((k-2)/2)]+(k%2?' ends':' starts');
+   const name=([t,k,end])=>k>12?jamaatNames[k-13]+' jamaat'+(end>t?' · '+Math.round((end-t)/60000)+' min before':''):k>7?jamaatNames[k-8]+' starts':k<2?(k?'Iftar':'Suhoor')+' · '+((end-t)/60000)+' min before':solarLabels[Math.floor((k-2)/2)]+(k%2?' ends':' starts');
    el.innerHTML='<b>'+(prefs.enabled?'Upcoming times':'Preview · reminders off')+'</b>'+
     (rows.length?rows.slice(0,4).map(row=>`<div class="between"><span>${name(row)}</span><strong>${at(row[0])}</strong></div>`).join(''):'<p>No valid times. Check the location and calculation method.</p>')
-  }catch{el.textContent='Enter whole minutes from 1 to 180.'}
+  }catch{el.textContent='Enter whole minutes, up to 180.'}
  }
- form.oninput=preview;preview()
+ form.oninput=e=>{
+  // One reminder per jamaat, so a new choice replaces the last one.
+  const leads=form.querySelectorAll('[name=lead]'),own=form.elements.leadExtra;
+  if(e.target===own){if(own.value)leads.forEach(box=>box.checked=false)}
+  else if(e.target.name==='lead'&&e.target.checked){own.value='';leads.forEach(box=>{if(box!==e.target)box.checked=false})}
+  preview()
+ };
+ preview()
 }
 
 const repeatDayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];

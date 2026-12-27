@@ -76,9 +76,16 @@ function prayerHeadline(c){
   ${solarPath(c)}
   <span class="lead-watch">${at?timerText(at,now)+'<small>'+(activeFajr?'Ends · ':'')+clockLabel(at)+'</small>':''}</span>${icon('right')}</span>`
 }
+// The prayer whose time has begun but whose jamaat has not.
+function comingJamaat(c){
+ const list=salahTimes(c.data,db.jamaat),i=list.findIndex(x=>x.jamaat!==null&&x.from<=c.now&&c.now<x.jamaat);
+ return i<0?null:{name:jamaatNames[i],at:list[i].jamaat}
+}
 function prayerHint(c){
  const {caution,nextCaution,activeDuha,duha,inThird,night,now,time,clockLabel}=c;
  if(caution)return `<span class="caution-now">${caution.label} · Caution until ${time(caution.to)}</span>`;
+ const jamaat=comingJamaat(c);
+ if(jamaat)return `<span>${jamaat.name} jamaat ${time(jamaat.at)} · in ${timerText(jamaat.at,now)}</span>`;
  if(activeDuha)return `<span>Duha open · ${timerText(duha.to,now)} left</span>`;
  if(inThird)return `<span>Last third of the night · ${timerText(night.end,now)} left</span>`;
  if(nextCaution)return `<span>Next caution · ${nextCaution.label} · ${clockLabel(nextCaution.from)}</span>`;
@@ -100,6 +107,7 @@ function guideRow(name,when,hint='',cls=''){
 }
 function todayTimes(c){
  const {data,now,clockLabel,time,next,activeFajr}=c;
+ const jamaats=salahTimes(data,db.jamaat);
  const rows=data.values.map((date,i)=>{
   const at=+date,soon=activeFajr?i===0:next?.at===at;
   const label=i===1?'Sunrise · Fajr ends':timetableNames[i];
@@ -110,12 +118,15 @@ function todayTimes(c){
   if(i===4&&now>=at&&now<data.values[5])hint='Until Isha · '+timerText(data.values[5],now);
   if(i===1&&at!==+data.sunrise)hint='Method cutoff · Sun rises '+time(data.sunrise);
   if(i===4&&+data.sunset!==at)hint='Sunset '+time(data.sunset)+(hint?' · '+hint:'');
+  const jamaat=i===1?null:jamaats[i?i-1:0].jamaat;
+  if(jamaat)hint='Jamaat '+time(jamaat)+(hint?' · '+hint:'');
   return guideRow(label,clockLabel(date),hint,soon?'upcoming':'')
  }).join('');
  const tail=next&&next.day!==data.local?guideRow(next.name,clockLabel(next.at),'in '+timerText(next.at,now),'upcoming'):'';
  const minutes=Math.round((data.values[4]-data.values[0])/60000);
  return `<div class="fast-block">${fastCards(c)}</div><div>${rows}${tail}</div>
  <small>Witr follows Isha. Today’s Fajr to Maghrib interval is ${Math.floor(minutes/60)} h ${minutes%60} min. Countdown format is hours, minutes and seconds.</small>
+ ${btn('jamaat',icon('bell')+(db.jamaat?' Jamaat times & alerts':' Set jamaat times & alerts'),'soft full')}
  ${btn('sunGuide','Duha, forbidden times & night '+icon('right'),'soft full')}`
 }
 function sunGuide(c){

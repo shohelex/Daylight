@@ -4,43 +4,116 @@ import android.Manifest
 import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Build
 import android.webkit.JavascriptInterface
 import android.net.Uri
 import android.provider.Settings
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private const val CHANNEL = "daylight-review"
+// Android fixes a channel's sound and pop-up when it is created, so each kind of alert has its own.
+private const val REVIEWS = "daylight-review"
+private const val ITEMS = "daylight-alarm"
+private const val FASTING = "daylight-fasting"
+private const val SALAH_TIMES = "daylight-salah"
 private const val NOTICE = 204
+private const val ITEM = 205
+private const val SAMPLE = 206
+private const val SAMPLE_ACTION = "app.daylight.planner.SAMPLE"
 const val REVIEW = "app.daylight.planner.REVIEW"
 const val CALENDAR = "app.daylight.planner.CALENDAR"
+const val SALAH = "app.daylight.planner.SALAH"
 
 private const val TIMED = 640
 private fun precise(c: Context) = Build.VERSION.SDK_INT < 31 ||
     c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
 private object Alerts {
-    fun allowed(c: Context): Boolean {
-        val n = c.getSystemService(NotificationManager::class.java)
-        n.createNotificationChannel(NotificationChannel(CHANNEL, "Daily check-ins", NotificationManager.IMPORTANCE_DEFAULT)
-            .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
-        return n.areNotificationsEnabled() && n.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    private fun channels(n: NotificationManager) {
+        fun add(id: String, name: String, level: Int, about: String, setup: NotificationChannel.() -> Unit) =
+            n.createNotificationChannel(NotificationChannel(id, name, level).apply {
+                description = about
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                setup()
+            })
+        add(REVIEWS, "Daily check-ins", NotificationManager.IMPORTANCE_DEFAULT, "Prayer reviews and Qaza follow-ups") {}
+        add(ITEMS, "Calendar reminders", NotificationManager.IMPORTANCE_HIGH, "Pop up and ring at the time you set, using the alarm volume") {
+            setSound(Settings.System.DEFAULT_ALARM_ALERT_URI, AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            vibrationPattern = longArrayOf(0, 700, 400, 700, 400, 700)
+        }
+        add(FASTING, "Fasting & forbidden times", NotificationManager.IMPORTANCE_HIGH, "Pop up with the notification sound") {
+            vibrationPattern = longArrayOf(0, 400, 250, 400)
+        }
+        add(SALAH_TIMES, "Salah & jamaat times", NotificationManager.IMPORTANCE_HIGH, "Pop up and vibrate without a sound") {
+            setSound(null, null)
+            vibrationPattern = longArrayOf(0, 500, 300, 500)
+        }
     }
 
-    private fun intent(c: Context) = PendingIntent.getBroadcast(c, NOTICE,
-        Intent(c, ReminderReceiver::class.java).setAction(REVIEW),
+    fun allowed(c: Context): Boolean {
+        val n = c.getSystemService(NotificationManager::class.java)
+        channels(n)
+        return n.areNotificationsEnabled()
+    }
+
+    // What on this phone can stop or silence a reminder. The app names each one and links to its setting.
+    fun trouble(c: Context): List<String> {
+        val n = c.getSystemService(NotificationManager::class.java)
+        if (!allowed(c)) return listOf("off")
+        val found = mutableListOf<String>()
+        if (!precise(c)) found.add("late")
+        if (c.getSystemService(ActivityManager::class.java).isBackgroundRestricted) found.add("restricted")
+        for ((name, id) in listOf("items" to ITEMS, "salah" to SALAH_TIMES, "fasting" to FASTING))
+            if ((n.getNotificationChannel(id)?.importance ?: 0) < NotificationManager.IMPORTANCE_HIGH) found.add(name)
+        if (c.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM) == 0) found.add("quiet")
+        return found
+    }
+
+    fun channel(name: String) = when (name) { "items" -> ITEMS; "salah" -> SALAH_TIMES; "fasting" -> FASTING; else -> REVIEWS }
+
+    private fun intent(c: Context, code: Int, action: String) = PendingIntent.getBroadcast(c, code,
+        Intent(c, ReminderReceiver::class.java).setAction(action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun opening(c: Context, code: Int, action: String, extra: String? = null) = PendingIntent.getActivity(c, code,
+        Intent(c, MainActivity::class.java).setAction(action).putExtra("salah", extra)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    // A calendar reminder is set as an alarm clock, which Android never holds back to save battery.
+    private fun wake(c: Context, at: Long?, code: Int, action: String) {
+        val alarms = c.getSystemService(AlarmManager::class.java)
+        val alarm = intent(c, code, action)
+        if (at == null) return alarms.cancel(alarm)
+        if (precise(c)) try {
+            if (code == NOTICE) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
+            else alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, opening(c, code, CALENDAR)), alarm)
+            return
+        } catch (_: SecurityException) { /* Access was withdrawn a moment ago. */ }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
+    }
+
+    // Goes through the same alarm, channel and receiver as a real reminder, so it can be tried with the phone locked.
+    fun sample(c: Context) = wake(c, System.currentTimeMillis() + 10000, SAMPLE, SAMPLE_ACTION)
+    fun showSample(c: Context) {
+        if (!allowed(c)) return
+        c.getSystemService(NotificationManager::class.java).notify(SAMPLE, Notification.Builder(c, ITEMS)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_ALARM)
+            .setContentTitle("Test reminder").setContentText("Calendar reminders pop up, ring and vibrate like this.")
+            .setAutoCancel(true).setContentIntent(opening(c, SAMPLE, Intent.ACTION_MAIN)).build())
+    }
 
     fun send(c: Context) {
         if (!allowed(c)) return
-        val open = PendingIntent.getActivity(c, NOTICE, Intent(c, MainActivity::class.java)
-            .setAction(REVIEW).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = Notification.Builder(c, CHANNEL)
+        val open = opening(c, NOTICE, REVIEW)
+        val notification = Notification.Builder(c, REVIEWS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle("Daylight").setContentText("Ready for a check-in? Tap to review.")
             .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
@@ -50,53 +123,56 @@ private object Alerts {
 
     private fun timedNotice(c: Context, event: TimeAlert, now: Long, zone: ZoneId) {
         val (title, body) = event.message(now, zone)
-        val id = TIMED + event.kind
-        val open = PendingIntent.getActivity(c, id, Intent(c, MainActivity::class.java)
-            .setAction("app.daylight.planner.TIMETABLE")
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        fun builder() = Notification.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+        val id = TIMED + event.slot
+        val prayer = event.salah
+        val open = if (prayer == null) opening(c, id, "app.daylight.planner.TIMETABLE") else opening(c, id, SALAH, prayer)
+        fun builder() = Notification.Builder(c, if (prayer == null) FASTING else SALAH_TIMES)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open).setAutoCancel(true)
-        val notice = builder().setVisibility(Notification.VISIBILITY_PRIVATE)
+        val private = builder()
+        if (prayer != null) listOf("Masjid" to "masjid", "Home" to "home").forEachIndexed { i, (label, place) ->
+            private.addAction(Notification.Action.Builder(null, "Prayed at $label",
+                opening(c, id + 20 * (i + 1), SALAH, "$prayer|$place")).build())
+        }
+        val notice = private.setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(builder().setContentTitle("Daylight").setContentText("Time reminder").build())
             .setContentTitle(title).setContentText(body).setTimeoutAfter(event.expires - now).build()
         c.getSystemService(NotificationManager::class.java).notify(id, notice)
     }
 
     private fun calendarNotice(c: Context, entry: CalendarNotice, now: Long) {
-        val open = PendingIntent.getActivity(c, 205, Intent(c, MainActivity::class.java)
-            .setAction(CALENDAR).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open = opening(c, ITEM, CALENDAR)
         val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         val end = local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli()
         val clock = entry.time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
-        fun builder() = Notification.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+        fun builder() = Notification.Builder(c, ITEMS)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open).setAutoCancel(true)
         val notice = builder().setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(builder().setContentTitle("Daylight").setContentText("Calendar reminder").build())
             .setContentTitle(entry.title).setContentText("Calendar · $clock · Tap to view today")
             .setTimeoutAfter(end - now).build()
-        c.getSystemService(NotificationManager::class.java).notify("calendar-" + entry.id, 205, notice)
+        c.getSystemService(NotificationManager::class.java).notify("calendar-" + entry.id, ITEM, notice)
     }
 
-    // One encrypted queue and one wakeup, including coincident reviews and time reminders.
+    fun dismiss(c: Context, prayer: Int) =
+        c.getSystemService(NotificationManager::class.java).cancel(TIMED + 8 + prayer)
+
+    // One encrypted queue. Reviews and prayer times share a wakeup. Calendar reminders have their own.
     @Synchronized fun update(c: Context, replacement: String? = null, event: String? = null): Boolean {
         val file = PlannerStore(c, "daylight-alerts.enc")
         val old = file.read() ?: return false
         val plan = JSONObject(replacement ?: old.ifEmpty { "{}" })
-        val alarms = c.getSystemService(AlarmManager::class.java)
-        val alarm = intent(c)
         val n = c.getSystemService(NotificationManager::class.java)
         val previous = JSONObject(old.ifEmpty { "{}" })
         if (!plan.optBoolean("calendar") && previous.optBoolean("calendar")) {
-            for (posted in n.activeNotifications) if (posted.id == 205) n.cancel(posted.tag, posted.id)
+            for (posted in n.activeNotifications) if (posted.id == ITEM) n.cancel(posted.tag, posted.id)
         }
         if (!plan.optBoolean("enabled")) {
-            alarms.cancel(alarm)
+            wake(c, null, NOTICE, REVIEW)
+            wake(c, null, ITEM, CALENDAR)
             n.cancel(NOTICE)
-            for (i in 0..7) n.cancel(TIMED + i)
+            for (i in 0..12) n.cancel(TIMED + i)
             return old.isEmpty() || file.save("{}")
         }
         if (replacement != null) keepEvents(plan, previous)
@@ -110,15 +186,12 @@ private object Alerts {
         if (!file.save(plan.toString())) return false
         if (replacement != null && replacement != old) n.cancel(NOTICE)
         if (!allowed(c)) {
-            alarms.cancel(alarm)
+            wake(c, null, NOTICE, REVIEW)
+            wake(c, null, ITEM, CALENDAR)
             return false
         }
-        val at = listOfNotNull(batch.next, calendar.next).minOrNull()
-        if (at == null) alarms.cancel(alarm)
-        else if (precise(c)) {
-            try { alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm) }
-            catch (_: SecurityException) { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm) }
-        } else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
+        wake(c, batch.next, NOTICE, REVIEW)
+        wake(c, calendar.next, ITEM, CALENDAR)
         for (entry in calendar.due) calendarNotice(c, entry, now)
         if (replacement == null) {
             if (batch.reviewDue) send(c)
@@ -133,8 +206,10 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         Thread {
-            try { Alerts.update(context.applicationContext, event = intent.action) }
-            catch (_: Exception) { /* The next foreground resume rebuilds the queue. */ }
+            try {
+                if (intent.action == SAMPLE_ACTION) Alerts.showSample(context.applicationContext)
+                else Alerts.update(context.applicationContext, event = intent.action)
+            } catch (_: Exception) { /* The next foreground resume rebuilds the queue. */ }
             finally { pending.finish() }
         }.start()
     }
@@ -154,6 +229,23 @@ class ReminderBridge(private val host: MainActivity) {
             }
         }
     }
+    @JavascriptInterface fun trouble(): String = try { JSONArray(Alerts.trouble(host)).toString() } catch (_: Exception) { "[]" }
+    // Opens the Android screen for one entry of the list above.
+    @JavascriptInterface fun settings(name: String) {
+        if (name == "late") return requestPrecise()
+        val target = when (name) {
+            "quiet" -> Intent(Settings.ACTION_SOUND_SETTINGS)
+            "restricted" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + host.packageName))
+            "off" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, host.packageName)
+            else -> Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, host.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, Alerts.channel(name))
+        }
+        host.runOnUiThread {
+            try { host.startActivity(target) } catch (_: Exception) {
+                android.widget.Toast.makeText(host, "Open Daylight in Android settings.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     @JavascriptInterface fun request() {
         host.runOnUiThread {
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -163,12 +255,16 @@ class ReminderBridge(private val host: MainActivity) {
         }
     }
     @JavascriptInterface fun replace(json: String): Boolean = try {
-        json.length < 110000 && Alerts.update(host.applicationContext, json)
+        json.length < 200000 && Alerts.update(host.applicationContext, json)
     } catch (_: Exception) { false }
     @JavascriptInterface fun test(): Boolean = try {
-        if (enabled()) { Alerts.send(host); true } else false
+        if (enabled()) { Alerts.sample(host.applicationContext); true } else false
     } catch (_: Exception) { false }
     @JavascriptInterface fun takeReview() = host.popReview()
     @JavascriptInterface fun takeTimetable() = host.popTimetable()
     @JavascriptInterface fun takeCalendar() = host.popCalendar()
+    // "2026-12-28|1" or "2026-12-28|1|masjid". The page checks it before use.
+    @JavascriptInterface fun takeSalah(): String = host.popSalah().also {
+        it.split('|').getOrNull(1)?.toIntOrNull()?.let { i -> if (i in 0..4) Alerts.dismiss(host, i) }
+    }
 }

@@ -8,9 +8,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val salahNames = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+
 // Codes 0 and 1 are fasting alerts. The three pairs 2..7 are solar starts and ends.
-// Retain only times and event codes. No prayer logs, comments or location coordinates.
-internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, val expires: Long) {
+// 8..12 are the five Salah times and 13..17 their jamaat. The boundary is the jamaat, if one is set.
+// Retain only times, dates and event codes. No prayer logs, comments or location coordinates.
+internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, val expires: Long, val day: String = "") {
+    // A jamaat reminder takes the place of the notice that its prayer time has started.
+    val slot get() = if (kind < 13) kind else kind - 5
+    val salah get() = if (kind < 8) null else "$day|${slot - 8}"
     fun message(now: Long, zone: ZoneId): Pair<String, String> {
         val local = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH).withZone(zone)
         val time = local.format(Instant.ofEpochMilli(boundary))
@@ -20,6 +26,13 @@ internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, v
             val prayer = if (kind == 0) "Fajr" else "Maghrib"
             return "$label in $minutes min" to "$prayer at $time · ${zone.id}"
         }
+        if (kind >= 13) {
+            val prayer = salahNames[kind - 13]
+            val minutes = (boundary - now + 59999L) / 60000L
+            return (if (minutes > 0) "$prayer jamaat in $minutes min" else "$prayer jamaat · $time") to "At $time · ${zone.id}"
+        }
+        if (kind >= 8) return "${salahNames[kind - 8]} time has started" to
+            (if (boundary > at) "Jamaat at $time · ${zone.id}" else "Since $time · ${zone.id}")
         val name = listOf("Sunrise", "Zawal", "Sunset")[(kind - 2) / 2]
         return if (kind % 2 == 0) "$name caution has started" to "Estimated end $time · ${zone.id}"
         else "$name caution has ended" to "Estimated end $time · Follow local guidance"
@@ -40,7 +53,7 @@ internal fun advanceQueue(plan: JSONObject, now: Long, resetZone: Boolean): Aler
     val checks = plan.optBoolean("checks", true)
     val old = plan.optJSONArray("times") ?: JSONArray()
     val events = plan.optJSONArray("events") ?: JSONArray()
-    require(old.length() <= 2048 && events.length() <= 1024)
+    require(old.length() <= 2048 && events.length() <= 2048)
     var next: Long? = null
     fun consider(at: Long) { next = minOf(next ?: at, at) }
     var review = false
@@ -64,8 +77,8 @@ internal fun advanceQueue(plan: JSONObject, now: Long, resetZone: Boolean): Aler
     val due = mutableMapOf<Int, TimeAlert>()
     if (!resetZone || !plan.optBoolean("auto", true)) for (i in 0 until events.length()) {
         val row = events.getJSONArray(i)
-        val event = TimeAlert(row.getLong(0), row.getInt(1), row.getLong(2), row.getLong(3))
-        require(event.kind in 0..7 && event.at <= event.boundary && event.at < event.expires)
+        val event = TimeAlert(row.getLong(0), row.getInt(1), row.getLong(2), row.getLong(3), row.optString(4))
+        require(event.kind in 0..17 && event.at <= event.boundary && event.at < event.expires)
         if (event.at > now) {
             future.put(row)
             consider(event.at)
@@ -74,5 +87,5 @@ internal fun advanceQueue(plan: JSONObject, now: Long, resetZone: Boolean): Aler
         }
     }
     plan.put("times", times).put("events", future)
-    return AlertBatch(due.values.toList(), review, next)
+    return AlertBatch(due.values.sortedBy { it.at }, review, next)
 }

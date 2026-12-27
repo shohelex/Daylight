@@ -101,8 +101,23 @@ function pace(logs,goal,asOf){
 function validateAlerts(a){
  if(!a)return;
  const valid=(list,max,length,min=0)=>list===undefined||(Array.isArray(list)&&list.length<=length&&new Set(list).size===list.length&&list.every(n=>Number.isInteger(n)&&n>=min&&n<=max));
- if(typeof a!=='object'||Array.isArray(a)||['enabled','checks','calendar'].some(key=>a[key]!==undefined&&typeof a[key]!=='boolean')||
+ if(typeof a!=='object'||Array.isArray(a)||(a.lead!=null&&!valid([a.lead],120,1,1))||['enabled','checks','calendar','salah'].some(key=>a[key]!==undefined&&typeof a[key]!=='boolean')||
    !valid(a.suhoor,180,4,1)||!valid(a.iftar,180,4,1)||!valid(a.solar,7,6,2))throw Error('Check your reminder settings.');
+}
+// Minutes from the start of Fajr, Dhuhr, Asr, Maghrib and Isha to the jamaat. null means none is set.
+function validateJamaat(list){
+ if(list!==undefined&&!(Array.isArray(list)&&list.length===5&&list.every(n=>n===null||(Number.isInteger(n)&&n>=0&&n<=180))))throw Error('Enter 0 to 180 minutes for each jamaat.')
+}
+// What was recorded beside a prayer: where it was offered and the adhkar after it.
+const afterSalah=['kursi','tasbih','ainni'];
+function placeAndAdhkar(log={},index,place,adhkar){
+ const next={};
+ for(const [key,value] of [['at',place],['adhkar',adhkar?.length?adhkar:null]]){
+  const list={...log[key]};
+  if(value)list[index]=value;else delete list[index];
+  if(log[key]||Object.keys(list).length)next[key]=list
+ }
+ return next
 }
 // A late entry belongs to its original local prayer date. It never implies a miss.
 const dateId=(day,index)=>day+'|'+index;
@@ -299,6 +314,8 @@ function validate(d){
  validateReviews(d);
  validateAlerts(d.alerts);
  checkDhikr(d.dhikr);
+ validateJamaat(d.jamaat);
+ if(d.notes!==undefined&&!(Array.isArray(d.notes)&&d.notes.every(n=>n&&n.id&&typeof n.text==='string'&&n.text.trim()&&n.day)))throw Error('Invalid note');
  return d;
 }
 // Verify imported records before showing a preview or replacing any local data.
@@ -328,6 +345,13 @@ function validateArchive(candidate){
   check(!log.additional||Array.isArray(log.additional));
   for(const n of [log.sunnah,log.nawafil,...(log.additional||[])])check(n==null||(Number.isSafeInteger(n)&&n>=0));
   check(!log.checked||(Array.isArray(log.checked)&&log.checked.every(text)));
+  const beside=(o,valid)=>o===undefined||record(o)&&Object.entries(o).every(([i,v])=>/^[0-4]$/.test(i)&&valid(v));
+  check(beside(log.at,v=>['masjid','home'].includes(v)));
+  check(beside(log.adhkar,v=>Array.isArray(v)&&v.length&&new Set(v).size===v.length&&v.every(x=>afterSalah.includes(x))));
+ }
+ if(d.notes){
+  ids(d.notes);
+  check(d.notes.every(n=>text(n.title)&&n.title.length<=100&&n.text.length<=6000&&isDate(n.day)&&Number.isFinite(n.at)&&['','salah','quran','dhikr','fasting','learning'].includes(n.topic)))
  }
  check(!d.balance||d.balance.every(Number.isInteger));
  check(d.qaza.every(row=>isDate(row.day)&&when(row.forDay)));
@@ -430,4 +454,4 @@ function example(day){
  d.items[0].states[day]='done';d.projects[0].deadline=d.items[7].id;d.projects[1].deadline=d.items[11].id;
  return d;
 }
-if(typeof module!=='undefined')module.exports={countDhikr,saveDhikr,returnDhikr,dropDhikr,dhikrTotals,checkDhikr,historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};
+if(typeof module!=='undefined')module.exports={afterSalah,placeAndAdhkar,validateJamaat,countDhikr,saveDhikr,returnDhikr,dropDhikr,dhikrTotals,checkDhikr,historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};

@@ -46,6 +46,29 @@ class AlertPlanTest {
         assertEquals(300L,batch.next)
         assertNotNull(advanceQueue(p,300,false).next)
     }
+    @Test fun salahAndJamaat() {
+        val zone=ZoneId.of("Asia/Dhaka")
+        // Dhuhr starts at 6:20 AM here, with its jamaat 20 minutes later and a reminder 15 minutes before it.
+        val p = plan("[[1200000,9,2400000,9000000,\"2026-12-28\"],[1500000,14,2400000,9000000,\"2026-12-28\"]]")
+        assertEquals(1200000L, advanceQueue(p,0,false).next)
+        val start = advanceQueue(p,1200000,false)
+        assertEquals(1500000L, start.next)
+        assertEquals("Dhuhr time has started", start.due.single().message(1200000,zone).first)
+        assertTrue(start.due.single().message(1200000,zone).second.startsWith("Jamaat at 6:40 AM"))
+        val jamaat = advanceQueue(p,1500000,false).due.single()
+        assertEquals("Dhuhr jamaat in 15 min", jamaat.message(1500000,zone).first)
+        assertEquals("Dhuhr jamaat · 6:40 AM", jamaat.message(2400000,zone).first)
+        // Both use one notification, and it opens the right prayer and day.
+        assertEquals(start.due.single().slot, jamaat.slot)
+        assertEquals("2026-12-28|1", jamaat.salah)
+        assertEquals((8..12).toList(), (13..17).map { TimeAlert(0,it,1,1).slot })
+        assertNull(TimeAlert(0,7,1,1).salah)
+        assertTrue(TimeAlert(5,12,5,9).message(5,zone).second.startsWith("Since"))
+        assertThrows(IllegalArgumentException::class.java) { advanceQueue(plan("[[5,18,5,9]]"),0,false) }
+    }
+    // A phone that was off delivers the newest notice last, so it is the one that stays.
+    @Test fun lateNoticesKeepTheirOrder() =
+        assertEquals(listOf(9,14,1), advanceQueue(plan("[[300,1,900,900],[200,14,900,900,\"2026-12-28\"],[100,9,900,900,\"2026-12-28\"]]"),400,false).due.map { it.kind })
     @Test fun messagesUseRealRemainingTime() {
         val zone=ZoneId.of("Asia/Dhaka")
         assertEquals("Iftar in 5 min", TimeAlert(0,1,900000,900000).message(600000,zone).first)

@@ -1,5 +1,13 @@
 # Daylight checks
 
+## 0.7.0 checks
+
+- The Android release build passed all 31 Kotlin tests. The signed APK uses version code 19 and the same certificate as 0.6.9. All JavaScript and browser checks passed.
+- On the Android 16 emulator, 0.6.9 set a 9:00 AM reminder with a one-hour delivery window, normal importance and no vibration. 0.7.0, installed over it, set the same reminder for exactly 9:00 AM. It arrived within a second as a pop-up with the alarm sound and vibration.
+- With the app closed, Dhuhr was announced at 12:01:00 and its 12:21 jamaat at 12:06:00. In deep sleep the Asr notice arrived within a second. **Prayed at Masjid** on the notice opened Dhuhr with Masjid and Fard chosen.
+- [Practice tests](tests/practice-ui.cjs) cover the alert queue, jamaat times and limits, phone settings that can stop alerts, Masjid and Home, adhkar, notes, projects and backups of these records.
+- Sound and vibration were read from Android’s own records on the emulator. A physical phone, especially one with a maker’s own battery saver, remains a separate acceptance check.
+
 ## 0.6.9 checks
 
 - The Android release build passed all 29 Kotlin tests. The signed APK uses version code 18 and the same certificate as 0.6.8. All JavaScript and browser checks passed.

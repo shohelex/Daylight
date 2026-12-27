@@ -1,10 +1,24 @@
 'use strict';
 const timingReasons={'':'Prefer not to say',travel:'Travel',sleep:'Woke up late',busy:'Busy',other:'Other'};
+const placeNames={masjid:'Masjid',home:'Home'};
 function prayerStatus(data,day,i){
- const info=data.logs[day]?.timing?.[i],state=reviewState(data,day,i);
+ const log=data.logs[day],info=log?.timing?.[i],state=reviewState(data,day,i);
  const label=info?.kind==='within'?'Later within time':stateLabel[state];
- if(!info)return label;
- return [label,info.date!==day?short(info.date):'',info.time?clock(info.time):'',info.reason?timingReasons[info.reason]:''].filter(Boolean).join(' · ');
+ const place=['offered','madeUp'].includes(state)?placeNames[log?.at?.[i]]:'';
+ return [label,place,info&&info.date!==day?short(info.date):'',info?.time?clock(info.time):'',info?.reason?timingReasons[info.reason]:''].filter(Boolean).join(' · ');
+}
+// Fard prayers offered at a Masjid or at home, and those followed by all three adhkar.
+function besideCounts(data,start,end){
+ const n={masjid:0,home:0,adhkar:0};
+ for(const [day,log] of Object.entries(data.logs)){
+  if(day<start||day>end)continue;
+  for(let i=0;i<5;i++){
+   if(!['offered','madeUp'].includes(reviewState(data,day,i)))continue;
+   if(log.at?.[i])n[log.at[i]]++;
+   if(log.adhkar?.[i]?.length===afterSalah.length)n.adhkar++
+  }
+ }
+ return n
 }
 const historyKeys=['week','month','year','life'];
 const historyTabs=['Weekly','Monthly','Yearly','Lifetime'];
@@ -99,6 +113,7 @@ function showHistory(scope,anchor,mode){
  }).join('');
  const selector=(labels,selected,act)=>`<div class="progress-tabs">${labels.map((name,i)=>btn(act,name,'',i,`aria-pressed="${i===selected}"`)).join('')}</div>`;
  const legend=keyNames.map((name,i)=>`<div class="between"><span><svg aria-hidden="true" width="11" height="11"><rect width="11" height="11" rx="4" fill="${historyColors[i]}"/></svg>${name}</span><b>${nfmt(total[mode][i])}</b></div>`).join('');
+ const beside=besideCounts(db,start,end>now?now:end);
  const list=details.filter(d=>{
   const date=mode?d.actual:d.day;
   return date&&date>=start&&date<=end&&date<=now
@@ -123,6 +138,7 @@ function showHistory(scope,anchor,mode){
  <div class="panel stack"><b>${nfmt(sum(total[1]))} rakats offered</b>
  <small>Fard + Witr ${nfmt(total[1][0])} · Sunnah ${nfmt(total[1][1])} · Nawafil ${nfmt(total[1][2])}</small>
  <small>Qaza completed · ${nfmt(total[2])} ${total[2]===1?'prayer':'prayers'} · ${nfmt(total[1][3])} rakats</small></div>
+ ${beside.masjid||beside.home||beside.adhkar?`<div class="panel stack"><b>Fard at the Masjid ${nfmt(beside.masjid)} · at home ${nfmt(beside.home)}</b><small>All adhkar after Salah · ${nfmt(beside.adhkar)} ${beside.adhkar===1?'time':'times'}</small></div>`:''}
  ${completeDays?`<small>MashaAllah, all six prayers were offered within time on ${nfmt(completeDays)} ${completeDays===1?'day':'days'}.</small>`:''}
  ${list.length?`<section class="timing-list"><h3>${list.length>14?'Latest 14 entries':'Timing & follow-ups'}</h3>${recordsHtml}</section>`:''}
  ${btn('close','Done','primary')}`);

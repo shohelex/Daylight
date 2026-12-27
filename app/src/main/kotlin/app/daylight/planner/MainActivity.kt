@@ -20,7 +20,7 @@ private val mime = mapOf("index.html" to "text/html", "app.css" to "text/css",
     "narrations.js" to "application/javascript", "timetable.js" to "application/javascript",
     "adhan.js" to "application/javascript", "prayers.js" to "application/javascript",
     "tasbeeh.js" to "application/javascript", "history.js" to "application/javascript", "alerts.js" to "application/javascript",
-    "care.js" to "application/javascript", "model.js" to "application/javascript", "app.js" to "application/javascript")
+    "care.js" to "application/javascript", "notes.js" to "application/javascript", "model.js" to "application/javascript", "app.js" to "application/javascript")
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     @Volatile private var review = false
     @Volatile private var timetable = false
     @Volatile private var calendar = false
+    @Volatile private var salah = ""
+    fun popSalah(): String = salah.also { salah = "" }
     fun popCalendar(): Boolean = calendar.also { calendar = false }
     fun popTimetable(): Boolean = timetable.also { timetable = false }
     fun popReview(): Boolean = review.also { review = false }
@@ -51,6 +53,7 @@ class MainActivity : Activity() {
         if (incoming.action == CALENDAR) { calendar = true; refreshReminders() }
         if (incoming.action == "app.daylight.planner.TIMETABLE") { timetable = true; refreshReminders() }
         if (incoming.action == REVIEW) { review = true; refreshReminders() }
+        if (incoming.action == SALAH) { salah = incoming.getStringExtra("salah").orEmpty(); refreshReminders() }
     }
     @Deprecated("Document picker for API 30 and later")
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
@@ -73,6 +76,7 @@ class MainActivity : Activity() {
             timetable = intent.action == "app.daylight.planner.TIMETABLE"
             calendar = intent.action == CALENDAR
             review = intent.action == REVIEW
+            if (intent.action == SALAH) salah = intent.getStringExtra("salah").orEmpty()
         }
         if (Build.VERSION.SDK_INT >= 33) {
             setRecentsScreenshotEnabled(false)

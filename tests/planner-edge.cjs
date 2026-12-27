@@ -49,7 +49,7 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
   assert.equal(await p.evaluate(()=>alarm.calendar),false);
 
   // Clearing an unmodified generated deadline must not leave a phantom pending task.
-  await act('page','projects');await editProject();await fill('date','');await save();
+  await act('page','notes');await act('notesView','projects');await editProject();await fill('date','');await save();
   assert.equal(await p.evaluate(()=>db.items.length),0);
   assert.match(await p.innerText('.project'),/0 pending/);
   assert.doesNotMatch(await p.innerText('.project'),/Due No date/);
@@ -59,7 +59,7 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
   assert.match(await p.innerText('#error'),/Edit project/i);
   await fill('date','2027-02-14');await fill('title','Submit final');await fill('notes','Keep this note');
   await p.check('[name=remind]');await save();
-  await act('page','projects');await editProject();await fill('notes','Updated project');await save();
+  await act('page','notes');await act('notesView','projects');await editProject();await fill('notes','Updated project');await save();
   assert.match(await p.innerText('.project'),/Submit final/);
   await editProject();await fill('date','');await save();
   const saved=await p.evaluate(()=>db.items.filter(t=>t.notes==='Keep this note'));

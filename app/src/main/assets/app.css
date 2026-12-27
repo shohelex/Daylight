@@ -409,3 +409,17 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .bead-stats small,.bead-stats b{display:block}.bead-stats b{font-size:1.24rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:400px){nav button{font-size:.7rem}nav span{padding:5px 8px}}
 @media(max-width:365px){.bead-card{padding-inline:12px}.bead-actions button{font-size:.84rem}}
+.offered-at .pair{margin-bottom:7px}.offered-at small,.beside{display:block}
+#afterSalah .prayer-check{min-height:50px;font-size:.95rem}#afterSalah summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--rose);font-weight:600}
+#afterSalah .arabic{font-size:1.35rem;line-height:2;margin:4px 0}
+.alarm-setup .checkline{font-size:.95rem}
+.jamaat-rows label{display:grid;grid-template-columns:78px 68px auto minmax(78px,1fr);gap:8px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);font-weight:400}
+.jamaat-rows label:last-child{border-bottom:0}.jamaat-rows b{font-size:.98rem}
+.jamaat-rows input{margin:0;text-align:center;appearance:textfield;padding:8px 4px;min-height:44px}.jamaat-rows input::-webkit-inner-spin-button{appearance:none}
+.jamaat-rows span{color:var(--sub);font-size:.83rem;white-space:nowrap}.jamaat-rows output{text-align:right;font-weight:650;color:var(--green);font-variant-numeric:tabular-nums}
+.alert-trouble{margin:0;border:1px solid var(--rose)}
+.note-search{margin:14px 0 4px}
+.note-card{display:block;text-align:left;padding:13px 2px;border-bottom:1px solid var(--line);font-weight:400}
+.note-card b,.note-card small{display:block;overflow-wrap:anywhere}.note-card small{margin:3px 0}
+.note-card span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;font-size:.93rem;color:var(--sub)}
+@media(max-width:365px){.jamaat-rows label{grid-template-columns:66px 58px auto minmax(66px,1fr);gap:5px}}

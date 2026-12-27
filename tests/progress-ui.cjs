@@ -31,7 +31,8 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
  await save();
  const plan=await p.evaluate(()=>window.plan);
  assert.equal(plan.enabled,true);assert.deepEqual(plan.times,[]);assert.equal(plan.zone,'Asia/Dhaka');
- assert.deepEqual([...new Set(plan.events.map(e=>e[1]))].sort(),[0,1,2,3,4,5,6,7]);
+ // Salah times are part of prayer reminders. No jamaat is set here.
+ assert.deepEqual([...new Set(plan.events.map(e=>e[1]))].sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,8,9,10,11,12]);
  assert(plan.events.length>=42*11);
  assert(plan.events.every(([t,k,b,exp],i)=>exp>t&&b>=t&&(!i||t>=plan.events[i-1][0])));
  for(const [k,values] of [[0,[30,15,5]],[1,[15,12]]])assert.deepEqual(plan.events.filter(e=>e[1]===k).slice(0,values.length).map(e=>(e[2]-e[0])/60000),values);
