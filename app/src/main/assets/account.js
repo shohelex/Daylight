@@ -24,7 +24,7 @@ let welcoming=false;
 function welcomeScreen(){
  nav.hidden=true;
  main.innerHTML=`<section class="onboard">
- <header class="hero dusk">${art}<div class="kicker">Welcome to</div><h1>Daylight</h1><p>Prayer, reading and plans in one place.</p></header>
+ <header class="hero dusk">${heroArt()}<div class="kicker">Welcome to</div><h1>Daylight</h1><p>Prayer, reading and plans in one place.</p></header>
  <div class="onboard-body stack">
  <h2>Make it yours</h2>
  <p>Sign in with your Google account for private Drive backups, or start offline and save an encrypted file.</p>

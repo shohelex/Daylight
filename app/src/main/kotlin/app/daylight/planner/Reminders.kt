@@ -130,8 +130,8 @@ private object Alerts {
             .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open).setAutoCancel(true)
         val private = builder()
-        if (prayer != null) listOf("Masjid" to "masjid", "Home" to "home").forEachIndexed { i, (label, place) ->
-            private.addAction(Notification.Action.Builder(null, "Prayed at $label",
+        if (prayer != null) event.places.forEachIndexed { i, (label, place) ->
+            private.addAction(Notification.Action.Builder(null, label,
                 opening(c, id + 20 * (i + 1), SALAH, "$prayer|$place")).build())
         }
         val notice = private.setVisibility(Notification.VISIBILITY_PRIVATE)

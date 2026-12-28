@@ -66,26 +66,27 @@ function solarPath(c){
  '<path d="M62 2a9 9 0 1 0 9 12A10 10 0 0 1 62 2Z" fill="#ffeac0"/><path d="M83 6v6m-3-3h6M38 2v4m-2-2h4" stroke="#ffeac0"/>';
  return `<svg class="solar-arc" aria-hidden="true" viewBox="0 0 120 50"><path d="M1 42H119" stroke="#ffdda5" opacity=".45"/><path d="M9 42Q60 -24 111 42" fill="none" stroke="#ffeebf" stroke-width="1.4" stroke-dasharray="3 3" opacity=".6"/>${mark}</svg>`
 }
+const timeName=(name,day)=>name==='Dhuhr'&&isFriday(day)?'Jumu’ah':name;
 function prayerHeadline(c){
  const {data,now,next,activeFajr,clockLabel}=c;
  const target=activeFajr?{name:'Fajr',at:+data.values[1]}:next;
  const label=activeFajr?'Time left':'Next Salah';
  const at=target?.at;
  return `<span class="prayer-lead${now<data.sunrise||now>=data.sunset?' after-dark':''}">
-  <span class="lead-main"><span class="kicker">${label}</span><span class="lead-label">${target?.name||'Check locally'}</span></span>
+  <span class="lead-main"><span class="kicker">${label}</span><span class="lead-label">${target?timeName(target.name,target.day||data.local):'Check locally'}</span></span>
   ${solarPath(c)}
   <span class="lead-watch">${at?timerText(at,now)+'<small>'+(activeFajr?'Ends · ':'')+clockLabel(at)+'</small>':''}</span>${icon('right')}</span>`
 }
 // The prayer whose time has begun but whose jamaat has not.
 function comingJamaat(c){
- const list=salahTimes(c.data,db.jamaat),i=list.findIndex(x=>x.jamaat!==null&&x.from<=c.now&&c.now<x.jamaat);
- return i<0?null:{name:jamaatNames[i],at:list[i].jamaat}
+ const list=salahTimes(c.data,db.jamaat,db.jumuah),i=list.findIndex(x=>x.jamaat!==null&&x.from<=c.now&&c.now<x.jamaat);
+ return i<0?null:{name:i===1&&isFriday(c.data.local)?'Jumu’ah':jamaatNames[i]+' jamaat',at:list[i].jamaat}
 }
 function prayerHint(c){
  const {caution,nextCaution,activeDuha,duha,inThird,night,now,time,clockLabel}=c;
  if(caution)return `<span class="caution-now">${caution.label} · Caution until ${time(caution.to)}</span>`;
  const jamaat=comingJamaat(c);
- if(jamaat)return `<span>${jamaat.name} jamaat ${time(jamaat.at)} · in ${timerText(jamaat.at,now)}</span>`;
+ if(jamaat)return `<span>${jamaat.name} ${time(jamaat.at)} · in ${timerText(jamaat.at,now)}</span>`;
  if(activeDuha)return `<span>Duha open · ${timerText(duha.to,now)} left</span>`;
  if(inThird)return `<span>Last third of the night · ${timerText(night.end,now)} left</span>`;
  if(nextCaution)return `<span>Next caution · ${nextCaution.label} · ${clockLabel(nextCaution.from)}</span>`;
@@ -107,10 +108,10 @@ function guideRow(name,when,hint='',cls=''){
 }
 function todayTimes(c){
  const {data,now,clockLabel,time,next,activeFajr}=c;
- const jamaats=salahTimes(data,db.jamaat);
+ const jamaats=salahTimes(data,db.jamaat,db.jumuah);
  const rows=data.values.map((date,i)=>{
   const at=+date,soon=activeFajr?i===0:next?.at===at;
-  const label=i===1?'Sunrise · Fajr ends':timetableNames[i];
+  const label=i===1?'Sunrise · Fajr ends':timeName(timetableNames[i],data.local);
   let hint=at>now?'in '+timerText(at,now):now-at<60000?'Now':'';
   if(i===0&&activeFajr)hint='Until sunrise · '+timerText(data.values[1],now);
   if(i===2&&now>=at&&now<data.values[3])hint='Until Asr · '+timerText(data.values[3],now);
@@ -164,7 +165,7 @@ function weekTimes(c){
   const row=(n,t)=>guideRow(n,t);
   return `<details><summary><b>${label}</b><span>${values[0]}</span><span>${values[4]}</span></summary>
    ${row('Sunrise',time(day.sunrise))}${row('Duha · est.',duha?time(duha.from)+' – '+time(duha.to):'Check locally')}
-   ${row('Dhuhr',values[2])}${row('Asr',values[3])}${row('Sunset',time(day.sunset))}${row('Isha',values[5]+(zoneDate(c.data.place.zone,day.values[5])>iso?' (+1)':''))}</details>`
+   ${row(timeName('Dhuhr',iso),values[2])}${row('Asr',values[3])}${row('Sunset',time(day.sunset))}${row('Isha',values[5]+(zoneDate(c.data.place.zone,day.values[5])>iso?' (+1)':''))}</details>`
  }).join('');
  return `<div class="fast-week"><div><span>Date</span><span>Fajr<br>Suhoor ends</span><span>Maghrib<br>Iftar</span></div>${rows}</div><small>Tap a day for the other times. A (+1) means the next day.</small>`
 }

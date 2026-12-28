@@ -1,11 +1,11 @@
 const assert=require('node:assert/strict');
 const a=require('../app/src/main/assets/adhan.js');
-const {routine,extras,placeFor,timesFor,zoneDate}=require('../app/src/main/assets/prayers.js');
+const {routine,sunnahRows,extras,placeFor,timesFor,zoneDate}=require('../app/src/main/assets/prayers.js');
 let n=0;
 function eq(x,y){assert.deepEqual(x,y);n++}
 function test(value){assert(value);n++}
 eq(extras(),{sunnah:0,nafl:0});
-eq(extras({checked:routine.filter(x=>x[3]==='Sunnah').map(x=>x[0])}),{sunnah:12,nafl:0});
+for(const [friday,n] of [[false,12],[true,14]])eq(extras({checked:sunnahRows(friday).map(x=>x[0])}),{sunnah:n,nafl:0});
 eq(extras({checked:['duha','fajrBefore','fajrBefore','dhuhrBefore'],additional:[2,4]}),{sunnah:6,nafl:8});
 eq(extras({sunnah:2,nawafil:4}),{sunnah:2,nafl:4});
 const instant=new Date('2026-12-19T03:00:00Z');

@@ -53,7 +53,7 @@ function localHeader(data=schedule()){
  const hijriText=lunarDay.day+' '+months[lunarDay.month-1]+' '+lunarDay.year;
  const moon=arabic?hijriText.replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x])+' هـ':hijriText+' AH';
  const name=String(db.profile?.name||google.name||'').slice(0,32);
- return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','','aria-label="Location and prayer settings"')}</div>${btn('backup',icon('cloud')+' Backup','jewel')}</div>
+ return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','','aria-label="Location and prayer settings"')}</div><div class="hero-actions">${btn('look',icon('look'),'jewel','','aria-label="Appearance"')}${btn('backup',icon('cloud')+' Backup','jewel')}</div></div>
  ${btn('profile',`<h1>Good ${night||hour>=17?'evening':hour<12?'morning':'afternoon'}${name?', '+esc(name)+'!':''}</h1>${icon('edit')}`,'salute','','aria-label="Edit greeting and Hijri date"')}
  <div class="clocks">
  <div><span>${now.toLocaleDateString('en-GB',{timeZone:zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><b>${fmtTime('en-US')}</b></div>

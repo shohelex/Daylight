@@ -32,8 +32,8 @@ button.full{width:100%}.left{justify-content:flex-start;text-align:left}.stack{d
 .sky{position:absolute;bottom:-1px;left:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .hero.dusk{background:linear-gradient(170deg,#423455,#a86279 62%,#fac795);color:#fff9eb}
 .hero.moonlit{background:radial-gradient(ellipse at 87% 76%,#895575 0%,transparent 54%),linear-gradient(165deg,#24213f,#493959 68%,#995b69)}
-.moonlit .sky circle{fill:#fff4d6;filter:drop-shadow(0 0 10px #fff1b080)}
-.moonlit .sky path:nth-child(2){fill:#efd5df}
+html:not([data-theme]) .moonlit .sky circle{fill:#fff4d6;filter:drop-shadow(0 0 10px #fff1b080)}
+html:not([data-theme]) .moonlit .sky path:nth-child(2){fill:#efd5df}
 .hero.golden{background:linear-gradient(158deg,#f0b2a1,#ffdda1 66%,#ffbd79)}
 .hero.moonlit .clocks{background:#30223ed9}
 .hero .bar{margin:0;min-height:40px}.hero .icon,.hero .jewel{color:inherit;background:#ffffff4a;border-radius:30px}
@@ -52,7 +52,7 @@ button.full{width:100%}.left{justify-content:flex-start;text-align:left}.stack{d
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px 0;margin:4px 0 0}
 .grid>.wd{font-size:.75rem;color:var(--sub);font-weight:600;padding:4px 0}
 .grid button{position:relative;border-radius:16px;flex-direction:column;min-height:45px;gap:4px;padding:6px 0 5px;font-size:.94rem;font-weight:500;font-variant-numeric:tabular-nums}
-.grid .outside{color:var(--sub);opacity:.72}.grid .now{font-weight:750;color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+.grid .outside{color:var(--sub);opacity:.95}.grid .now{font-weight:750;color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
 .grid [aria-pressed=true]{background:var(--primary);color:white;box-shadow:none}
 .dots{display:flex;justify-content:center;gap:3px;height:5px}.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#a04766}.c1{background:#3e8a7b}.c2{background:#ce7830}.c3{background:#8670bb}.c4{background:#647dab}
 [aria-pressed=true] .dot{background:#ffe1be}
@@ -136,7 +136,7 @@ fieldset{border:1px solid var(--line);border-radius:15px;min-width:0;padding:10p
 #status:empty{display:none}[hidden]{display:none!important}
 @media(max-width:365px){.body{padding-left:12px;padding-right:12px}.hero,.almanac{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}.chip,.primary,.soft{padding:9px 10px}.grid button{min-height:43px}.bar{gap:6px}.hero h1{font-size:2rem}.prayers button{font-size:.65rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#211b2c;--ink:#fff2e7;--sub:#d6bec3;--line:#50394b;--rose:#ffbdac;--sand:#482e40;--green:#b1e5cd;--green-bg:#244342;--pale:#4f3d32;--primary:#874764}body{background:#16111f}.dot{filter:brightness(1.35)}}
+@media(prefers-color-scheme:dark){html:not([data-theme]){color-scheme:dark;--paper:#211b2c;--ink:#fff2e7;--sub:#d6bec3;--line:#50394b;--rose:#ffbdac;--sand:#482e40;--green:#b1e5cd;--green-bg:#244342;--pale:#4f3d32;--primary:#874764}:where(html:not([data-theme])) body{background:#16111f}:where(html:not([data-theme])) .dot{filter:brightness(1.35)}}
 .hero-actions{display:flex;gap:5px;align-items:center}
 .hero-actions .jewel{padding:7px 11px}
 .reviews{padding:0 0 1px;margin-top:-10px;flex-wrap:wrap;gap:2px}
@@ -223,13 +223,13 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .prayer-lead .ico{width:16px}
 .lead-main,.lead-watch{display:grid;gap:3px;min-width:0}
 .lead-main{flex-shrink:0;min-width:min-content}
-.lead-main .kicker{font-size:.69rem;letter-spacing:.105em;line-height:1.4;color:#ffe3ab}
+.lead-main .kicker{font-size:.69rem;letter-spacing:.105em;line-height:1.4;color:#fffbf2}
 .lead-label{font:1.75rem/1.04 Georgia,serif;letter-spacing:-.03em}
 .solar-arc{flex:1 1 74px;min-width:0;max-width:128px;width:20%;height:51px}
 .lead-watch{text-align:right;flex-shrink:0}
 .digits{font-variant-numeric:tabular-nums;white-space:nowrap}
 .lead-watch .digits{font-size:1.48rem;line-height:1.2;font-weight:600;letter-spacing:.01em}
-.lead-watch small{font-size:.8rem;color:#fff1cf}
+.lead-watch small{font-size:.8rem;color:#fffdf6}
 .fast-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;padding:11px;line-height:1.3;text-align:center}
 .fast-time{display:contents}
 .fast-time>*{grid-column:1;padding:1px 4px;background:#f7e4d3;color:#633b46;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -374,12 +374,12 @@ nav button{min-width:0}nav span{padding:5px 13px}
 @media(max-width:370px){.repeat-row,.repeat-dates{gap:3px}.repeat-row label,.repeat-dates label{font-size:.78rem}}
 /* These cards keep their light background, so they keep the light text colors too. */
 @media(prefers-color-scheme:dark){
- .prayer-face,.caution-card,.fast-block,.solar-band,.avoid-band,.margin-settings,#surahs,.fast-week details[open]{color-scheme:light;--paper:#fffaf4;--ink:#30223e;--sub:#725c67;--rose:#8d384d;--line:#efdbd1;--primary:#713752;color:var(--ink)}
- .guide-row.upcoming,.guide-row.avoid-now{--sub:#725c67}
- .reader .arabic{color:var(--ink)}
- .study-note{color:var(--green)}
- .reading-card .soft{color:#246761}
- .reader details summary,.item-reminder .checkline,.repeat-picker summary{color:var(--rose)}
+ :where(html:not([data-theme])) .prayer-face,:where(html:not([data-theme])) .caution-card,:where(html:not([data-theme])) .fast-block,:where(html:not([data-theme])) .solar-band,:where(html:not([data-theme])) .avoid-band,:where(html:not([data-theme])) .margin-settings,:where(html:not([data-theme])) #surahs,:where(html:not([data-theme])) .fast-week details[open]{color-scheme:light;--paper:#fffaf4;--ink:#30223e;--sub:#725c67;--rose:#8d384d;--line:#efdbd1;--primary:#713752;color:var(--ink)}
+ :where(html:not([data-theme])) .guide-row.upcoming,:where(html:not([data-theme])) .guide-row.avoid-now{--sub:#725c67}
+ :where(html:not([data-theme])) .reader .arabic{color:var(--ink)}
+ :where(html:not([data-theme])) .study-note{color:var(--green)}
+ :where(html:not([data-theme])) .reading-card .soft{color:#246761}
+ :where(html:not([data-theme])) .reader details summary,:where(html:not([data-theme])) .item-reminder .checkline,:where(html:not([data-theme])) .repeat-picker summary{color:var(--rose)}
 }
 /* Tasbeeh */
 .bead-card{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px;padding:12px 16px 14px;border-radius:22px;background:var(--sand);text-align:center}
@@ -423,3 +423,230 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .note-card b,.note-card small{display:block;overflow-wrap:anywhere}.note-card small{margin:3px 0}
 .note-card span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;font-size:.93rem;color:var(--sub)}
 @media(max-width:365px){.jamaat-rows label{grid-template-columns:66px 58px auto minmax(66px,1fr);gap:5px}}
+.jamaat-rows .friday{background:var(--green-bg);border-radius:12px;padding:0 8px;margin:4px -8px;border-bottom:0}
+/* Tasbih after Salah */
+.tasbih{display:grid;gap:7px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.tasbih-tap{width:100%;min-height:92px;padding:12px 16px;border-radius:20px;background:var(--green-bg);color:var(--green);text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tasbih-tap .grow>*{display:block}.tasbih-tap #tasbihName{font-size:1.05rem}
+#tasbihAr{font:normal 1.35rem/1.8 'Noto Naskh Arabic',serif;text-align:left}
+.tasbih-now{display:grid;justify-items:end;flex:none}#tasbihCount{font:normal 2.7rem/1 Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.tasbih-now small{color:inherit}
+.tasbih-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.tasbih-steps i{height:5px;border-radius:9px;background:linear-gradient(var(--green),var(--green)) 0/var(--part,0) 100% no-repeat var(--line)}
+.tasbih .between>button{min-width:58px;min-height:40px}.tasbih .between>small{text-align:center;flex:1}
+.tasbih-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.tasbih-goals label{font-size:.76rem;font-weight:500}.tasbih-goals input{text-align:center;padding:8px 2px}.tasbih-goals small{grid-column:1/-1}
+/* Looks. The four hero states follow the time of day. */
+html[data-theme]{--card:#fff;--edge:var(--line);--on:#fff}
+html[data-theme] .hero .sky{height:100%}
+html[data-theme] .hero{padding-bottom:62px}
+html[data-theme] :is(.primary,.grid [aria-pressed=true],.prayers [aria-pressed=true] span,.time-tabs [aria-pressed=true],.lead-options :checked+span,.progress-tabs [aria-pressed=true],.qtabs [aria-pressed=true],.done .mark span,.skipped .mark span,.repeat-picker label input:checked+span){color:var(--on)}
+html[data-theme] :is(.prayer-face,.caution-card){background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-theme] :is(.fast-block,.avoid-band,.margin-settings,#surahs,.fast-week details[open]){background:var(--sand)}
+html[data-theme] .solar-band{background:var(--green-bg)}
+html[data-theme] .fast-time>*{background:var(--sand);color:var(--sub)}
+html[data-theme] .fast-time .fast-name{color:var(--ink)}
+html[data-theme] .fast-time .fast-clock{color:var(--ink)}
+html[data-theme] .fast-next>*,html[data-theme] .fast-next .fast-name,html[data-theme] .fast-next .fast-clock{background:var(--green-bg);color:var(--green)}
+html[data-theme] :is(.sun-times,.nafl-guide){border-color:var(--line)}
+html[data-theme] .sun-link{background:var(--green-bg);color:var(--green)}
+html[data-theme] :is(.caution-card .between,.nafl-guide b){color:var(--rose)}
+html[data-theme] .nafl-guide{color:var(--sub)}
+html[data-theme] :is(.during-caution .sun-link,.avoid-now,.caution-line.active-window){background:var(--warn-bg);color:var(--warn)}
+html[data-theme] .guide-row.upcoming{background:var(--green-bg);color:var(--green)}
+html[data-theme] .guide-row{border-color:var(--line)}
+html[data-theme] .reading-card .soft{background:var(--card);color:var(--green)}
+html[data-theme] .reader .arabic{color:var(--ink)}
+html[data-theme] .study-note{color:var(--green)}
+html[data-theme] #shell :is(.night .soft,.almanac .primary){background:var(--gold);color:var(--gold-ink)}
+html[data-theme] :is(.night .small,.balance-meter small,.qsummary small){color:inherit;opacity:.86}
+html[data-theme] :is(.balance-meter,.qsummary) progress::-webkit-progress-value{background:var(--gold)}
+html[data-theme] .almanac .kicker{color:var(--kick)}
+html[data-theme] .lead-main .kicker{color:var(--kick)}
+html[data-theme] .tabs [aria-pressed=true]{background:var(--card);color:var(--ink)}
+
+/* Mihrab: emerald, ivory and brass */
+html[data-theme=mihrab]{color-scheme:light;--paper:#fbf8ef;--card:#fffdf7;--ink:#16302a;--sub:#55665e;--line:#e2dcc6;--edge:#e4d3a6;--rose:#7c5310;--sand:#f1eddc;--plum:#0f4238;--primary:#125c4c;--pale:#f8ecce;--green:#125c4c;--green-bg:#deece2;--shadow:#16302a1c;--gold:#ecce8c;--kick:#f3dda9;--gold-ink:#26351f;--warn:#87331f;--warn-bg:#f8ddcc}
+html[data-theme=mihrab] body{background:#e6e2d2}
+html[data-theme=mihrab] .hero{color:#fbf4e0;background:linear-gradient(170deg,#17705d,#0f4c40 72%)}
+html[data-theme=mihrab] .hero.golden{background:linear-gradient(170deg,#1f7560,#6c7a45 60%,#c99a4b)}
+html[data-theme=mihrab] .hero.dusk{background:linear-gradient(170deg,#0d3a3d,#12463f 72%)}
+html[data-theme=mihrab] .hero.moonlit{background:linear-gradient(170deg,#0a2530,#0e3a38 72%)}
+html[data-theme=mihrab] .hero.moonlit .disc{fill:#fdf3d4}
+html[data-theme=mihrab] .hero:not(.dusk) .arches{fill:var(--paper)}
+html[data-theme=mihrab] .hero .jewel{background:#ffffff1f;box-shadow:inset 0 0 0 1px #ecce8c70}
+html[data-theme=mihrab] .hero .clocks{background:#08302ad6;color:#fbf4e0;box-shadow:inset 0 0 0 1px #ecce8c59}
+html[data-theme=mihrab] .prayer-lead{background:linear-gradient(112deg,#0e473c,#156553);color:#fbf4e0}
+html[data-theme=mihrab] .almanac{background:linear-gradient(130deg,#0e473c,#156553);border-bottom:2px solid #d7ae62}
+html[data-theme=mihrab] :is(.panel,.bead-card,.prayer-face,.caution-card){border-radius:16px}
+html[data-theme=mihrab] .prayers span{box-shadow:inset 0 0 0 1px var(--edge)}
+
+/* Layl: midnight blue and moonlight gold */
+html[data-theme=layl]{color-scheme:dark;--paper:#0d1426;--card:#141e37;--ink:#f4ecda;--sub:#aeb7cd;--line:#2a3757;--edge:#2f3d60;--rose:#edc987;--sand:#18233f;--plum:#1c2a4f;--primary:#e6c07c;--on:#141b2e;--pale:#33301f;--green:#a4dcc8;--green-bg:#173633;--shadow:#0006;--gold:#e6c07c;--kick:#edc987;--gold-ink:#141b2e;--warn:#ffc9b0;--warn-bg:#4a2627}
+html[data-theme=layl] body{background:#070b16}
+html[data-theme=layl] .hero{color:#f7efdc;background:linear-gradient(172deg,#1d2c5a,#33406f 58%,#6c5f86)}
+html[data-theme=layl] .hero.golden{background:linear-gradient(172deg,#22305f,#5b4d7a 58%,#c98f6e)}
+html[data-theme=layl] .hero.dusk{background:linear-gradient(172deg,#0f1938,#1d2a54 70%,#3a3f6d)}
+html[data-theme=layl] .hero.moonlit{background:linear-gradient(172deg,#0a1128,#16224a 74%)}
+html[data-theme=layl] .hero .jewel{background:#ffffff14;box-shadow:inset 0 0 0 1px #e6c07c4d}
+html[data-theme=layl] .hero .clocks{background:#0a1226cc;color:#f7efdc;box-shadow:inset 0 0 0 1px #e6c07c40}
+html[data-theme=layl] .prayer-lead{background:linear-gradient(112deg,#1f2f5c,#3a4a80);color:#f7efdc}
+html[data-theme=layl] .almanac{background:linear-gradient(130deg,#16213f,#2b3a6a);color:#f7efdc}
+html[data-theme=layl] :is(.panel,.bead-card,.parts){box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-theme=layl] .prayers [aria-pressed=true] span{box-shadow:0 0 14px #e6c07c66}
+html[data-theme=layl] input[type=checkbox]{accent-color:#e6c07c}
+html[data-theme=layl] :is(input,select,textarea){border-color:#4a5a84}
+html[data-theme=layl] .dot{filter:brightness(1.35)}
+html[data-theme=layl] #status{background:#f4ecda;color:#141b2e}
+
+/* Sahar: the clear light before sunrise */
+html[data-theme=sahar]{color-scheme:light;--paper:#f6f7fd;--card:#fff;--ink:#222a4a;--sub:#5c6585;--line:#e0e4f3;--edge:#eceffa;--rose:#4450b0;--sand:#e9ecfa;--plum:#333f86;--primary:#4753b8;--pale:#ffeedd;--green:#17645f;--green-bg:#dbf1ed;--shadow:#33408a1f;--gold:#ffd9b8;--kick:#fff4ea;--gold-ink:#33304f;--warn:#96323a;--warn-bg:#ffe1da}
+html[data-theme=sahar] body{background:#e6e9f6}
+html[data-theme=sahar] :is(h1,h2,.lead-label,.rail .jump,.salute h1){font-family:system-ui,sans-serif;font-weight:680;letter-spacing:-.025em}
+html[data-theme=sahar] h1{font-size:1.9rem}html[data-theme=sahar] h2{font-size:1.32rem}html[data-theme=sahar] .salute h1{font-size:clamp(1.36rem,6.2vw,1.9rem)}
+html[data-theme=sahar] .lead-label{font-size:1.55rem}
+html[data-theme=sahar] :is(#beadCount,#tasbihCount){font-family:system-ui,sans-serif;font-weight:300}
+html[data-theme=sahar] .hero{color:#222a4a;background:linear-gradient(172deg,#c5cffb,#e4dcf6 55%,#ffe3d0)}
+html[data-theme=sahar] .hero.golden{background:linear-gradient(172deg,#cdc9f5,#f6d5de 55%,#ffd6b0)}
+html[data-theme=sahar] .hero.dusk{color:#fff;background:linear-gradient(172deg,#3f4a93,#8f7fbb 60%,#f0b9b0)}
+html[data-theme=sahar] .hero.moonlit{background:linear-gradient(172deg,#27306a,#4a4f97 62%,#8f86c4)}
+html[data-theme=sahar] .hero .jewel{background:#ffffffb8}
+html[data-theme=sahar] .hero.dusk .jewel{background:#ffffff26}
+html[data-theme=sahar] .hero .clocks{background:#ffffffc9;color:#222a4a}
+html[data-theme=sahar] .hero.dusk .clocks{background:#262f66cc;color:#fff}
+html[data-theme=sahar] .prayer-lead{background:linear-gradient(112deg,#3a46a2,#5763c6);color:#fff}
+html[data-theme=sahar] .almanac{background:linear-gradient(130deg,#3a46a2,#5763c6);color:#fff}
+html[data-theme=sahar] :is(.prayer-face,.caution-card,.bead-card,.goal){box-shadow:0 8px 26px #33408a17}
+html[data-theme=sahar] .bead-card{background:var(--card)}
+html[data-theme=sahar] :is(.prayer-face,.caution-card,.bead-card,.panel){border-radius:24px}
+html[data-theme] .lead-watch small{color:inherit}
+/* Appearance */
+.look-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.look-card{position:relative;display:grid;gap:8px;padding:8px 8px 11px;border-radius:20px;background:var(--card,var(--paper));box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.look-card:has(:checked){box-shadow:inset 0 0 0 2.5px var(--primary)}
+.look-card:has(:focus-visible){outline:3px solid #cd7839;outline-offset:2px}
+.look-card input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.look-card>span:last-child{display:block;padding:0 6px}.look-card b,.look-card small{display:block}
+.look-art{position:relative;isolation:isolate;overflow:hidden;display:block;height:104px;border-radius:14px}
+.look-sunset{background:linear-gradient(170deg,#f5c9ba,#ffecb1 70%)}
+.look-mihrab{background:linear-gradient(170deg,#17705d,#0f4c40 72%)}
+.look-layl{background:linear-gradient(172deg,#0f1938,#33406f 80%)}
+.look-sahar{--paper:#f6f7fd;background:linear-gradient(172deg,#c5cffb,#e4dcf6 55%,#ffe3d0)}
+#lookNote:empty{display:none}
+.hero-actions .jewel[data-act=look]{padding:7px 11px;min-width:42px}
+/* Masjid and Home graph. The two colors keep their meaning in every look. */
+:root{--at-masjid:#2a6fb8;--at-home:#c9722b}
+/* On time and still outstanding keep the same two colors in every look. */
+:root{--ontime:#0a7a55;--due:#c62f2f}
+html[data-theme=layl]{--ontime:#22a27c;--due:#e2504a}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--ontime:#22a27c;--due:#e2504a}}
+html[data-theme=layl]{--at-masjid:#4a8fdb;--at-home:#d27c34}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--at-masjid:#4a8fdb;--at-home:#d27c34}}
+.place-card{display:grid;gap:10px;min-width:0;margin-top:4px;padding:16px 14px;border-radius:20px;background:var(--card,var(--paper));box-shadow:inset 0 0 0 1px var(--line)}
+.place-card h3{font-size:1.1rem}
+.place-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.place-stats div{display:grid;gap:1px}.place-stats span{font-size:.88rem;font-weight:600}
+.place-stats strong{font-size:2rem;font-weight:650;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.key{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:7px}
+.key.at-masjid{background:var(--at-masjid)}.key.at-home{background:var(--at-home)}
+.place-plot{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+.place-plot text{font-size:10.5px;fill:var(--sub);font-variant-numeric:tabular-nums}.place-plot .plot-title{font-size:11.5px;font-weight:600;fill:var(--ink)}
+.place-plot .at-masjid{fill:var(--at-masjid)}.place-plot .at-home{fill:var(--at-home)}.place-plot .wash{opacity:.13}
+.share-line{fill:none;stroke:var(--at-masjid);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bridge{fill:none;stroke:var(--at-masjid);stroke-width:1.5;stroke-dasharray:1 5;stroke-linecap:round}
+.share-dot{fill:var(--at-masjid);stroke:var(--card,var(--paper));stroke-width:2}
+.grid-line{stroke:var(--line);stroke-width:1}.cross{stroke:var(--sub);stroke-width:1;opacity:.6}
+.slot{fill:var(--ink);fill-opacity:0;cursor:pointer;outline:none}.slot[aria-pressed=true]{fill-opacity:.055}.slot:focus-visible{stroke:#cd7839;stroke-width:2}
+.place-read{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--sand);font-size:.86rem;font-variant-numeric:tabular-nums}
+.place-card summary{cursor:pointer;font-size:.88rem;font-weight:600;color:var(--rose);min-height:32px;align-content:center}
+.place-card table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+.place-card :is(th,td){padding:7px 4px;text-align:right;border-top:1px solid var(--line);font-weight:500}.place-card tr>:first-child{text-align:left}.place-card thead th{border:0;color:var(--sub)}
+/* The shade behind a form and the message bubble follow the look. */
+html[data-theme=mihrab] dialog::backdrop{background:#0826208c}
+html[data-theme=layl] dialog::backdrop{background:#02040ca6}
+html[data-theme=sahar] dialog::backdrop{background:#1b224a80}
+html:is([data-theme=mihrab],[data-theme=sahar]) #status{background:var(--ink);color:var(--paper)}
+/* Kiswah: the header is black cloth with gold thread. Below it, black and white like the cloth above white marble. */
+html[data-theme=kiswah]{color-scheme:light;--paper:#fafaf8;--card:#fff;--ink:#141311;--sub:#5d5a54;--line:#e5e3de;--edge:#d5d2ca;--rose:#141311;--sand:#f0efeb;--plum:#141210;--primary:#141210;--on:#fff;--pale:#e8e6e0;--green:#141311;--green-bg:#e8e6e1;--shadow:#1413111f;--gold:#fff;--kick:#ecd08a;--gold-ink:#141210;--warn:#8f2f1c;--warn-bg:#f9e2da}
+html[data-theme=kiswah] body{background:#e9e8e4}
+html[data-theme=kiswah] .hero{color:#f8efd8;padding-bottom:78px;background:linear-gradient(172deg,#2b251c,#100e0a 74%)}
+html[data-theme=kiswah] .hero.golden{background:linear-gradient(172deg,#33270f,#120e08 74%)}
+html[data-theme=kiswah] .hero.dusk{background:linear-gradient(172deg,#1c1812,#0a0908 74%)}
+html[data-theme=kiswah] .hero.moonlit{background:linear-gradient(172deg,#14120e,#070605 74%)}
+html[data-theme=kiswah] .hero .jewel{background:#1a160ee0;box-shadow:inset 0 0 0 1px #dcb86680}
+html[data-theme=kiswah] .hero .clocks{background:#0d0b07e6;color:#f8efd8;box-shadow:inset 0 0 0 1px #dcb86659}
+html[data-theme=kiswah] .hero:not(.dusk) .lamps{opacity:.7}
+html[data-theme=kiswah] .almanac{background:linear-gradient(118deg,#14110c,#2b251a);color:#f8efd8;border-bottom:2px solid #d9b25c}
+html[data-theme=kiswah] .almanac .tabs{background:#0b0906b3;box-shadow:inset 0 0 0 1px #4c4024}
+html[data-theme=kiswah] .prayer-lead{background:linear-gradient(118deg,#0f0e0c,#2d2b28);color:#fff}
+html[data-theme=kiswah] .lead-main .kicker{color:#d9d6cf}
+html[data-theme=kiswah] .prayer-lead svg circle{fill:#fff}
+html[data-theme=kiswah] :is(.panel,.bead-card,.prayer-face,.caution-card,.place-card){border-radius:14px}
+html[data-theme=kiswah] :is(.prayer-face,.caution-card,.place-card){box-shadow:0 8px 26px #14131112,inset 0 0 0 1px var(--edge)}
+html[data-theme=kiswah] :is(.fast-next>*,.fast-next .fast-name,.fast-next .fast-clock){background:#141210;color:#fff}
+html[data-theme=kiswah] .fast-next>*+*{box-shadow:0 -1px #141210}
+html[data-theme=kiswah] :is(input,select,textarea){border-color:#928e86}
+html[data-theme=kiswah] .mark span{box-shadow:inset 0 0 0 1.4px #928e86}
+html[data-theme=kiswah] :is(.done,.skipped) .mark span{box-shadow:none}
+html[data-theme=kiswah] .solar-arc path{stroke:#e9e6df}
+html[data-theme=kiswah] .solar-arc path[fill^='#']{fill:#fff;stroke:none}
+html[data-theme=kiswah] .prayers span{background:#fff;box-shadow:inset 0 0 0 1.5px #141210}
+html[data-theme=kiswah] .prayers [aria-pressed=true] span{background:#141210}
+html[data-theme=kiswah] .prayers .missed span{background:#fff;color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+html[data-theme=kiswah] nav [aria-current] span{background:#141210;color:#fff}
+html[data-theme=kiswah] #status{background:var(--ink);color:#fff}
+html[data-theme=kiswah] dialog::backdrop{background:#0b0a0899}
+html[data-theme=layl] .tabs [aria-pressed=true]{background:var(--gold);color:var(--gold-ink)}
+html[data-theme=layl] .grid [aria-pressed=true] .dot{background:var(--on);filter:none}
+.look-kiswah{background:linear-gradient(172deg,#2b251c,#100e0a 74%)}
+/* Iznik, Zaytun and Ward */
+html[data-theme=iznik]{color-scheme:light;--paper:#f3fafa;--card:#fff;--ink:#12304a;--sub:#4c6577;--line:#d3e6e8;--edge:#b5dcdf;--rose:#1a549f;--sand:#e0f1f2;--plum:#123f7d;--primary:#17509b;--pale:#ffe9df;--green:#0b6468;--green-bg:#d2efee;--shadow:#12304a1c;--gold:#ffc9b8;--kick:#fff0ea;--gold-ink:#5a2016;--warn:#96321f;--warn-bg:#ffe0d6}
+html[data-theme=iznik] body{background:#dcecee}
+html[data-theme=iznik] .hero{color:#fff;background:linear-gradient(172deg,#0c6f7b,#12708a 50%,#1f8f9c)}
+html[data-theme=iznik] .hero.golden{background:linear-gradient(172deg,#0d6a7c,#3b7d8b 52%,#d99a72)}
+html[data-theme=iznik] .hero.dusk{color:#fff;background:linear-gradient(172deg,#0f3f6d,#155a7f 60%,#2b7f95)}
+html[data-theme=iznik] .hero.moonlit{background:linear-gradient(172deg,#0a2347,#0f3c66 70%)}
+html[data-theme=iznik] .hero .jewel{background:#0a4a63b8;box-shadow:inset 0 0 0 1px #bfeeee4d}
+html[data-theme=iznik] .hero.dusk .skyline{fill:#2f6cb3}
+html[data-theme=iznik] .hero.dusk .jewel{background:#ffffff26}
+html[data-theme=iznik] .hero .clocks{background:#0b3c63d9;color:#fff}
+html[data-theme=iznik] .hero.dusk .clocks{background:#081f40d9;color:#fff}
+html[data-theme=iznik] :is(.prayer-lead,.almanac){background:linear-gradient(118deg,#123f7d,#0f7280);color:#fff}
+html[data-theme=iznik] dialog::backdrop{background:#0a263d8c}
+html[data-theme=iznik] #status{background:var(--ink);color:var(--paper)}
+.look-iznik{--paper:#f3fafa;background:linear-gradient(172deg,#0c6f7b,#12708a 50%,#1f8f9c)}
+html[data-theme=iznik] .almanac{border-bottom:2px solid #ff8f77}
+html[data-theme=iznik] :is(.panel,.bead-card,.prayer-face,.caution-card){border-radius:16px}
+
+html[data-theme=zaytun]{color-scheme:light;--paper:#f9f9f0;--card:#fffffa;--ink:#2a3120;--sub:#5e6650;--line:#e0e2cc;--edge:#d3d8b4;--rose:#5c6a1e;--sand:#eef0dc;--plum:#3d4a24;--primary:#56682c;--pale:#f6ebc6;--green:#3f6335;--green-bg:#dfebd0;--shadow:#2a31201c;--gold:#eee2ab;--kick:#f7efcb;--gold-ink:#363c1b;--warn:#8c3a1d;--warn-bg:#f9ddcb}
+html[data-theme=zaytun] body{background:#e6e8d6}
+html[data-theme=zaytun] .hero{color:#2a3120;background:linear-gradient(172deg,#d5e2c6,#eceed6 58%,#f6eccb)}
+html[data-theme=zaytun] .hero.golden{background:linear-gradient(172deg,#dfdcb2,#f3dfae 58%,#f0c48c)}
+html[data-theme=zaytun] .hero.dusk{color:#fff;background:linear-gradient(172deg,#39492f,#66744a 62%,#b0a56f)}
+html[data-theme=zaytun] .hero.moonlit{background:linear-gradient(172deg,#1f2b22,#3a4b36 64%,#5f7050)}
+html[data-theme=zaytun] .hero .jewel{background:#ffffffb8}
+html[data-theme=zaytun] .hero.dusk .jewel{background:#ffffff26}
+html[data-theme=zaytun] .hero .clocks{background:#fffffad1;color:#2a3120}
+html[data-theme=zaytun] .hero.dusk .clocks{background:#222d1fd1;color:#fff}
+html[data-theme=zaytun] :is(.prayer-lead,.almanac){background:linear-gradient(118deg,#3d4a24,#5f7134);color:#fff}
+html[data-theme=zaytun] dialog::backdrop{background:#20271680}
+html[data-theme=zaytun] #status{background:var(--ink);color:var(--paper)}
+.look-zaytun{--paper:#f9f9f0;background:linear-gradient(172deg,#d5e2c6,#eceed6 58%,#f6eccb)}
+html[data-theme=zaytun] :is(.prayer-face,.caution-card,.place-card){box-shadow:0 6px 22px #2a312012,inset 0 0 0 1px var(--edge)}
+
+html[data-theme=ward]{color-scheme:light;--paper:#fff8f7;--card:#fff;--ink:#43202f;--sub:#7b5866;--line:#f4dde1;--edge:#f3d3da;--rose:#a83258;--sand:#fcebed;--plum:#7a2446;--primary:#a83258;--pale:#fff0d9;--green:#3d6549;--green-bg:#e2efdf;--shadow:#7a24461c;--gold:#ffdcd9;--kick:#fff0ee;--gold-ink:#5c1c35;--warn:#93341b;--warn-bg:#ffe3d3}
+html[data-theme=ward] body{background:#f3e2e3}
+html[data-theme=ward] .hero{color:#43202f;background:linear-gradient(172deg,#fbd3da,#fde5e1 58%,#fff1e2)}
+html[data-theme=ward] .hero.golden{background:linear-gradient(172deg,#f9c6c8,#fdd8c4 58%,#ffdfb0)}
+html[data-theme=ward] .hero.dusk{color:#fff;background:linear-gradient(172deg,#5f2747,#9c4b69 62%,#eba79f)}
+html[data-theme=ward] .hero.moonlit{background:linear-gradient(172deg,#35173a,#6a3157 64%,#a3566f)}
+html[data-theme=ward] .hero .jewel{background:#ffffffb8}
+html[data-theme=ward] .hero.dusk .jewel{background:#ffffff26}
+html[data-theme=ward] .hero .clocks{background:#ffffffd1;color:#43202f}
+html[data-theme=ward] .hero.dusk .clocks{background:#3a1734d1;color:#fff}
+html[data-theme=ward] :is(.prayer-lead,.almanac){background:linear-gradient(118deg,#7a2446,#b03c60);color:#fff}
+html[data-theme=ward] dialog::backdrop{background:#3a142680}
+html[data-theme=ward] #status{background:var(--ink);color:var(--paper)}
+.look-ward{--paper:#fff8f7;background:linear-gradient(172deg,#fbd3da,#fde5e1 58%,#fff1e2)}
+html[data-theme=ward] :is(.prayer-face,.caution-card,.bead-card,.panel,.place-card){border-radius:26px}
+html[data-theme=ward] :is(.prayer-face,.caution-card,.place-card){box-shadow:0 8px 26px #a8325814}

@@ -13,6 +13,16 @@ const prayers=['Fajr','Dhuhr','Asr','Maghrib','Isha','Witr'];
 const units=[2,4,4,3,4,3];
 const sum=a=>a.reduce((total,n)=>total+n,0);
 const rakats=a=>sum(a.map((n,i)=>n*units[i]));
+// On Friday, Jumu’ah takes the place of Dhuhr: 2 rakats in jamaat. A missed Jumu’ah is prayed
+// as Dhuhr, so Qaza always holds Dhuhr with 4 rakats.
+const isFriday=day=>date(day).getDay()===5;
+const isJumuah=(log,i=1)=>i===1&&log?.jumuah===true&&log[1]===true;
+const rakatsOf=(log,i)=>isJumuah(log,i)?2:units[i];
+// A Friday expects Jumu’ah until something else is recorded.
+function prayerOn(data,day,i){
+ const jumuah=i===1&&isFriday(day)&&(isJumuah(data.logs[day])||['unlogged','later'].includes(reviewState(data,day,1)));
+ return {name:jumuah?'Jumu’ah':prayers[i],units:jumuah?2:units[i],jumuah}
+}
 function wholeNumber(v,label,max=999999){
  const str=String(v??'').trim();
  if(!/^\d+$/.test(str)||Number(str)>max)throw Error('Enter a whole number from 0 to '+max+' for '+label+'.');
@@ -108,8 +118,14 @@ function validateAlerts(a){
 function validateJamaat(list){
  if(list!==undefined&&!(Array.isArray(list)&&list.length===5&&list.every(n=>n===null||(Number.isInteger(n)&&n>=0&&n<=180))))throw Error('Enter 0 to 180 minutes for each jamaat.')
 }
+// Minutes from the start of Dhuhr to Jumu’ah. Without one, Friday uses the Dhuhr jamaat.
+function validateJumuah(n){
+ if(n!==undefined&&!(Number.isInteger(n)&&n>=0&&n<=180))throw Error('Enter 0 to 180 minutes for Jumu’ah.')
+}
 // What was recorded beside a prayer: where it was offered and the adhkar after it.
-const afterSalah=['kursi','tasbih','ainni'];
+const afterSalah=['kursi','tasbih','ainni','quls'];
+// The three Quls are recited three times after Fajr and Maghrib, and once after the others.
+const qulsTimes=i=>i===0||i===3?3:1;
 function placeAndAdhkar(log={},index,place,adhkar){
  const next={};
  for(const [key,value] of [['at',place],['adhkar',adhkar?.length?adhkar:null]]){
@@ -148,6 +164,7 @@ function recordDay(data,day,i,choice,next,now,delayMinutes=30){
  }else if(choice==='offered'||choice==='unlogged')delete data.reviews[k];
  data.logs[day]={...data.logs[day],...next,[i]:choice==='offered'};
  if(choice!=='madeUp'&&data.logs[day].timing)delete data.logs[day].timing[i];
+ if(!isJumuah(data.logs[day]))delete data.logs[day].jumuah;
 }
 function makeUp(data,i,day,forDay=null){
  if(!Number.isInteger(i)||!data.balance?.[i]||data.balance[i]<1)throw Error('No outstanding prayer of this type.');
@@ -315,6 +332,7 @@ function validate(d){
  validateAlerts(d.alerts);
  checkDhikr(d.dhikr);
  validateJamaat(d.jamaat);
+ validateJumuah(d.jumuah);
  if(d.notes!==undefined&&!(Array.isArray(d.notes)&&d.notes.every(n=>n&&n.id&&typeof n.text==='string'&&n.text.trim()&&n.day)))throw Error('Invalid note');
  return d;
 }
@@ -342,6 +360,7 @@ function validateArchive(candidate){
  for(const [day,log] of Object.entries(d.logs)){
   check(isDate(day)&&record(log));
   check(units.every((_,i)=>!(i in log)||typeof log[i]==='boolean'));
+  check(log.jumuah===undefined||isFriday(day)&&isJumuah(log));
   check(!log.additional||Array.isArray(log.additional));
   for(const n of [log.sunnah,log.nawafil,...(log.additional||[])])check(n==null||(Number.isSafeInteger(n)&&n>=0));
   check(!log.checked||(Array.isArray(log.checked)&&log.checked.every(text)));
@@ -454,4 +473,4 @@ function example(day){
  d.items[0].states[day]='done';d.projects[0].deadline=d.items[7].id;d.projects[1].deadline=d.items[11].id;
  return d;
 }
-if(typeof module!=='undefined')module.exports={afterSalah,placeAndAdhkar,validateJamaat,countDhikr,saveDhikr,returnDhikr,dropDhikr,dhikrTotals,checkDhikr,historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};
+if(typeof module!=='undefined')module.exports={isFriday,isJumuah,rakatsOf,prayerOn,qulsTimes,afterSalah,placeAndAdhkar,validateJamaat,countDhikr,saveDhikr,returnDhikr,dropDhikr,dhikrTotals,checkDhikr,historyCounts,validateArchive,dateId,reviewState,outstanding,verifyReviewBalance,recordDay,recordLater,makeUp,reverseMakeUp,validateReviews,dueChecks,reminderPlan,pace,prayerCounts,afterLogged,weekStart,month,monthStart,plus,diff,applies,monthlyWeekRule,validRepeat,repeatDates,estimate,units,sum,rakats,blank,example,newItem,backlog,onDate,validate};

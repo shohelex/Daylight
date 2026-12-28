@@ -3,10 +3,12 @@ const solarLabels=['Sunrise','Zawal','Sunset'];
 const leadChoices=[30,15,5],jamaatLeads=[10,15,30];
 const jamaatNames=prayers.slice(0,5);
 // Salah notices are part of the prayer reminders unless they are switched off.
-const salahChoices=(a=db.alerts||{},jamaat=db.jamaat)=>({salah:a.salah!==false,lead:a.lead===undefined?15:a.lead,jamaat:jamaat||[]});
-const hasTiming=a=>!!(a?.suhoor?.length||a?.iftar?.length||a?.solar?.length||a?.salah||(a?.lead!=null&&a?.jamaat?.some(n=>n!=null)));
+const salahChoices=(a=db.alerts||{},jamaat=db.jamaat)=>({salah:a.salah!==false,lead:a.lead===undefined?15:a.lead,jamaat:jamaat||[],jumuah:db.jumuah});
+const hasTiming=a=>!!(a?.suhoor?.length||a?.iftar?.length||a?.solar?.length||a?.salah||(a?.lead!=null&&[...(a?.jamaat||[]),a?.jumuah].some(n=>n!=null)));
 // The start, end and jamaat of the five prayers on one day of the timetable.
-function salahTimes(day,jamaat=[]){
+// On Friday, Jumu’ah has its own time. Without one, the Dhuhr jamaat is used.
+function salahTimes(day,jamaat=[],jumuah=null){
+ if(jumuah!=null&&isFriday(day.local))jamaat=Object.assign([...jamaat],{1:jumuah});
  const v=day.values.map(Number),starts=[v[0],v[2],v[3],v[4],v[5]],ends=[v[1],v[3],v[4],v[5],v[5]+4*3600000];
  return starts.map((from,i)=>{
   const at=jamaat[i]==null?null:from+jamaat[i]*60000;
@@ -17,7 +19,7 @@ let timedCacheKey='',timedCache=[];
 function timeQueue(a,place,setting,margins,now,days=42){
  if(!hasTiming(a)||!place)return [];
  const local=zoneDate(place.zone,now);
- const cacheKey=JSON.stringify([local,place,setting,margins,a.suhoor,a.iftar,a.solar,a.salah,a.lead,a.jamaat,days]);
+ const cacheKey=JSON.stringify([local,place,setting,margins,a.suhoor,a.iftar,a.solar,a.salah,a.lead,a.jamaat,a.jumuah,days]);
  if(cacheKey!==timedCacheKey){
   const events=[];
   for(let n=-1;n<=days;n++){
@@ -30,7 +32,7 @@ function timeQueue(a,place,setting,margins,now,days=42){
      events.push([at,code,boundary,expiry]);expiry=at
     }
    }
-   salahTimes(day,a.jamaat).forEach(({from,to,jamaat},i)=>{
+   salahTimes(day,a.jamaat,a.jumuah).forEach(({from,to,jamaat},i)=>{
     // The day tells the phone which prayer to open. A jamaat soon after the time begins is
     // announced before it, so the full notice is always kept.
     if(a.salah)events.push([from,8+i,jamaat??from,to,day.local]);
@@ -71,6 +73,10 @@ function readJamaat(form){
  validateJamaat(list);
  return list.some(n=>n!==null)?list:undefined
 }
+function readJumuah(form){
+ const s=form.elements.jumuah.value,n=s===''?undefined:Number(s);
+ validateJumuah(n);return n
+}
 // Everything Android reports that can delay or silence a reminder, with a button to its setting.
 const troubles={
  off:['Notifications are off for Daylight.','Open notification settings'],
@@ -106,7 +112,8 @@ function reminderForm(){
  </div></fieldset>
  <small>Choose one, or enter 1–120 minutes. Leave it empty to turn this off. Salah and jamaat alerts pop up and vibrate without a sound.</small>
  <h3>Jamaat times</h3><small>How many minutes after the Salah time begins does your jamaat start? Leave a prayer empty if you don’t need it.</small>
- <div class="jamaat-rows">${jamaatNames.map((p,i)=>`<label><b>${p}</b><input type="number" name="jamaat${i}" min="0" max="180" step="1" inputmode="numeric" placeholder="–" value="${salah.jamaat[i]??''}" aria-label="${p} jamaat, minutes after the time begins"><span>min after</span><output id="jamaatAt${i}"></output></label>`).join('')}</div></section>
+ <div class="jamaat-rows">${jamaatNames.map((p,i)=>`<label><b>${p}</b><input type="number" name="jamaat${i}" min="0" max="180" step="1" inputmode="numeric" placeholder="–" value="${salah.jamaat[i]??''}" aria-label="${p} jamaat, minutes after the time begins"><span>min after</span><output id="jamaatAt${i}"></output></label>${i===1?`<label class="friday"><b>Jumu’ah</b><input type="number" name="jumuah" min="0" max="180" step="1" inputmode="numeric" placeholder="–" value="${db.jumuah??''}" aria-label="Jumu’ah on Friday, minutes after the Dhuhr time begins"><span>min after</span><output id="jumuahAt"></output></label>`:''}`).join('')}</div>
+ <small>Jumu’ah is used on Fridays. Left empty, it follows your Dhuhr jamaat.</small></section>
  <section class="alarm-setup"><h3>Fasting reminders</h3>
  <small>Choose any combination or enter 1–180 minutes. Leave a row empty to turn it off.</small>
  ${leadInputs('suhoor','Before Suhoor ends · Fajr',a.suhoor)}
@@ -123,9 +130,9 @@ function reminderForm(){
  ${allowed?btn('testAlert','Try a reminder in 10 seconds','soft'):''}
  ${alerts.settings?`<div class="pair">${btn('fixAlert','Calendar sound','soft','items')}${btn('fixAlert','Salah vibration','soft','salah')}</div>`:''}`:''}
  ${alertError?'<small class="error">Scheduling failed. Check notification permission and save again.</small>':''}`,'Save reminders',()=>{
-   const choice=readAlertForm(form),jamaat=readJamaat(form);
-   if(choice.enabled&&!choice.checks&&!hasTiming({...choice,jamaat}))throw Error('Choose a prayer or fasting reminder, or turn that section off.');
-   commit(()=>{db.alerts=choice;if(jamaat)db.jamaat=jamaat;else delete db.jamaat},()=>{
+   const choice=readAlertForm(form),jamaat=readJamaat(form),jumuah=readJumuah(form);
+   if(choice.enabled&&!choice.checks&&!hasTiming({...choice,jamaat,jumuah}))throw Error('Choose a prayer or fasting reminder, or turn that section off.');
+   commit(()=>{db.alerts=choice;if(jamaat)db.jamaat=jamaat;else delete db.jamaat;if(jumuah===undefined)delete db.jumuah;else db.jumuah=jumuah},()=>{
     const any=choice.enabled||choice.calendar;
     if(any&&alerts&&!alerts.enabled())alerts.request();
     notify(any?(alerts?'Reminder settings saved.':'Reminder preview saved. Android sends phone alerts.'):'Phone reminders off.')
@@ -134,19 +141,22 @@ function reminderForm(){
  const form=sheet.querySelector('form');
  function preview(){
   const el=$('#nextAlerts'),day=schedule();
-  jamaatNames.forEach((_,i)=>{
-   const s=form.elements['jamaat'+i].value,n=Number(s),out=$('#jamaatAt'+i);
+  form.elements.jumuah.placeholder=form.elements.jamaat1.value||'–';
+  [...jamaatNames.keys(),'jumuah'].forEach(row=>{
+   const i=row==='jumuah'?1:row,own=form.elements[row==='jumuah'?row:'jamaat'+row].value;
+   const s=row==='jumuah'?own||form.elements.jamaat1.value:own,n=Number(s),out=$(row==='jumuah'?'#jumuahAt':'#jamaatAt'+i);
    if(s===''||!day?.values||!Number.isInteger(n)||n<0||n>180){out.textContent='';return}
    const at=salahTimes(day,jamaatNames.map(()=>n))[i].jamaat;
    out.textContent=at===null?'After its time':new Date(at).toLocaleTimeString('en-US',{timeZone:day.place.zone,hour:'numeric',minute:'2-digit'})
   });
   try{
-   const prefs={...readAlertForm(form),jamaat:readJamaat(form)||[]},place=reminderPlace();
+   const prefs={...readAlertForm(form),jamaat:readJamaat(form)||[],jumuah:readJumuah(form)},place=reminderPlace();
    if(!hasTiming(prefs)){el.textContent='No Salah, fasting or forbidden time alerts selected.';return}
    if(!place){el.textContent='Choose a location on Today to schedule these alerts.';return}
    const rows=timeQueue(prefs,place,db.place,db.prayerMargins,Date.now(),2);
    const at=t=>new Date(t).toLocaleString('en-US',{timeZone:place.zone,weekday:'short',hour:'numeric',minute:'2-digit',hour12:true});
-   const name=([t,k,end])=>k>12?jamaatNames[k-13]+' jamaat'+(end>t?' · '+Math.round((end-t)/60000)+' min before':''):k>7?jamaatNames[k-8]+' starts':k<2?(k?'Iftar':'Suhoor')+' · '+((end-t)/60000)+' min before':solarLabels[Math.floor((k-2)/2)]+(k%2?' ends':' starts');
+   const called=(i,day)=>i===1&&isFriday(day)?'Jumu’ah':jamaatNames[i];
+   const name=([t,k,end,,day])=>k>12?called(k-13,day)+(called(k-13,day)==='Jumu’ah'?'':' jamaat')+(end>t?' · '+Math.round((end-t)/60000)+' min before':''):k>7?called(k-8,day)+(called(k-8,day)==='Jumu’ah'?' time starts':' starts'):k<2?(k?'Iftar':'Suhoor')+' · '+((end-t)/60000)+' min before':solarLabels[Math.floor((k-2)/2)]+(k%2?' ends':' starts');
    el.innerHTML='<b>'+(prefs.enabled?'Upcoming times':'Preview · reminders off')+'</b>'+
     (rows.length?rows.slice(0,4).map(row=>`<div class="between"><span>${name(row)}</span><strong>${at(row[0])}</strong></div>`).join(''):'<p>No valid times. Check the location and calculation method.</p>')
   }catch{el.textContent='Enter whole minutes, up to 180.'}

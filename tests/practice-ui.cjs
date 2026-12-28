@@ -82,12 +82,12 @@ async function prayerPart(b){
  await act('pray','0');await p.check('[value=home]');await p.check('[value=masjid]');
  assert(!await p.isChecked('[value=home]')&&await p.isChecked('[value=main]'));
  assert(await p.isVisible('#afterSalah'));
- for(const id of ['kursi','tasbih','ainni'])await p.check('[value='+id+']');
+ for(const id of ['kursi','tasbih','ainni','quls'])await p.check('[value='+id+']');
  await p.click('#afterSalah summary');await p.waitForFunction(()=>document.querySelector('#kursiText').textContent.length>150,null,{timeout:20000});
  assert.match((await p.textContent('#kursiText')).normalize('NFD').replace(/\p{M}/gu,''),/لحى ٱلقيوم/);
  await fits();await p.evaluate(()=>sheet.scrollTop=0);await shot('prayer');await p.evaluate(()=>document.querySelector('#afterSalah').scrollIntoView());await shot('adhkar');await save();
  let log=(await data()).logs[day];
- assert.deepEqual([log[0],log.at,log.adhkar],[true,{0:'masjid'},{0:['kursi','tasbih','ainni']}]);
+ assert.deepEqual([log[0],log.at,log.adhkar],[true,{0:'masjid'},{0:['kursi','tasbih','ainni','quls']}]);
  assert.match(await p.innerText('.daily-meters'),/1 at the Masjid · all adhkar after 1/);await shot('today');
  // A Salah notice opens its own prayer with the place filled in. Nothing is saved until Save is pressed.
  await p.evaluate(()=>{salah='2026-12-28|1|home';refreshChecks()});
@@ -97,7 +97,7 @@ async function prayerPart(b){
  for(const bad of ['2026-12-28|5','2027-01-01|1','x|1|masjid','2026-12-28|1|office','']){await p.evaluate(s=>{salah=s;refreshChecks()},bad);assert.equal(await p.locator('dialog[open]').count(),0,bad)}
  // Unchecking the prayer, or calling it missed, clears both. The other prayer keeps its own.
  await act('pray','1');await p.uncheck('[value=main]');assert(!await p.isChecked('[value=home]')&&!await p.isVisible('#afterSalah'));await p.check('[name=missed]');await save();
- log=(await data()).logs[day];assert.deepEqual([log.at,log.adhkar],[{0:'masjid'},{0:['kursi','tasbih','ainni']}]);
+ log=(await data()).logs[day];assert.deepEqual([log.at,log.adhkar],[{0:'masjid'},{0:['kursi','tasbih','ainni','quls']}]);
  // A later prayer within its time keeps its place, and so does a make-up.
  await act('pray','0');await p.check('[name=prayedLater]');await p.selectOption('[name=timingKind]','within');assert(await p.isChecked('[value=masjid]'));await save();
  assert.match(await p.locator('.prayers [data-value="0"]').getAttribute('aria-label'),/Later within time · Masjid/);
@@ -107,7 +107,7 @@ async function prayerPart(b){
  await act('pray','5');assert.equal(await p.locator('#afterSalah,.offered-at').count(),0);await close();
  await act('review');await p.fill('[name=reviewDay]','2026-12-27');await act('reviewOne','2026-12-27|3');await p.check('[value=masjid]');await p.locator('dialog button[type=submit]').click();
  assert.match(await p.innerText('dialog'),/Offered on time · Masjid/);await close();
- await act('weekStats');assert.match(await p.innerText('dialog'),/Fard at the Masjid 2 · at home 1\s+All adhkar after Salah · 1 time/);await shot('progress');await close();
+ await act('weekStats');assert.match((await p.innerText('.place-stats')).replace(/\s+/g,' '),/Masjid 67% 2 Salah Home 33% 1 Salah/);assert.match(await p.innerText('dialog'),/All adhkar after Salah · 1 time/);await shot('progress');await close();
  // A backup with these records is accepted. One with an unknown value is refused.
  const local=await data(),valid=f=>{const d=JSON.parse(JSON.stringify(local));f(d);return p.evaluate(d=>{try{validateArchive(d);return true}catch{return false}},d)};
  assert(await valid(()=>{}));

@@ -2,7 +2,9 @@ package app.daylight.planner
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -17,6 +19,10 @@ internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, v
     // A jamaat reminder takes the place of the notice that its prayer time has started.
     val slot get() = if (kind < 13) kind else kind - 5
     val salah get() = if (kind < 8) null else "$day|${slot - 8}"
+    // On Friday, Jumu’ah takes the place of Dhuhr.
+    private val jumuah get() = kind >= 8 && slot == 9 && runCatching { LocalDate.parse(day).dayOfWeek == DayOfWeek.FRIDAY }.getOrDefault(false)
+    val places get() = if (jumuah) listOf("Prayed Jumu’ah" to "masjid", "Prayed Dhuhr" to "home")
+        else listOf("Prayed at Masjid" to "masjid", "Prayed at Home" to "home")
     fun message(now: Long, zone: ZoneId): Pair<String, String> {
         val local = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH).withZone(zone)
         val time = local.format(Instant.ofEpochMilli(boundary))
@@ -27,12 +33,12 @@ internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, v
             return "$label in $minutes min" to "$prayer at $time · ${zone.id}"
         }
         if (kind >= 13) {
-            val prayer = salahNames[kind - 13]
+            val prayer = if (jumuah) "Jumu’ah" else "${salahNames[kind - 13]} jamaat"
             val minutes = (boundary - now + 59999L) / 60000L
-            return (if (minutes > 0) "$prayer jamaat in $minutes min" else "$prayer jamaat · $time") to "At $time · ${zone.id}"
+            return (if (minutes > 0) "$prayer in $minutes min" else "$prayer · $time") to "At $time · ${zone.id}"
         }
-        if (kind >= 8) return "${salahNames[kind - 8]} time has started" to
-            (if (boundary > at) "Jamaat at $time · ${zone.id}" else "Since $time · ${zone.id}")
+        if (kind >= 8) return "${if (jumuah) "Jumu’ah" else salahNames[kind - 8]} time has started" to
+            (if (boundary > at) "${if (jumuah) "Jumu’ah" else "Jamaat"} at $time · ${zone.id}" else "Since $time · ${zone.id}")
         val name = listOf("Sunrise", "Zawal", "Sunset")[(kind - 2) / 2]
         return if (kind % 2 == 0) "$name caution has started" to "Estimated end $time · ${zone.id}"
         else "$name caution has ended" to "Estimated end $time · Follow local guidance"

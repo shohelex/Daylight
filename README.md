@@ -11,11 +11,20 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
 </p>
 
-**Daylight 0.7.0 · Android 11 and newer**
+**Daylight 0.8.0 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.8.0
+
+- **Jumu’ah on Fridays.** Every Friday, Jumu’ah takes the place of Dhuhr: 2 rakats in jamaat, always counted as Masjid, with 4 Sunnah before and 4 after. If you miss it, choose **Dhuhr instead** for 4 rakats. **Missed both** adds one Dhuhr to Qaza. Jumu’ah has its own time and alert under **Reminders → Jamaat times**. Without one, Friday uses your Dhuhr jamaat. Fridays recorded earlier do not change.
+- **Counter after Salah.** Tap through 33 · 33 · 34 in the prayer form. It moves to the next dhikr by itself, ticks the box at the end and adds the counts to your Tasbeeh totals. **Change** sets other targets.
+- **The three Quls.** Al-Ikhlas, Al-Falaq and An-Nas are in the After Salah list: three times after Fajr and Maghrib, once after the others.
+- **Masjid & Home graph.** **Progress** shows the percentage and number of Fard offered at the Masjid and at home, with a curve and columns for each week, month, year or all time. Tap a day for its numbers.
+- **Eight looks.** Tap the palette on Today to choose Mihrab, Sunset, Layl, Sahar, Kiswah, Iznik, Zaytun or Ward. Mihrab is the new default. While the phone is in dark mode, Layl replaces a light look unless you turn that off. The choice is part of your backup. In **Progress**, on time is green and still outstanding is red in every look.
+- Version 0.7.0 cannot open a backup in which the Quls are ticked. Update the other phone first.
 
 ## Changes in 0.7.0
 

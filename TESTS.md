@@ -1,5 +1,15 @@
 # Daylight checks
 
+## 0.8.0 checks
+
+- The Android release build passed all 32 Kotlin tests. The signed APK uses version code 20 and the same certificate as 0.7.0. All JavaScript and browser checks passed.
+- [Jumu’ah rules](tests/jumuah.cjs) and the [Friday form](tests/jumuah-ui.cjs) cover rakats, Sunnah, Dhuhr instead, Qaza, older Fridays, alert times, the counter and the Quls.
+- The [graph tests](tests/places-ui.cjs) check counts and percentages against known records, gaps, a curve that never leaves its neighbors, taps, the keyboard and phones from 320 px wide.
+- The [look tests](tests/looks.cjs) check the setting, dark mode, the color of the phone’s own bars and the contrast of every text in all eight looks. They also check that Android serves every file the page loads.
+- On the Android 16 emulator, 0.8.0 was installed over 0.7.0 and kept its settings. On a Friday, Jumu’ah was announced at 11:59:00 and its 12:29 jamaat at 12:14:00, both with vibration. **Prayed Jumu’ah** on the notice opened the form, and 100 taps counted 33 · 33 · 34. On Saturday the notice said Dhuhr again.
+- The final build was opened on the same emulator in Kiswah, on Today and Calendar, and changed to Layl when the phone went into dark mode.
+- A physical phone remains a separate acceptance check.
+
 ## 0.7.0 checks
 
 - The Android release build passed all 31 Kotlin tests. The signed APK uses version code 19 and the same certificate as 0.6.9. All JavaScript and browser checks passed.

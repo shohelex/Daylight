@@ -6,6 +6,21 @@ import org.junit.Test
 import java.time.ZoneId
 
 class AlertPlanTest {
+    @Test fun fridayAnnouncesJumuahInPlaceOfDhuhr() {
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val start = java.time.ZonedDateTime.of(2026, 12, 25, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val jamaat = start + 75 * 60000L
+        fun alert(kind: Int, at: Long, day: String) = TimeAlert(at, kind, jamaat, jamaat + 3600000L, day)
+        assertEquals("Jumu’ah time has started" to "Jumu’ah at 1:15 PM · Asia/Dhaka", alert(9, start, "2026-12-25").message(start, zone))
+        assertEquals("Jumu’ah in 15 min", alert(14, jamaat - 900000L, "2026-12-25").message(jamaat - 900000L, zone).first)
+        assertEquals(listOf("Prayed Jumu’ah" to "masjid", "Prayed Dhuhr" to "home"), alert(14, start, "2026-12-25").places)
+        // Every other prayer and day keeps its own name, and so does a row without a readable date.
+        assertEquals("Asr jamaat in 15 min", alert(15, jamaat - 900000L, "2026-12-25").message(jamaat - 900000L, zone).first)
+        assertEquals("Dhuhr time has started", alert(9, start, "2026-12-26").message(start, zone).first)
+        assertEquals("Dhuhr time has started", alert(9, start, "").message(start, zone).first)
+        assertEquals("Prayed at Home" to "home", alert(9, start, "2026-12-26").places[1])
+    }
+
     private fun plan(events: String) = JSONObject("""{"checks":false,"clock":"20:00","times":[],"events":$events}""")
     @Test fun simultaneousAndOnce() {
         val p = plan("[[100,1,200,200],[100,6,200,200],[200,7,200,500]]")

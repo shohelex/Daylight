@@ -64,12 +64,77 @@ function countTap(step){
  }
  showCount()
 }
-window.daylightPause=storeTaps;
+// The tasbih after a Salah: three counts on one button. A finished count joins the total of its
+// own tasbeeh at once, and an unfinished one when the form closes. The three targets are shared.
+const tasbihIds=['subhanallah','alhamdulillah','allahuakbar'],tasbihUsual=[33,33,34];
+const tasbihGoals=()=>tasbihIds.map((id,i)=>goalOf(dhikr(id))||tasbihUsual[i]);
+const tasbihText=()=>`<span id="tasbihText">${tasbihGoals().map(nfmt).join(' · ')}</span>`;
+let tasbihRun=null;
+function tasbihPanel(){
+ return `<div id="tasbih" class="tasbih"><button type="button" id="tasbihTap" class="tasbih-tap"><span class="grow"><b id="tasbihName"></b><span id="tasbihAr" lang="ar" dir="rtl"></span></span><span class="tasbih-now"><b id="tasbihCount"></b><small id="tasbihOf"></small></span></button>
+ <div class="tasbih-steps" aria-hidden="true"><i></i><i></i><i></i></div>
+ <div class="between"><button type="button" id="tasbihLess" class="text">−1</button><small id="tasbihNote" role="status"></small><button type="button" id="tasbihSet" class="text" aria-expanded="false">Change</button></div>
+ <fieldset id="tasbihGoals" class="tasbih-goals" hidden disabled>${tasbihIds.map((id,i)=>`<label>${dhikr(id).name}<input type="number" name="tasbihGoal${i}" min="1" max="999" step="1" required inputmode="numeric" value="${tasbihGoals()[i]}"></label>`).join('')}<small>These are also the targets in Tasbeeh.</small></fieldset></div>`
+}
+function keepTasbih(){
+ const r=tasbihRun,n=r?r.n-r.saved:0;
+ if(n<1)return;
+ (dhikrOf(db).log[tasbihIds[r.step]]??=[]).push([stampNow(),n]);r.saved=r.n;
+ try{writeRecords()}catch{notify('Could not save your count. Check your storage. It is kept while the app stays open.')}
+}
+function showTasbih(){
+ const r=tasbihRun,box=$('#tasbih');if(!r||!box)return;
+ const goals=tasbihGoals(),x=dhikr(tasbihIds[Math.min(r.step,2)]),goal=goals[Math.min(r.step,2)];
+ box.hidden=r.tick.checked;
+ $('#tasbihName').textContent=x.name;$('#tasbihAr').textContent=x.ar;
+ $('#tasbihCount').textContent=nfmt(r.n);$('#tasbihOf').textContent='of '+nfmt(goal);
+ $('#tasbihTap').setAttribute('aria-label','Count '+x.name+'. '+r.n+' of '+goal);
+ $('#tasbihLess').disabled=r.n<=r.saved;
+ box.querySelectorAll('i').forEach((bar,i)=>bar.style.setProperty('--part',(i<r.step?100:i>r.step?0:Math.min(100,r.n/goals[i]*100))+'%'));
+ const note=r.step?dhikr(tasbihIds[r.step-1]).name+' done. Now '+x.name+'.':'Tap to count';
+ if($('#tasbihNote').textContent!==note)$('#tasbihNote').textContent=note
+}
+function tapTasbih(step){
+ const r=tasbihRun;if(!r)return;
+ r.n=Math.max(r.saved,r.n+step);
+ const reached=r.n>=tasbihGoals()[r.step];
+ if(step>0&&!beads().still){if(touch)touch.tap(reached);else navigator.vibrate?.(reached?350:12)}
+ if(reached){
+  keepTasbih();r.step++;r.n=r.saved=0;
+  if(r.step>2){r.step=0;r.tick.checked=true;r.changed()}
+ }
+ showTasbih()
+}
+function startTasbih(form,changed){
+ keepTasbih();
+ const tick=form.querySelector('[name=adhkar][value=tasbih]');
+ tasbihRun={step:0,n:0,saved:0,tick,changed};
+ $('#tasbihTap').onclick=()=>tapTasbih(1);
+ $('#tasbihLess').onclick=()=>tapTasbih(-1);
+ $('#tasbihSet').onclick=e=>{
+  const goals=$('#tasbihGoals'),open=goals.hidden;
+  goals.hidden=goals.disabled=!open;e.target.setAttribute('aria-expanded',open);e.target.textContent=open?'Done':'Change'
+ };
+ $('#tasbihGoals').onchange=e=>{
+  const n=Number(e.target.value),i=Number(e.target.name.slice(-1));
+  if(!Number.isInteger(n)||n<1||n>999)return e.target.reportValidity();
+  dhikrOf(db).goals[tasbihIds[i]]=n;
+  try{writeRecords()}catch{notify('Could not save the target. Check your storage.')}
+  $('#tasbihText').outerHTML=tasbihText();showTasbih()
+ };
+ tick.addEventListener('change',()=>{keepTasbih();Object.assign(tasbihRun,{step:0,n:0,saved:0});showTasbih()});
+ showTasbih()
+}
+function pauseCounts(){keepTasbih();storeTaps()}
+window.daylightPause=pauseCounts;
 // Android sends no click after a long or slightly sliding press, so a lifted finger is counted here.
 // Moving further is a scroll. Keyboards, mice and screen readers still use the click.
 const presses=new Map();
 document.addEventListener('touchstart',e=>{
- for(const t of e.changedTouches)if(t.target.closest?.('#bead'))presses.set(t.identifier,[t.clientX,t.clientY])
+ for(const t of e.changedTouches){
+  const pad=t.target.closest?.('#bead,#tasbihTap');
+  if(pad)presses.set(t.identifier,[t.clientX,t.clientY,pad.id])
+ }
 },{passive:true});
 document.addEventListener('touchend',e=>{
  for(const t of e.changedTouches){
@@ -77,12 +142,12 @@ document.addEventListener('touchend',e=>{
   if(!from)continue;
   presses.delete(t.identifier);
   if(e.cancelable)e.preventDefault();
-  if(Math.hypot(t.clientX-from[0],t.clientY-from[1])<=24)countTap(1)
+  if(Math.hypot(t.clientX-from[0],t.clientY-from[1])<=24)(from[2]==='bead'?countTap:tapTasbih)(1)
  }
 },{passive:false});
 document.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)presses.delete(t.identifier)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)storeTaps()});
-window.addEventListener('pagehide',storeTaps);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseCounts()});
+window.addEventListener('pagehide',pauseCounts);
 
 function roundText(n,goal){
  if(!goal)return 'No target';

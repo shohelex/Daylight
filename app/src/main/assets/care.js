@@ -41,7 +41,7 @@ function syncReminders(force=false){
   const place=reminderPlace(),choices={...db.alerts,...salahChoices()},events=enabled?timeQueue(choices,place,db.place,db.prayerMargins,Date.now()):[];
   // Without a known location the phone keeps its last timed alerts, if these choices are unchanged.
   const auto=db.place?.mode==='auto',a=db.alerts||{};
-  const basis=JSON.stringify([db.place?.method,db.place?.asr,db.prayerMargins||defaultMargins,a.suhoor,a.iftar,a.solar,choices.salah,choices.lead,choices.jamaat]);
+  const basis=JSON.stringify([db.place?.method,db.place?.asr,db.prayerMargins||defaultMargins,a.suhoor,a.iftar,a.solar,choices.salah,choices.lead,choices.jamaat,choices.jumuah]);
   const plan=JSON.stringify({enabled:enabled||calendar,calendar,checks,clock,times,events,auto,awaiting:enabled&&auto&&!place,basis,zone:place?.zone||deviceZone()});
   if(force||calendar||plan!==lastAlertPlan){
    alertError=!alerts.replace(plan);
@@ -68,10 +68,11 @@ function reviewStrip(){
 }
 function reviewForm(day=today(),note=''){
  const {sunnah,nafl}=extras(db.logs[day]);
- const status=prayers.map((p,i)=>{
+ const status=prayers.map((_,i)=>{
   const key=dateId(day,i),state=reviewState(db,day,i),rec=db.reviews?.[key];
   const later=state==='later'?' · '+new Date(rec.remindAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
-  return btn('reviewOne',`<span class="grow">${p} · ${units[i]} rakats</span><small>${prayerStatus(db,day,i)}${later}</small>${icon('right')}`,'full left prayer-review '+state,key)
+  const on=prayerOn(db,day,i);
+  return btn('reviewOne',`<span class="grow">${on.name} · ${on.units} rakats</span><small>${prayerStatus(db,day,i)}${later}</small>${icon('right')}`,'full left prayer-review '+state,key)
  }).join('');
  const earlier=needsReview().filter(k=>!k.startsWith(day+'|')).sort().reverse();
  modal('Review prayers',`<label>Prayer date<input type="date" name="reviewDay" min="1900-01-01" max="${today()}" value="${day}"></label>
@@ -85,7 +86,7 @@ function reviewForm(day=today(),note=''){
 }
 function reviewLink(k){
  const [s,i]=k.split('|');
- return btn('reviewOne',`<span class="grow">${prayers[i]} · ${fullDate(s)}</span><small>${stateLabel[reviewState(db,s,+i)]}</small>${icon('right')}`,'prayer-review left full',k);
+ return btn('reviewOne',`<span class="grow">${prayerOn(db,s,+i).name} · ${fullDate(s)}</span><small>${stateLabel[reviewState(db,s,+i)]}</small>${icon('right')}`,'prayer-review left full',k);
 }
 function linkedMisses(){
  const missed=Object.keys(db.reviews||{}).filter(k=>db.reviews[k].state==='missed').sort();
@@ -110,38 +111,46 @@ window.refreshChecks=()=>{
   if(day&&day<=today()){go('today');prayerForm(day,+i,place)}
  }
 };
-const adhkarRows=[['kursi','Ayatul Kursi','1×'],['tasbih','SubhanAllah · Alhamdulillah · Allahu Akbar','33 · 33 · 34'],['ainni','Allahumma a’inni ‘ala dhikrika…','3×']];
+const adhkarRows=[['kursi','Ayatul Kursi','1×'],['tasbih','SubhanAllah · Alhamdulillah · Allahu Akbar','33 · 33 · 34'],['ainni','Allahumma a’inni ‘ala dhikrika…','3×'],['quls','Al-Ikhlas · Al-Falaq · An-Nas','']];
 const adhkarText=`<p class="arabic" lang="ar" dir="rtl" id="kursiText"></p>
  <p class="arabic" lang="ar" dir="rtl">سُبْحَانَ اللَّهِ · الْحَمْدُ لِلَّهِ · اللَّهُ أَكْبَرُ</p>
  <p class="arabic" lang="ar" dir="rtl">اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ</p>
  <p>Allahumma a’inni ‘ala dhikrika wa shukrika wa husni ‘ibadatik</p>
- <small>O Allah, help me in remembering You, in giving You thanks, and worshipping You well. · Sunan Abi Dawud 1522</small>`;
+ <small>O Allah, help me in remembering You, in giving You thanks, and worshipping You well. · Sunan Abi Dawud 1522</small>
+ <p class="arabic" lang="ar" dir="rtl" id="qulsText"></p>
+ <small>Quran 112, 113 and 114 · after every prayer, Sunan Abi Dawud 1523 · three times morning and evening, 5082</small>`;
 function prayerForm(s,index,chosen=''){
  const log=db.logs[s]||{},name=prayers[index],related=relatedRows[index],k=dateId(s,index);
  const prior=reviewState(db,s,index),rec=db.reviews?.[k],locked=prior==='madeUp';
  const mainLabel=index===5?'Witr':'Fard',info=log.timing?.[index];
  const doneDay=locked?db.qaza.find(x=>x.id===rec.id)?.day:null;
  const row=(id,label,n,checked)=>`<label class="checkline prayer-check"><input type="checkbox" name="part" value="${id}" ${checked?'checked':''} ${locked&&id==='main'?'disabled':''}><span class="grow">${label}</span><b>${n} rakats</b></label>`;
- const optional=before=>routine.filter(([id])=>related.includes(id)&&id.endsWith('Before')===before)
+ // A Friday form holds the rows of Jumu’ah and of Dhuhr, and shows one set.
+ const friday=index===1&&isFriday(s)&&!locked,was=isJumuah(log);
+ const optional=before=>routine.filter(([id])=>related.includes(id)&&id.endsWith('Before')===before&&(friday||!id.startsWith('jumuah')))
   .map(([id,,n,kind])=>row(id,kind+(before?' before':' after'),n,log.checked?.includes(id))).join('');
  modal(name,`<div class="between"><small>${fullDate(s)}</small><strong id="partTotal" aria-live="polite"></strong></div>
- ${index<5?`<fieldset class="offered-at"><legend>Where did you pray?</legend><div class="pair">
+ ${friday?`<fieldset class="offered-at"><legend>Friday prayer</legend><div class="pair">
+ <label class="status-option"><input type="checkbox" name="friday" value="jumuah" ${was?'checked':''}>Jumu’ah · Masjid</label>
+ <label class="status-option"><input type="checkbox" name="friday" value="dhuhr" ${!was&&(log[1]||info)?'checked':''}>Dhuhr instead</label></div>
+ <small>Jumu’ah is 2 rakats in jamaat at the Masjid. If you miss it, pray Dhuhr, 4 rakats.</small></fieldset>`:''}
+ ${index<5?`<fieldset class="offered-at" id="whereOffered"><legend>Where did you pray?</legend><div class="pair">
  <label class="status-option"><input type="checkbox" name="place" value="masjid" ${log.at?.[index]==='masjid'?'checked':''}>Masjid · jamaat</label>
  <label class="status-option"><input type="checkbox" name="place" value="home" ${log.at?.[index]==='home'?'checked':''}>Home</label></div>
  <small>A jamaat at a hospital, workplace or anywhere else counts as Masjid.</small></fieldset>`:''}
  <div class="parts">${optional(true)}${row('main',mainLabel+' · on time',units[index],!!log[index]&&!info)}${optional(false)}</div>
  ${locked?`<div class="panel">Made up as Qaza. ${btn('undo','Undo make-up','text',rec.id)}</div>`:`<div class="pair">
  <label class="status-option"><input type="checkbox" name="later" ${prior==='later'?'checked':''}>Add later</label>
- <label class="status-option"><input type="checkbox" name="missed" ${prior==='missed'?'checked':''}>Missed</label></div>
+ <label class="status-option"><input type="checkbox" name="missed" ${prior==='missed'?'checked':''}>${friday?'Missed both':'Missed'}</label></div>
  <label id="delayBox" hidden>Remind me in<select name="delay">${options([['5','5 minutes'],['15','15 minutes'],['30','30 minutes'],['60','1 hour'],['120','2 hours']],'30')}</select></label>`}
- <label class="checkline status-option"><input type="checkbox" name="prayedLater" ${info||locked?'checked':''} ${locked?'disabled':''}>I prayed later · ${units[index]} rakats</label>
+ <label class="checkline status-option"><input type="checkbox" name="prayedLater" ${info||locked?'checked':''} ${locked?'disabled':''}>${friday?'I prayed Dhuhr later':'I prayed later'} · ${units[index]} rakats</label>
  <fieldset class="stack" id="whenOffered" hidden disabled>
  <label>When did you pray?<select name="timingKind" required>${locked?'<option value="after">After the prayer window</option>':options([['','Choose timing'],['within','Later, still within time'],['after','After the window · made up']],info?.kind||'')}</select></label>
  <label>Offered on<input type="date" name="offeredDate" min="${s}" max="${today()}" required value="${doneDay||info?.date||s}"></label>
  ${field('Time offered (optional)','offeredTime',info?.time,'time')}
  <label>Reason (optional)<select name="reason">${options(Object.entries(timingReasons),info?.reason||'')}</select></label>
  </fieldset>
- ${index<5?`<fieldset id="afterSalah"><legend>After Salah</legend>${adhkarRows.map(([id,label,n])=>`<label class="checkline prayer-check"><input type="checkbox" name="adhkar" value="${id}" ${log.adhkar?.[index]?.includes(id)?'checked':''}><span class="grow">${label}</span><b>${n}</b></label>`).join('')}
+ ${index<5?`<fieldset id="afterSalah"><legend>After Salah</legend>${adhkarRows.map(([id,label,n])=>`<label class="checkline prayer-check"><input type="checkbox" name="adhkar" value="${id}" ${log.adhkar?.[index]?.includes(id)?'checked':''}><span class="grow">${label}</span><b>${id==='quls'?Array(3).fill(qulsTimes(index)).join(' · '):id==='tasbih'?tasbihText():n}</b></label>${id==='tasbih'?tasbihPanel():''}`).join('')}
  <details><summary>Show the words</summary>${adhkarText}</details></fieldset>`:''}
  <div class="qsummary" id="dayPreview"></div>
  <p class="small" id="statusHint" role="status"></p>
@@ -157,20 +166,37 @@ function prayerForm(s,index,chosen=''){
      if(late.checked)return done(name+' saved · '+(details.kind==='after'?'made up, no outstanding charge.':'within time.'));
     const delta=choice==='missed'&&prior!=='missed'?1:prior==='missed'&&choice!=='missed'?-1:0;
     if(delta)done(name+' Qaza · '+(delta>0?'+1':'−1')+' prayer · '+(delta>0?'+':'−')+units[index]+' rakats');
-    else if(choice==='later')done(name+' saved for later. No new Qaza.');
-    else done(stats.total>old.total?'MashaAllah, '+name+' saved · '+stats.total+' rakats for the day.':name+' updated.');
+    else if(choice==='later')done(title()+' saved for later. No new Qaza.');
+    else done(stats.total>old.total?'MashaAllah, '+title()+' saved · '+stats.total+' rakats for the day.':title()+' updated.');
    });
  });
  const form=sheet.querySelector('form'),mainCheck=form.querySelector('[value=main]'),later=form.elements.later,missed=form.elements.missed,late=form.elements.prayedLater;
+ const fridays=[...form.querySelectorAll('[name=friday]')],picked=()=>fridays.find(box=>box.checked)?.value;
+ const forJumuah=()=>friday&&picked()!=='dhuhr'&&!late.checked&&!missed?.checked;
+ const title=()=>forJumuah()?'Jumu’ah':name;
+ function showFriday(){
+  const jumuah=forJumuah(),row=mainCheck.closest('label');
+  for(const box of form.querySelectorAll('[name=part]')){
+   const [,set,edge]=/^(jumuah|dhuhr)(\w+)$/.exec(box.value)||[],hide=set&&(set==='jumuah')!==jumuah;
+   if(!set)continue;
+   // A tick moves to the matching row of the other prayer.
+   if(hide&&box.checked){form.querySelector('[value='+(jumuah?'jumuah':'dhuhr')+edge+']').checked=true;box.checked=false}
+   box.disabled=box.closest('label').hidden=hide
+  }
+  row.querySelector('span').textContent=(jumuah?'Jumu’ah':'Fard')+' · on time';row.querySelector('b').textContent=(jumuah?2:4)+' rakats';
+  $('#whereOffered').hidden=$('#whereOffered').disabled=picked()!=='dhuhr';
+  $('#sheetTitle').textContent=title();form.querySelector('[type=submit]').textContent='Save '+title()
+ }
  function draft(){
   const parts=new FormData(form).getAll('part');
   const choice=late.checked?(form.elements.timingKind.value==='within'?'offered':'madeUp'):mainCheck.checked?'offered':missed?.checked?'missed':later?.checked?'later':'unlogged';
-  const offered=choice==='offered'||choice==='madeUp',data=new FormData(form);
-  return {next:{...editPrayer(log,index,choice==='offered',parts),...index<5?placeAndAdhkar(log,index,offered&&data.get('place'),offered?data.getAll('adhkar'):[]):{}},choice};
+  const offered=choice==='offered'||choice==='madeUp',data=new FormData(form),jumuah=choice==='offered'&&forJumuah();
+  return {next:{...editPrayer(log,index,choice==='offered',parts),...friday?{jumuah:jumuah||undefined}:{},...index<5?placeAndAdhkar(log,index,offered&&(jumuah?'masjid':data.get('place')),offered?data.getAll('adhkar'):[]):{}},choice};
  }
  function preview(){
+  if(friday)showFriday();
   const {next,choice}=draft(),stats=dailyStats(next);
-  const n=((next[index]||late.checked)?units[index]:0)+sum(routine.filter(([id])=>related.includes(id)&&next.checked.includes(id)).map(row=>row[2]));
+  const n=((next[index]||late.checked)?rakatsOf(next,index):0)+sum(routine.filter(([id])=>related.includes(id)&&next.checked.includes(id)).map(row=>row[2]));
   $('#partTotal').textContent=n+' rakats selected';
   if(index<5)$('#afterSalah').hidden=!['offered','madeUp'].includes(choice);
   if(!locked)$('#delayBox').hidden=choice!=='later';
@@ -179,29 +205,46 @@ function prayerForm(s,index,chosen=''){
   const settled=units.filter((_,i)=>i===index?late.checked&&form.elements.timingKind.value==='after':reviewState(db,s,i)==='madeUp');
   const completed=stats.prayed+settled.length;
   $('#dayPreview').innerHTML=`<small>${s===today()?'Today':short(s)} · prayers due this day, including make-ups</small><b>${stats.total+sum(settled)} rakats · ${completed}/6 main prayers</b><progress aria-label="Main prayers" value="${completed}" max="6"></progress>`;
-  const hints={madeUp:'Undo the make-up first if you meant to record an on-time prayer.',missed:prior==='missed'?'This prayer is already included in Qaza.':'Saving adds 1 '+name+' and '+units[index]+' rakats to Qaza.',later:'Review later. No Qaza is added.'+(db.alerts?.enabled&&alerts?.enabled()?'':' Phone alerts are off. Check Today or enable Reminders.'),offered:'Offered on time, even if logged later. No new Qaza.',unlogged:'You can log this later. Unchecked prayers never add to Qaza.'};
+  const hints={madeUp:'Undo the make-up first if you meant to record an on-time prayer.',missed:prior==='missed'?'This prayer is already included in Qaza.':'Saving adds 1 '+name+' and '+units[index]+' rakats to Qaza.'+(friday?' If its time has not ended, you can still pray Dhuhr now.':''),later:'Review later. No Qaza is added.'+(db.alerts?.enabled&&alerts?.enabled()?'':' Phone alerts are off. Check Today or enable Reminders.'),offered:'Offered on time, even if logged later. No new Qaza.',unlogged:'You can log this later. Unchecked prayers never add to Qaza.'};
   $('#statusHint').textContent=late.checked?(form.elements.timingKind.value==='after'?'Recorded as made up on the selected date. No outstanding Qaza for this prayer.':form.elements.timingKind.value==='within'?'Counted within time, shown separately in Progress.':'Select whether the prayer window had ended. If you only logged it late, use the on-time box above.'):(correct?'Saving removes 1 '+name+' and '+units[index]+' rakats from Qaza. ':'')+hints[choice];
   const make=form.querySelector('[data-act=makeUp]');if(make)make.hidden=choice!=='missed';
  }
  form.onchange=e=>{
   if(!locked&&[mainCheck,later,missed,late].includes(e.target)&&e.target.checked)
    for(const control of [mainCheck,later,missed,late])if(control!==e.target)control.checked=false;
+  if(friday)pickFriday(e.target);
   if(e.target.name==='place')pickPlace(e.target);
   // Where it was offered means nothing once the prayer is no longer marked as offered.
   else if(!mainCheck.checked&&!late.checked)for(const box of places)box.checked=false;
   preview();
  };
  const places=[...form.querySelectorAll('[name=place]')];
+ // Jumu’ah needs the Masjid, so its own box answers where it was prayed.
+ function pickFriday(box){
+  const set=value=>{for(const other of fridays)other.checked=other.value===value};
+  if(box.name==='friday'){
+   if(!box.checked){if(!picked())mainCheck.checked=late.checked=false;return}
+   set(box.value);
+   if(box.value==='jumuah')late.checked=false;
+   if(!late.checked){mainCheck.checked=true;for(const other of [later,missed])if(other)other.checked=false}
+  }else if(late.checked)set('dhuhr');
+  else if(!mainCheck.checked)set('');
+  else if(!picked())set('jumuah')
+ }
  function pickPlace(box){
   if(!box.checked)return;
   for(const other of places)if(other!==box)other.checked=false;
   if(!mainCheck.checked&&!late.checked){mainCheck.checked=true;for(const other of [later,missed])if(other)other.checked=false}
  }
  const suggested=places.find(box=>box.value===chosen);
- if(suggested){suggested.checked=true;pickPlace(suggested)}
+ if(friday&&chosen){const box=fridays.find(x=>x.value===(chosen==='home'?'dhuhr':'jumuah'));box.checked=true;pickFriday(box)}
+ if(suggested&&!(friday&&chosen==='masjid')){suggested.checked=true;pickPlace(suggested)}
+ if(index<5)startTasbih(form,preview);
  form.querySelector('#afterSalah details')?.addEventListener('toggle',async()=>{
   const box=$('#kursiText');
   if(box&&!box.textContent)try{box.textContent=(await unpack('q2'))[254][0]}catch{box.textContent='Quran 2:255'}
+  const quls=$('#qulsText');
+  if(quls&&!quls.textContent)try{quls.innerHTML=(await Promise.all(['q112','q113','q114'].map(unpack))).map(rows=>rows.map(row=>esc(row[0])).join(' ۝ ')).join('<br>')}catch{quls.textContent='Quran 112–114'}
  });
  form.querySelector('[data-act=makeUp]')?.addEventListener('click',e=>{
   e.stopPropagation();

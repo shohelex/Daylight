@@ -4,6 +4,7 @@ const native=window.DaylightStore, storeKey='daylight-local-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const paths={
  library:'M12 5Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15',
+ look:'M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-2 0-1.4-1-1.6-1-2.6s.9-1.4 2-1.4h2.2A3.8 3.8 0 0 0 21 11.2C21 6.5 17 3 12 3zM7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01',
  bell:'M5 16h14l-1-3V9a6 6 0 0 0-12 0v4zM10 19q2 3 4 0M12 2v1',
  cloud:'M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9M12 16V9m-3 3 3-3 3 3',
  pin:'M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 1 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -49,6 +50,7 @@ function commit(change,after){
  render(true);syncReminders();syncMoon();
 }
 function load(){
+ applyLook();
  try{
   const raw=native?native.read():localStorage.getItem(storeKey);
   if(native&&raw===null)throw Error('Read failed');
@@ -173,7 +175,7 @@ function updatePanel(){
   $('#timetable').innerHTML=timePanel(data);
   if(focused)$('#timetable [data-act="'+focused+'"]')?.focus({preventScroll:true});
   const banner=$('#localHeader');
-  if(banner){banner.parentElement.className='hero '+skyAt(data);banner.innerHTML=localHeader(data)}
+  if(banner){banner.parentElement.className='hero '+skyAt(data);banner.innerHTML=localHeader(data);paintBars()}
  }
  if(sheet.open&&$('#prayerPane'))showPrayerPane($('#prayerPane').dataset.pane);
  $('#cityMap')?.repaint?.();
@@ -225,6 +227,7 @@ function cancelPosition(keepFix=false){
  window.TravelLocation?.stop?.()
 }
 sheet.addEventListener('close',()=>{
+ if(!sheet.open){keepTasbih();tasbihRun=null}
  if(!sheet.open&&fixDraft){cancelPosition(true);updatePanel()}
 });
 function requestPosition(ask=false,draft=null){
@@ -279,12 +282,18 @@ window.daylightResume=()=>{
  }
  tick();window.refreshChecks();syncMoon();window.moonUpdated();
 };
+// The rows already ticked decide which set a Friday shows, so an earlier entry is never hidden.
+function sunnahOn(day){
+ const done=db.logs[day]?.checked||[],has=name=>done.some(id=>id.startsWith(name));
+ return sunnahRows(has('jumuah')||!has('dhuhr')&&prayerOn(db,day,1).jumuah)
+}
 function extraForm(s){
  const a=db.logs[s]||{},chosen=a.checked||[],added=[...(a.additional||[])];
- const group=(kind,title)=>`<fieldset><legend>${title}</legend>${routine.filter(r=>r[3]===kind).map(([id,label,n])=>`<label class="checkline"><input type="checkbox" name="prayer" value="${id}" ${chosen.includes(id)?'checked':''}><span class="grow">${label}</span>${n} rakats</label>`).join('')}</fieldset>`;
+ const daily=sunnahOn(s);
+ const group=(list,title)=>`<fieldset><legend>${title}</legend>${list.map(([id,label,n])=>`<label class="checkline"><input type="checkbox" name="prayer" value="${id}" ${chosen.includes(id)?'checked':''}><span class="grow">${label}</span>${n} rakats</label>`).join('')}</fieldset>`;
  modal('Sunnah & Nawafil',`<div class="between"><small>${fmt(s)}</small><b id="extraTotal"></b></div>
- ${group('Sunnah','Daily Sunnah · 12 rakats')}
- ${group('Nafl','Optional Nafl · choose any')}
+ ${group(daily,'Daily Sunnah · '+sum(daily.map(r=>r[2]))+' rakats')}
+ ${group(routine.filter(r=>r[3]==='Nafl'),'Optional Nafl · choose any')}
  <div class="between"><b>Extra Nawafil</b>${btn('plusNafl','+ 2 rakats','soft','2')}${btn('plusNafl','+ 4','soft','4')}</div>
  <div id="moreNafl"></div>
  ${a.sunnah||a.nawafil?`<small>Earlier manual entries</small><div class="pair">${amount('Sunnah','sunnah',a.sunnah||0)}${amount('Nawafil','nawafil',a.nawafil||0)}</div>`:''}
@@ -313,7 +322,7 @@ function prayerMessage(stats,log){
  if(stats.prayed>=4)return 'MashaAllah, you’re keeping a steady rhythm.';
  if(stats.prayed===3)return 'Halfway through today’s six prayers. Keep going.';
  if(stats.prayed===2)return 'Two prayers logged. May Allah accept your efforts.';
- if(stats.prayed===1)return 'MashaAllah, '+prayers.find((_,i)=>log[i])+' logged. Keep it up.';
+ if(stats.prayed===1)return 'MashaAllah, '+prayerOn(db,today(),prayers.findIndex((_,i)=>log[i])).name+' logged. Keep it up.';
  if(stats.total)return 'A good start. Your extra prayers are recorded.';
  return 'Tap a prayer to record what you offered.';
 }
@@ -321,17 +330,18 @@ function prayerMessage(stats,log){
 function dailyProgress(a,stats){
  const {sunnah,nafl,preset}=stats,day=today();
  const settled=prayers.map((_,i)=>reviewState(db,day,i)==='madeUp');
+ const due=prayers.map((_,i)=>prayerOn(db,day,i)),checklist=sum(sunnahOn(day).map(r=>r[2]));
  const prayed=stats.prayed+settled.filter(Boolean).length;
  const main=stats.main+sum(units.filter((_,i)=>settled[i]));
  const total=stats.total+sum(db.qaza.filter(e=>e.day===day).map(e=>units[e.index]));
  const beside=besideCounts(db,day,day),besideText=[beside.masjid?beside.masjid+' at the Masjid':'',beside.home?beside.home+' at home':'',beside.adhkar?'all adhkar after '+beside.adhkar:''].filter(Boolean).join(' · ');
  const later=Object.values(a.timing||{}).filter(t=>t.kind==='within').length;
  return `<div class="between"><h2>Daily Salah</h2>${btn('weekStats',`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V4M16 19v-6m5 6V7"/></svg>Progress`,'text')}</div>
- <div class="prayers">${prayers.map((p,i)=>{const status=reviewState(db,today(),i);return btn('pray',`<span>${a[i]?icon('check'):status==='missed'?'!':status==='later'?icon('bell'):status==='madeUp'?icon('qaza'):units[i]}</span>${p}`,status,i,`aria-pressed="${!!a[i]}" aria-haspopup="dialog" aria-label="${p} · ${esc(prayerStatus(db,today(),i))}"`)}).join('')}</div>
- <div class="daily-meters"><div class="between"><b>Fard + Witr</b><span>${prayed}/6 prayers · ${main}/20 rakats</span></div>
+ <div class="prayers">${due.map(({name:p,units:n},i)=>{const status=reviewState(db,today(),i);return btn('pray',`<span>${a[i]?icon('check'):status==='missed'?'!':status==='later'?icon('bell'):status==='madeUp'?icon('qaza'):n}</span>${p}`,status,i,`aria-pressed="${!!a[i]}" aria-haspopup="dialog" aria-label="${p} · ${esc(prayerStatus(db,today(),i))}"`)}).join('')}</div>
+ <div class="daily-meters"><div class="between"><b>Fard + Witr</b><span>${prayed}/6 prayers · ${main}/${sum(due.map(p=>p.units))} rakats</span></div>
  <progress value="${prayed}" max="6" aria-label="Fard and Witr prayers"></progress>
  ${later||prayed>stats.prayed?`<small>${stats.prayed-later} on time · ${later} later within time · ${prayed-stats.prayed} made up</small>`:''}${besideText?`<small class="beside">${besideText}</small>`:''}
- <button type="button" class="optional-link" data-act="extra"><span class="between"><b>Sunnah · ${sunnah}</b><span>Nawafil · ${nafl} ${icon('add')}</span></span><progress aria-label="Daily Sunnah checklist in rakats" value="${preset}" max="12"></progress><small>${preset}/12 Sunnah rakats on the checklist</small></button>
+ <button type="button" class="optional-link" data-act="extra"><span class="between"><b>Sunnah · ${sunnah}</b><span>Nawafil · ${nafl} ${icon('add')}</span></span><progress aria-label="Daily Sunnah checklist in rakats" value="${preset}" max="${checklist}"></progress><small>${preset}/${checklist} Sunnah rakats on the checklist</small></button>
  <div class="daily-message" role="status"><strong>${nfmt(total)} rakats today</strong><span>${prayed>stats.prayed?'MashaAllah, your make-up is recorded.':prayerMessage(stats,a)}</span></div></div>`;
 }
 function balanceProgress(){
@@ -345,14 +355,14 @@ function home(){
  const s=today(),data=schedule(),list=onDate(db,'all',s),over=backlog(db,'all',s),n=list.filter(o=>o.state==='done').length;
  const a=db.logs[s]||{},stats=dailyStats(a);
  const q=db.qaza.filter(l=>l.day===s);
- return `<header class="hero ${skyAt(data)}">${art}<div id="localHeader">${localHeader(data)}</div></header>${firstSignIn()}
+ return `<header class="hero ${skyAt(data)}">${heroArt()}<div id="localHeader">${localHeader(data)}</div></header>${firstSignIn()}
  <div id="timetable">${timePanel(data)}</div>${dailyProgress(a,stats)}
  <div id="review-strip">${reviewStrip()}</div>
  <div class="night panel"><div class="between"><div><h2>Qaza today</h2><div class="small">${q.length} ${q.length===1?'prayer':'prayers'} · ${sum(q.map(l=>units[l.index]))} rakats</div></div>${btn('page',db.balance?'Log Qaza':'Set up','soft','qaza')}</div>${db.balance?`<p>Remaining · ${qazaLabel(db.balance)}</p>`:''}</div>
  ${goalCard()}${readingProgress()}${bar("Today's plan",addButton())}
  <div class="between"><small>${n} of ${list.length} done</small>${btn('agenda','Calendar '+icon('right'),'text')}</div>
  ${rows(list)||empty()}${over.length?btn('over',over.length+' overdue or undated '+icon('right'),'soft full'):''}
- ${projects(true)}${sample()}<footer class="credits">${btn('info','About Daylight','text')}${btn('developer','Developed by','text')}</footer>`
+ ${projects(true)}${sample()}<footer class="credits">${btn('look','Appearance','text')}${btn('info','About Daylight','text')}${btn('developer','Developed by','text')}</footer>`
 }
 function goalCard(){
  if(!db.goal)return '';
@@ -381,21 +391,22 @@ function qaza(){
  `<div class="empty"><h3>Choose your starting balance</h3><p>Estimate from your prayer history, or enter the number still owed for each prayer.</p>${btn('estimate','Get started','primary')}</div>`)
 }
 function render(keep=false){
- if(welcoming){welcomeScreen();return}
+ applyLook(db);
+ if(welcoming){welcomeScreen();paintBars();return}
  const pos=main.scrollTop;
  nav.hidden=false;
  nav.innerHTML=['today','qaza','tasbeeh','library','calendar','notes'].map(p=>btn('page','<span>'+icon(p)+'</span>'+p[0].toUpperCase()+p.slice(1),'',p,p===page?'aria-current="page"':'')).join('');
  main.innerHTML='<div class="body">'+({today:home,library:libraryPage,calendar,qaza,tasbeeh:tasbeehPage,notes:notesPage})[page]()+'</div>';
  if(page==='library'&&!readingView&&bookList)showNarrations();
  if(page==='tasbeeh')showCount();
- main.scrollTop=keep?pos:0;
+ main.scrollTop=keep?pos:0;paintBars();
 }
 function go(p){readRequest++;stopReadingAudio();readingView=null;bookList=null;page=p;render()}
 function modal(title,html,save,handler){
  if(fixDraft)cancelPosition(true);
  currentAction=handler;
  sheet.innerHTML=`<div class="bar"><h2 id="sheetTitle">${title}</h2>${ib('close','close','Close')}</div><form class="stack">${html}<p class="error" id="error" role="alert"></p>${save?`<button class="primary" type="submit">${save}</button>`:''}</form>`;
- if(!sheet.open)sheet.showModal();sheet.scrollTop=0;
+ if(!sheet.open)sheet.showModal();sheet.scrollTop=0;paintBars();
 }
 sheet.addEventListener('submit',e=>{
  e.preventDefault();const f=new FormData(e.target),data=Object.fromEntries(f);
@@ -597,6 +608,7 @@ document.addEventListener('change',e=>{if(e.target.id==='scope'){filter=e.target
 function act(a,v){
  const s=today();
  if(a==='profile')return profileForm();
+ if(a==='look')return lookForm();
  if(googleAction(a)||dhikrAction(a,v)||noteAction(a,v)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
  if(a==='retry')return load();
  if(a==='page'){if(v==='today'&&page==='today')main.scrollTop=0;return go(v)}
@@ -693,4 +705,5 @@ document.addEventListener('visibilitychange',()=>{tick();timePulse()});
 setInterval(tick,30000);setInterval(timePulse,1000);
 load();requestPosition();window.refreshChecks();syncMoon();
 sheet.addEventListener('cancel',()=>{drive?.clear();restoreDraft=null});
+sheet.addEventListener('close',paintBars);
 sheet.addEventListener('close',()=>{if(deferredAlert&&!sheet.open)window.refreshChecks()});

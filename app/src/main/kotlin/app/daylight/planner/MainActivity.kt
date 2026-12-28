@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -20,10 +21,11 @@ private val mime = mapOf("index.html" to "text/html", "app.css" to "text/css",
     "narrations.js" to "application/javascript", "timetable.js" to "application/javascript",
     "adhan.js" to "application/javascript", "prayers.js" to "application/javascript",
     "tasbeeh.js" to "application/javascript", "history.js" to "application/javascript", "alerts.js" to "application/javascript",
-    "care.js" to "application/javascript", "notes.js" to "application/javascript", "model.js" to "application/javascript", "app.js" to "application/javascript")
+    "care.js" to "application/javascript", "notes.js" to "application/javascript", "themes.js" to "application/javascript", "model.js" to "application/javascript", "app.js" to "application/javascript")
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var look: LookBridge
     private val backups by lazy { BackupBridge(this) }
     private val drive by lazy { GoogleDriveBridge(this) }
     fun refreshMoon() {
@@ -83,7 +85,7 @@ class MainActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(0) { navigateBack() }
         }
         val frame = FrameLayout(this)
-        frame.setBackgroundColor(Color.rgb(58, 42, 72))
+        look = LookBridge(this, frame)
         if (Build.VERSION.SDK_INT >= 30) {
             @Suppress("DEPRECATION")
             if (Build.VERSION.SDK_INT < 35) window.setDecorFitsSystemWindows(false)
@@ -91,10 +93,12 @@ class MainActivity : Activity() {
                 val area = insets.getInsets(WindowInsets.Type.systemBars() or
                     WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
                 v.setPadding(area.left, area.top, area.right, area.bottom)
+                look.inset(area.bottom)
                 WindowInsets.CONSUMED
             }
         }
         web = WebView(this).apply {
+            setBackgroundColor(look.page)
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             settings.apply {
@@ -152,10 +156,24 @@ class MainActivity : Activity() {
             addJavascriptInterface(MoonBridge(this@MainActivity), "DaylightMoon")
             addJavascriptInterface(reader, "DaylightAudio")
             addJavascriptInterface(TouchBridge(this@MainActivity), "DaylightTouch")
+            addJavascriptInterface(look, "DaylightLook")
             loadUrl(ORIGIN + "index.html")
         }
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
+        // The page paints these strips itself. Android resets these options when the content is set.
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT < 35) {
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.TRANSPARENT
+        }
+        window.isNavigationBarContrastEnforced = false
+        look.icons()
+    }
+
+    override fun onConfigurationChanged(next: Configuration) {
+        super.onConfigurationChanged(next)
+        web.evaluateJavascript("window.lookChanged && window.lookChanged()", null)
     }
 
     private fun navigateBack() {

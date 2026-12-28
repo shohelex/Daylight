@@ -1,10 +1,13 @@
 'use strict';
 const routine=[
  ['fajrBefore','Before Fajr',2,'Sunnah'],['dhuhrBefore','Before Dhuhr',4,'Sunnah'],
+ ['jumuahBefore','Before Jumu’ah',4,'Sunnah'],['jumuahAfter','After Jumu’ah',4,'Sunnah'],
  ['dhuhrAfter','After Dhuhr',2,'Sunnah'],['maghribAfter','After Maghrib',2,'Sunnah'],
  ['ishaAfter','After Isha',2,'Sunnah'],['duha','Duha',2,'Nafl'],
  ['night','Night prayer',2,'Nafl'],['maghribNafl','After Maghrib',2,'Nafl'],['ishaNafl','After Isha',2,'Nafl']
 ];
+// The daily Sunnah checklist. Jumu’ah has its own rows in place of the two around Dhuhr.
+const sunnahRows=jumuah=>routine.filter(([id,,,kind])=>kind==='Sunnah'&&!id.startsWith(jumuah?'dhuhr':'jumuah'));
 function extras(log={}){
  let sunnah=log.sunnah||0,nafl=log.nawafil||0;
  for(let [id,,n,kind] of routine)if(log.checked?.includes(id)){
@@ -127,7 +130,7 @@ function prayerCountdown(at,now){
  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(digits).join(':')
 }
 // The same optional-prayer IDs are edited from the daily sheet and each prayer.
-const relatedRows=[['fajrBefore'],['dhuhrBefore','dhuhrAfter'],[],['maghribAfter','maghribNafl'],['ishaAfter','ishaNafl'],[]];
+const relatedRows=[['fajrBefore'],['dhuhrBefore','dhuhrAfter','jumuahBefore','jumuahAfter'],[],['maghribAfter','maghribNafl'],['ishaAfter','ishaNafl'],[]];
 function editPrayer(log={},index,mainDone,ids){
  const related=relatedRows[index];
  const keep=(log.checked||[]).filter(id=>!related.includes(id));
@@ -136,9 +139,9 @@ function editPrayer(log={},index,mainDone,ids){
 function dailyStats(log={},weights=units){
  const {sunnah,nafl}=extras(log);
  const counts=weights.map((_,i)=>Number(!!log[i]));
- const main=counts.reduce((total,n,i)=>total+n*weights[i],0);
+ const main=counts.reduce((total,n,i)=>total+n*(i===1&&log.jumuah===true?2:weights[i]),0);
  const selected=log.checked||[];
  const preset=routine.filter(([id,,,kind])=>kind==='Sunnah'&&selected.includes(id)).reduce((total,row)=>total+row[2],0);
  return {prayed:counts.reduce((total,n)=>total+n,0),main,sunnah,preset,nafl,total:main+sunnah+nafl};
 }
-if(typeof module!=='undefined')module.exports={routine,extras,placeFor,timesFor,prayerDay,shiftPrayerDate,dayWindows,nightParts,livePrayerDay,prayerCountdown,zoneDate,editPrayer,dailyStats};
+if(typeof module!=='undefined')module.exports={routine,sunnahRows,extras,placeFor,timesFor,prayerDay,shiftPrayerDate,dayWindows,nightParts,livePrayerDay,prayerCountdown,zoneDate,editPrayer,dailyStats};
