@@ -50,7 +50,8 @@ const target=pathToFileURL(path.resolve(__dirname,process.env.STANDALONE?'../rel
  assert.deepEqual(north,['evening','morning']);await p.clock.setFixedTime(fixed);
  assert.match(await p.locator('.clocks').innerText(),/Rajab.*1448 AH/);
  const checks=await p.evaluate(()=>moonTimes(schedule().place,db.place,new Date()).map(x=>x[0]));
- assert(checks.some((v,i)=>checks[i+1]-v===1200000&&checks[i+2]-v===2400000));
+ assert(checks.some((v,i)=>checks[i+1]-v===3600000&&checks[i+2]-v===10800000),'7, 8 and 10 pm at the end of a month');
+ assert(checks.some(v=>checks.includes(v+1200000)&&checks.includes(v+2400000)),'20 and 40 minutes after sunset');
  const boundaries=await p.evaluate(()=>{
    const d=schedule(),zone=d.place.zone;
    return [new Date('2026-12-21T00:00:00+06:00'),d.sunrise,d.sunset].map(value=>

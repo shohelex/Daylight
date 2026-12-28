@@ -30,14 +30,14 @@ const fill=look=>{const d=example(today());d.profile={name:'Shohel'};d.place={mo
  const shown=p=>p.evaluate(()=>document.documentElement.dataset.theme||'sunset'),saved=p=>p.evaluate(()=>JSON.parse(localStorage.getItem(storeKey)).look);
  const setting=async()=>{
   const p=await open();await p.evaluate(fill);
-  assert.equal(await shown(p),'mihrab');await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='layl');await p.emulateMedia({colorScheme:'light'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='mihrab');
+  assert.equal(await shown(p),'mihrab');await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='night');await p.emulateMedia({colorScheme:'light'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='mihrab');
   await p.click('.hero [data-act=look]');
   for(const id of ['sunset','layl','sahar']){await p.locator('.look-card:has([value='+id+'])').click();assert.equal(await shown(p),id);assert(await p.evaluate(()=>sheet.open));assert.deepEqual(await saved(p),{id,dark:true})}
   if(out)await p.screenshot({path:path.join(out,'appearance.png')});
   await p.keyboard.press('ArrowDown');assert.equal(await shown(p),'kiswah');await p.locator('.look-card:has([value=sahar])').click();
   // The setting explains itself while dark mode overrides the choice.
-  await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='layl');assert.match(await p.innerText('#lookNote'),/Layl is showing/);
-  assert.deepEqual(await p.evaluate(()=>[...['layl','kiswah'].map(id=>shownLook({look:{id,dark:true}})),...looks.map(l=>l[0])]),['layl','layl',...looks]);
+  await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='night');assert.match(await p.innerText('#lookNote'),/Layl is showing/);
+  assert.deepEqual(await p.evaluate(()=>[...['layl','kiswah'].map(id=>shownLook({look:{id,dark:true}})),...looks.map(l=>l[0])]),['night','night',...looks]);
   await p.uncheck('[name=dark]');assert.equal(await shown(p),'sahar');assert.equal(await p.innerText('#lookNote'),'');
   await p.click('dialog [data-act=close]');await p.reload();assert.equal(await shown(p),'sahar');assert.deepEqual(await saved(p),{id:'sahar',dark:false});
   assert.equal(await p.locator('.hero .sky').innerHTML(),await p.evaluate(()=>{const s=document.createElement('div');s.innerHTML=skies.sahar();return s.firstChild.innerHTML}));
@@ -52,14 +52,14 @@ const fill=look=>{const d=example(today());d.profile={name:'Shohel'};d.place={mo
   const p=await open({},()=>{window.paints=[];window.isDark=false;window.DaylightLook={dark:()=>window.isDark,bars:(...all)=>window.paints.push(all)}});await p.evaluate(fill);const last=()=>p.evaluate(()=>window.paints.at(-1));
   assert.deepEqual(await last(),['#17705d','#fbf8ef','mihrab']);await p.evaluate(()=>lookForm());assert.deepEqual(await last(),['#0f473b','#fbf8ef','mihrab']);await p.evaluate(()=>sheet.close());await p.waitForFunction(()=>window.paints.at(-1)[0]==='#17705d');
   await p.evaluate(()=>go('qaza'));assert.deepEqual(await last(),['#0e473c','#fbf8ef','mihrab']);
-  await p.evaluate(()=>{window.isDark=true;window.lookChanged()});assert.deepEqual(await last(),['#16213f','#0d1426','layl']);assert.equal(await shown(p),'layl');
+  await p.evaluate(()=>{window.isDark=true;window.lookChanged()});assert.deepEqual(await last(),['#0f1833','#0d0d0e','night']);assert.equal(await shown(p),'night');
   await p.evaluate(()=>{db.look={id:'sunset',dark:false};render()});assert.deepEqual(await last(),['#3a2a48','#3a2a48','sunset']);
   assert(await p.evaluate(()=>window.paints.every(([a,c,id])=>/^#[0-9a-f]{6}$/.test(a)&&/^#[0-9a-f]{6}$/.test(c)&&!!id)));await p.close();
   // The last look is on the page before any record is read.
-  for(const [last,expected] of [['layl','layl'],['sunset',''],['neon','mihrab'],['','mihrab']]){const q=await open({},'window.DaylightLook={dark:()=>false,last:()=>"'+last+'",bars(){}};document.addEventListener("readystatechange",()=>{window.early??=document.documentElement.dataset.theme||""});new MutationObserver((_,o)=>{if(document.body){window.early??=document.documentElement.dataset.theme||"";o.disconnect()}}).observe(document,{childList:true,subtree:true})');assert.equal(await q.evaluate(()=>window.early),expected);await q.close()}
+  for(const [last,expected] of [['layl','layl'],['night','night'],['sunset',''],['neon','mihrab'],['','mihrab']]){const q=await open({},'window.DaylightLook={dark:()=>false,last:()=>"'+last+'",bars(){}};document.addEventListener("readystatechange",()=>{window.early??=document.documentElement.dataset.theme||""});new MutationObserver((_,o)=>{if(document.body){window.early??=document.documentElement.dataset.theme||"";o.disconnect()}}).observe(document,{childList:true,subtree:true})');assert.equal(await q.evaluate(()=>window.early),expected);await q.close()}
  };
  const readable=async(id,dark)=>{
-  const p=await open({viewport:{width:412,height:2600},colorScheme:dark?'dark':'light'});await p.evaluate(fill,{id,dark:false});assert.equal(await shown(p),id);
+  const p=await open({viewport:{width:412,height:2600},colorScheme:dark?'dark':'light'});await p.evaluate(fill,{id:id==='night'?'layl':id,dark:id==='night'});assert.equal(await shown(p),id);
   const seen=new Set();let count=0;const scan=async name=>{const r=await p.evaluate(faint);count+=r.count;for(const x of r.found)seen.add(id+(dark?' dark':'')+' '+name+' '+x)};
   for(const g of ['today','qaza','tasbeeh','library','calendar','notes']){await p.evaluate(g=>go(g),g);await scan(g)}
   for(const [name,run] of [['jumuah',()=>prayerForm(today(),1,'masjid')],['reminders',()=>reminderForm()],['times',()=>timetable()],['progress',()=>{act('weekStats','');document.querySelector('.place-card details').open=true}],['appearance',()=>lookForm()],['new item',()=>act('add','')],['review',()=>act('review','')]]){await p.evaluate(()=>{if(sheet.open)sheet.close();go('today')});await p.evaluate(run);await scan(name)}
@@ -70,7 +70,7 @@ const fill=look=>{const d=example(today());d.profile={name:'Shohel'};d.place={mo
    assert(await p.evaluate(()=>{lookForm();const ok=sheet.scrollWidth<=sheet.clientWidth+1;sheet.close();return ok}),id+' sheet '+width)}
   await p.close();return [...seen]
  };
- const results=await Promise.all([setting(),phone(),...looks.map(id=>readable(id,false)),readable('sunset',true)]);
+ const results=await Promise.all([setting(),phone(),...looks.map(id=>readable(id,false)),readable('sunset',true),readable('night',true)]);
  const weak=results.flat().filter(Boolean);assert.deepEqual(weak,[]);assert.deepEqual(errors,[]);await b.close();
  console.log('Appearance setting, dark mode, phone bars, readable text in every look and narrow phones passed.')
 })().catch(e=>{console.error(e);process.exit(1)});

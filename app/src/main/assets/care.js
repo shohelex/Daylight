@@ -42,7 +42,7 @@ function syncReminders(force=false){
   // Without a known location the phone keeps its last timed alerts, if these choices are unchanged.
   const auto=db.place?.mode==='auto',a=db.alerts||{};
   const basis=JSON.stringify([db.place?.method,db.place?.asr,db.prayerMargins||defaultMargins,a.suhoor,a.iftar,a.solar,choices.salah,choices.lead,choices.jamaat,choices.jumuah]);
-  const plan=JSON.stringify({enabled:enabled||calendar,calendar,checks,clock,times,events,auto,awaiting:enabled&&auto&&!place,basis,zone:place?.zone||deviceZone()});
+  const plan=JSON.stringify({enabled:enabled||calendar,calendar,checks,clock,times,events,auto,awaiting:enabled&&auto&&!place,basis,zone:place?.zone||deviceZone(),moon:!moonFixed(place?.zone||deviceZone())});
   if(force||calendar||plan!==lastAlertPlan){
    alertError=!alerts.replace(plan);
    lastAlertPlan=alertError?'':plan;

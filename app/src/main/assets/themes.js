@@ -2,35 +2,11 @@
 // The looks of the app. Colors live in app.css under html[data-theme]. Each look draws its own sky.
 const mosque=(x,y,k,fill)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="${fill}"><path d="M-58 0V-62h-2v-5h2v-9l3-12 3 12v9h2v5h-2V0zM52 0V-62h-2v-5h2v-9l3-12 3 12v9h2v5h-2V0z"/><path d="M-34 0v-26h8q-1-22 24-38l1-9 2-1-1 10q26 16 26 38h8V0z"/><path d="M-50 0v-15h100V0z"/></g>`;
 const starDots=(list,fill)=>`<g fill="${fill}">${list.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
-const skies={
- mihrab:()=>{
-  const arch=x=>`M${x} 272V240q0-11 16-21 16 10 16 21v32z`,row=Array.from({length:11},(_,i)=>arch(3+i*38.4)).map(d=>`<path d="${d}"/>`).join('');
-  return `<svg class="sky" viewBox="0 0 420 270" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs>
-  <pattern id="girih" width="54" height="54" patternUnits="userSpaceOnUse"><g fill="none" stroke="#e7c67f" stroke-width=".9"><path d="M27 9l5.3 5.3h7.4v7.4L45 27l-5.3 5.3v7.4h-7.4L27 45l-5.3-5.3h-7.4v-7.4L9 27l5.3-5.3v-7.4h7.4z"/><path d="M27 0v9M27 45v9M0 27h9M45 27h9M0 0l14.3 14.3M54 0L39.7 14.3M0 54l14.3-14.3M54 54L39.7 39.7"/></g></pattern>
-  <linearGradient id="fadeGirih" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".8" stop-color="#fff" stop-opacity=".07"/></linearGradient><mask id="girihMask"><rect width="420" height="270" fill="url(#fadeGirih)"/></mask>
-  <linearGradient id="lamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset="1" stop-color="#e4b45c"/></linearGradient></defs>
-  <rect width="420" height="270" fill="url(#girih)" mask="url(#girihMask)"/>
-  <circle class="disc" cx="377" cy="116" r="27" fill="#f3d694"/>
-  <path d="M0 213h420v59H0z" fill="#0a322b"/><path d="M0 211h420v2H0z" fill="#d7ae62"/>
-  <g fill="url(#lamp)" class="arches">${row}</g>
-  <g fill="none" stroke="#d7ae62" stroke-width="1.2">${row}</g></svg>`
- },
- layl:()=>`<svg class="sky" viewBox="0 0 420 270" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><radialGradient id="glow"><stop offset="0" stop-color="#f2d59b" stop-opacity=".42"/><stop offset="1" stop-color="#f2d59b" stop-opacity="0"/></radialGradient></defs>
-  ${starDots([[34,70,1],[78,26,1.4],[128,58,.9],[171,22,1.1],[214,66,1.5],[246,30,.9],[288,58,1.1],[402,74,1.2],[388,28,1],[312,20,1.3],[22,128,.9],[318,128,.9],[408,142,1]],'#f6e7c3')}
-  <circle cx="374" cy="106" r="70" fill="url(#glow)"/><path d="M381 81a26 26 0 1 0 17 40 22 22 0 1 1-17-40z" fill="#f2d59b"/>
-  <path d="M0 226q60-20 128-8t120-8 172-16v76H0z" fill="#1a2748"/>${mosque(362,234,.8,'#0a1020')}
-  <path d="M0 238q84-16 170-5t250-9v46H0z" fill="#0a1020"/><path d="M0 238q84-16 170-5t250-9" fill="none" stroke="#e3bd7a" stroke-opacity=".6"/></svg>`,
- sahar:()=>`<svg class="sky" viewBox="0 0 420 270" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><radialGradient id="dawn"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-  <circle cx="376" cy="112" r="74" fill="url(#dawn)" opacity=".6"/><circle class="disc" cx="376" cy="112" r="24" fill="#fff"/>
-  <path d="M0 196q70-34 150-16t128-14 142-6v110H0z" fill="#aab4ea" opacity=".5"/>
-  ${mosque(362,230,.8,'#6f7ccb')}
-  <path d="M0 222q92-26 186-9t234-12v69H0z" fill="#8490d8" opacity=".55"/>
-  <path d="M0 244q110-22 214-7t206-8v41H0z" fill="var(--paper)"/></svg>`,
- // Black silk in soft folds, an embroidered gold belt and two lit lamps.
- kiswah:()=>{
+// Silk in soft folds, an embroidered gold belt and two lit lamps. Black for Kiswah, midnight blue with stars for Layl.
+function cloth(belt,stars=''){
   const leaf=(x,y,a,k=1)=>`<path transform="translate(${x} ${y}) rotate(${a}) scale(${k})" d="M0 0q5-5.4 12 0-7 5.4-12 0z"/>`;
   // One repeat of the belt: a lobed rosette and a scrolling vine.
-  const motif=`<g fill="url(#thread)">${[0,45,90,135].map(a=>`<ellipse rx="13.5" ry="4.6" transform="translate(0 229) rotate(${a})"/>`).join('')}</g><circle cy="229" r="6.6" fill="#14100a"/><circle cy="229" r="4.7" fill="none" stroke="url(#thread)" stroke-width="1.1"/><circle cy="229" r="2" fill="#ffeab0"/>
+  const motif=`<g fill="url(#thread)">${[0,45,90,135].map(a=>`<ellipse rx="13.5" ry="4.6" transform="translate(0 229) rotate(${a})"/>`).join('')}</g><circle cy="229" r="6.6" fill="${belt}"/><circle cy="229" r="4.7" fill="none" stroke="url(#thread)" stroke-width="1.1"/><circle cy="229" r="2" fill="#ffeab0"/>
   <path d="M15 229c7-13 19-13 27 0s20 13 27 0M27 219.5c5 1 7 5 4.5 8-2 2-5 .6-4.5-2M57 238.5c-5-1-7-5-4.5-8 2-2 5-.6 4.5 2" fill="none" stroke="url(#thread)" stroke-width="1.35" stroke-linecap="round"/><g fill="url(#thread)">${leaf(19,222.5,-62,.72)}${leaf(35,221.5,-28,.78)}${leaf(41,228,38,.72)}${leaf(43,230,218,.72)}${leaf(49,236.5,152,.78)}${leaf(65,235.5,118,.72)}<circle cx="42" cy="217.5" r="1.4"/><circle cx="42" cy="240.5" r="1.4"/></g>`;
   const beads=y=>Array.from({length:71},(_,i)=>`<circle cx="${i*6}" cy="${y}" r="1.25"/>`).join('');
   // A mosque lamp: a flared neck, a round body on a small foot, and three chains.
@@ -44,11 +20,32 @@ const skies={
   <radialGradient id="flame" cy=".56"><stop offset="0" stop-color="#fffbe8"/><stop offset=".4" stop-color="#ffdf93"/><stop offset="1" stop-color="#c98a2c"/></radialGradient><radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd488" stop-opacity=".62"/><stop offset=".45" stop-color="#f3b756" stop-opacity=".18"/><stop offset="1" stop-color="#f3b756" stop-opacity="0"/></radialGradient>
   <pattern id="weave" width="36" height="30" patternUnits="userSpaceOnUse"><g fill="none" stroke="#e9cf90"><path d="M0 14L18 2l18 12" stroke-width="2.6" stroke-opacity=".075"/><path d="M0 20L18 8l18 12M0 28L18 16l18 12" stroke-width=".8" stroke-opacity=".12"/></g></pattern>
   <pattern id="folds" width="84" height="270" patternUnits="userSpaceOnUse"><rect width="84" height="270" fill="url(#fold)"/></pattern></defs>
-  <rect width="420" height="270" fill="url(#weave)"/><rect width="420" height="270" fill="url(#folds)"/>
+  <rect width="420" height="270" fill="url(#weave)"/><rect width="420" height="270" fill="url(#folds)"/>${stars}
   <g class="lamps"><circle cx="366" cy="142" r="80" fill="url(#lampGlow)"/><circle cx="405" cy="96" r="44" fill="url(#lampGlow)"/></g>${lamp(405,93,.56)}${lamp(366,134,1)}
-  <path d="M0 204h420v50H0z" fill="#14100a"/>${[0,1,2,3,4,5].map(i=>`<g transform="translate(${i*84-1})">${motif}</g>`).join('')}
+  <path d="M0 204h420v50H0z" fill="${belt}"/>${[0,1,2,3,4,5].map(i=>`<g transform="translate(${i*84-1})">${motif}</g>`).join('')}
   <g fill="#e6c677">${beads(210)}${beads(248)}</g><path d="M0 205h420M0 253h420" stroke="url(#thread)" stroke-width="2.2"/><path d="M0 213.5h420M0 244.5h420" stroke="#dcb866" stroke-width=".8"/></svg>`
+}
+const skies={
+ mihrab:()=>{
+  const arch=x=>`M${x} 272V240q0-11 16-21 16 10 16 21v32z`,row=Array.from({length:11},(_,i)=>arch(3+i*38.4)).map(d=>`<path d="${d}"/>`).join('');
+  return `<svg class="sky" viewBox="0 0 420 270" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs>
+  <pattern id="girih" width="54" height="54" patternUnits="userSpaceOnUse"><g fill="none" stroke="#e7c67f" stroke-width=".9"><path d="M27 9l5.3 5.3h7.4v7.4L45 27l-5.3 5.3v7.4h-7.4L27 45l-5.3-5.3h-7.4v-7.4L9 27l5.3-5.3v-7.4h7.4z"/><path d="M27 0v9M27 45v9M0 27h9M45 27h9M0 0l14.3 14.3M54 0L39.7 14.3M0 54l14.3-14.3M54 54L39.7 39.7"/></g></pattern>
+  <linearGradient id="fadeGirih" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".8" stop-color="#fff" stop-opacity=".07"/></linearGradient><mask id="girihMask"><rect width="420" height="270" fill="url(#fadeGirih)"/></mask>
+  <linearGradient id="lamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset="1" stop-color="#e4b45c"/></linearGradient></defs>
+  <rect width="420" height="270" fill="url(#girih)" mask="url(#girihMask)"/>
+  <circle class="disc" cx="377" cy="116" r="27" fill="#f3d694"/>
+  <path d="M0 213h420v59H0z" fill="#0a322b"/><path d="M0 211h420v2H0z" fill="#d7ae62"/>
+  <g fill="url(#lamp)" class="arches">${row}</g>
+  <g fill="none" stroke="#d7ae62" stroke-width="1.2">${row}</g></svg>`
  },
+ layl:()=>cloth('#0a1122',starDots([[24,72,1.1],[66,24,1.4],[118,60,.9],[150,150,1],[176,26,1.1],[214,96,1.3],[238,34,.9],[272,164,1],[292,64,1.2],[318,26,1.1],[36,164,.9],[96,120,1],[330,180,.9]],'#f3e3bb')),
+ sahar:()=>`<svg class="sky" viewBox="0 0 420 270" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><radialGradient id="dawn"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="376" cy="112" r="74" fill="url(#dawn)" opacity=".6"/><circle class="disc" cx="376" cy="112" r="24" fill="#fff"/>
+  <path d="M0 196q70-34 150-16t128-14 142-6v110H0z" fill="#aab4ea" opacity=".5"/>
+  ${mosque(362,230,.8,'#6f7ccb')}
+  <path d="M0 222q92-26 186-9t234-12v69H0z" fill="#8490d8" opacity=".55"/>
+  <path d="M0 244q110-22 214-7t206-8v41H0z" fill="var(--paper)"/></svg>`,
+ kiswah:()=>cloth('#14100a'),
  // Painted tiles, a wide dome and slim minarets.
  iznik:()=>{
   const slim=x=>`<path d="M${x-3} 236v-82h-2v-4h2v-14h-2v-4h2v-12l3-22 3 22v12h2v4h-2v14h2v4h-2v82z"/>`;
@@ -77,10 +74,11 @@ const skies={
   <path d="M0 247q110-20 214-6t206-9v38H0z" fill="var(--paper)"/></svg>`
  }
 };
-const looks=[['mihrab','Mihrab','Emerald, ivory and brass'],['sunset','Sunset','Peach and plum'],['layl','Layl','Midnight blue and gold'],['sahar','Sahar','Soft light before sunrise'],['kiswah','Kiswah','Black cloth, white marble'],['iznik','Iznik','Turquoise and cobalt tiles'],['zaytun','Zaytun','Olive and sage'],['ward','Ward','Rose and blush']];
+const looks=[['mihrab','Mihrab','Emerald, ivory and brass'],['sunset','Sunset','Peach and plum'],['layl','Layl','Midnight cloth, white marble'],['sahar','Sahar','Soft light before sunrise'],['kiswah','Kiswah','Black cloth, white marble'],['iznik','Iznik','Turquoise and cobalt tiles'],['zaytun','Zaytun','Olive and sage'],['ward','Ward','Rose and blush']];
 // This file runs in the head, before the page is drawn and before the records are read.
 const lookBridge=window.DaylightLook,darkMode=matchMedia('(prefers-color-scheme:dark)');
 const phoneDark=()=>lookBridge?!!lookBridge.dark():darkMode.matches;
+// Night is Layl for a phone in dark mode: the same header, with white on black below. It is never chosen or saved.
 // The look travels with the records. An unknown name, from a newer version, opens as Mihrab.
 function lookOf(data){
  const saved=data?.look;
@@ -89,9 +87,9 @@ function lookOf(data){
 // Sunset is the base style sheet, so it has no name of its own there.
 const showLook=id=>{const root=document.documentElement;if(id==='sunset')delete root.dataset.theme;else root.dataset.theme=id};
 // Open in the last look, so a dark one does not start with a flash of light.
-{const last=lookBridge?.last?.();showLook(looks.some(l=>l[0]===last)?last:phoneDark()?'layl':'mihrab')}
-const shownLook=data=>{const look=lookOf(data);return look.dark&&phoneDark()?'layl':look.id};
-const lookArt=id=>skies[id]?.()||art;
+{const last=lookBridge?.last?.();showLook(last==='night'||looks.some(l=>l[0]===last)?last:phoneDark()?'night':'mihrab')}
+const shownLook=data=>{const look=lookOf(data);return look.dark&&phoneDark()?'night':look.id};
+const lookArt=id=>skies[id==='night'?'layl':id]?.()||art;
 const heroArt=()=>lookArt(document.documentElement.dataset.theme);
 let paintedBars='';
 function paintBars(){
@@ -121,11 +119,11 @@ function repaintLook(){
 }
 window.lookChanged=repaintLook;
 darkMode.addEventListener('change',repaintLook);
-const lookNote=()=>shownLook(db)!==lookOf(db).id?'Your phone is in dark mode now, so Layl is showing.':'';
+const lookNote=()=>shownLook(db)!==lookOf(db).id?'Your phone is in dark mode now, so Layl is showing in black.':'';
 function lookForm(){
  const now=lookOf(db);
  modal('Appearance',`<div class="look-list" role="radiogroup" aria-label="Look">${looks.map(([id,name,note])=>`<label class="look-card"><input type="radio" name="look" value="${id}" ${id===now.id?'checked':''}><span class="look-art look-${id}">${lookArt(id)}</span><span><b>${name}</b><small>${note}</small></span></label>`).join('')}</div>
- <label class="checkline"><input type="checkbox" name="dark" ${now.dark?'checked':''}>Use Layl when the phone is in dark mode</label>
+ <label class="checkline"><input type="checkbox" name="dark" ${now.dark?'checked':''}>Use black Layl when the phone is in dark mode</label>
  <small id="lookNote" role="status">${lookNote()}</small>`);
  const form=sheet.querySelector('form');
  // A tap on a look shows and keeps it at once.

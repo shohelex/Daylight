@@ -39,7 +39,7 @@ const out=path.resolve(process.argv[2]||'test-results');fs.mkdirSync(out,{recurs
  assert.match(await text('.lead-watch'),/01:07:53/);
  await set('04:06:08');assert.match(await text('.lead-watch'),/01:07:52/);
  await set('05:13:59');await fastState(bothToday,['5:14 AM','5:15 PM'],['00:00:01','12:01:01'],'Suhoor ends');
- await set('05:14:00');assert.match(await text('.lead-watch'),/01:21:00/);
+ await set('05:14:00');assert.match(await text('.lead-main'),/Fajr[\s\S]*01:21:00 left/);
  await fastState(mixed,['5:15 AM','5:15 PM'],['24:01:00','12:01:00'],'Iftar');
  assert.match(await text('.fast-notice'),/Suhoor ended/);await shot('fajr');
  await set('05:15:00');assert.equal(await p.locator('main .fast-notice').count(),0);

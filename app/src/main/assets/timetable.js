@@ -23,7 +23,43 @@ function prayerContext(data,now=Date.now()){
 function timerText(at,now){
  return `<span class="digits" data-countdown="${+at}" role="timer" aria-live="off">${prayerCountdown(at,now)}</span>`
 }
+const noSign='<svg class="no-sign" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M10.6 10.6L37.4 37.4"/></svg>';
+const lunarText=l=>l.day+' '+hijriMonths[l.month-1]+' '+l.year;
+// The fast that comes next: today's until Maghrib, then tomorrow's.
+const fastDay=c=>c.iftar?.day||c.data.local;
+function fastBan(c){
+ const day=fastDay(c),zone=c.data.place.zone,ban=noFast(day,zone);
+ if(!ban||ban.ask)return '';
+ let again=plus(day,1);while(isBanned(again,zone))again=plus(again,1);
+ return `<span class="no-fast">${noSign}<span><b>Fasting is forbidden ${day===c.data.local?'today':'tomorrow'}</b>
+  <span>${ban.name} · ${lunarText(ban)}</span><small>You can fast again from ${fmt(again)}</small></span></span>`
+}
+function eidQuestion(c){
+ const day=fastDay(c),ban=noFast(day,c.data.place.zone);
+ // An answer stays on the card with its undo until the day it was given for is over.
+ const own=ownMoon();
+ if(own?.date===day)return `<div class="eid-check"><small>You answered: ${fmt(day)} is ${ban?.name||lunarText(own)}.</small>${btn('eidUndo','Undo','soft')}</div>`;
+ const when=day===c.data.local?'today':'tomorrow';
+ if(ban?.no&&!ban.ask&&ban.source==='announced')return announcedLine(when,ban.name);
+ // Settled by the checks. Clouds can still change it, so the announcement can be confirmed or corrected by hand.
+ if(ban?.no&&!ban.ask&&ban.source!=='own')return `<div class="eid-check two"><small>The checks agree. The announcement decides.</small>${btn('eid','Confirm','soft',day+'|yes')}${btn('eid','Not Eid','soft',day+'|no')}</div>`;
+ if(!ban?.ask)return ban?'':monthQuestion(day,when,c.data.place.zone);
+ const adha=ban.month===12;
+ return `<div class="eid-question">${noSign}<div><b>Is ${when} ${ban.name}?</b><small>The checks do not agree yet. Answer when it is announced. The times stay until then.</small>
+  <div>${btn('eid','Yes, it is Eid','primary',day+'|yes')}${btn('eid',adha?'No, 9 Dhu al-Hijjah':'No, '+ban.no+(ban.no===2?' Shawwal':' Ramadan'),'soft',day+'|no')}</div></div></div>`
+}
+const announcedLine=(when,name)=>`<div class="eid-check"><small>Announced: ${when} is ${name}.</small>${btn('profile','Change','soft')}</div>`;
+// Every other month in one line: the evening after the 29th is confirmed or corrected the same way.
+function monthQuestion(day,when,zone){
+ const end=monthEnd(day,zone);if(!end||end.by==='own'||(end.ask&&hijriOffset(zone)))return '';
+ const name=l=>l.month===10&&l.day===1?'Eid al-Fitr':l.day+' '+hijriMonths[l.month-1],pick=(l,label)=>btn('moon',label,'soft',[day,l.day,l.month,l.year].join('|'));
+ const [shown,other]=end.first?[end.next,end.last]:[end.last,end.next];
+ if(end.by==='announced')return announcedLine(when,name(shown));
+ return end.ask?`<div class="eid-check two"><small>Is ${when} ${name(end.next)}? The checks do not agree yet. Answer when it is announced.</small>${pick(end.next,'Yes')}${pick(end.last,'No, '+name(end.last))}</div>`:
+  `<div class="eid-check two"><small>${when==='today'?'Today':'Tomorrow'} is ${name(shown)}. The checks agree. The announcement decides.</small>${pick(shown,'Confirm')}${pick(other,'No, '+name(other))}</div>`
+}
 function fastCards(c){
+ const ban=fastBan(c);if(ban)return ban;
  const {data,now,fajr,iftar,time,relative}=c;
  // Keep the cutoff message separate so both clocks always point forward.
  const justReached=at=>now>=+at&&now<+at+60000;
@@ -32,6 +68,9 @@ function fastCards(c){
  const first=fajr&&(!iftar||fajr.at<iftar.at)?fajr:iftar;
  const tile=(label,prayer,event)=>{
   const at=event?.at,soon=!!event&&event===first;
+  // On 9 Dhu al-Hijjah the fast of today goes on while tomorrow has none.
+  const off=event&&event.day!==fastDay(c)&&noFast(event.day,data.place.zone);
+  if(off&&!off.ask)return `<span class="fast-time fast-off"><span class="fast-name">No fasting</span><span class="fast-day">${relative(at)}</span><span class="fast-clock">${noSign}</span><span class="fast-left">${off.name}</span></span>`;
   const day=event?relative(at)||'Today':'';
   return `<span class="fast-time${soon?' fast-next':''}">
    <span class="fast-name">${label}</span>
@@ -67,15 +106,21 @@ function solarPath(c){
  return `<svg class="solar-arc" aria-hidden="true" viewBox="0 0 120 50"><path d="M1 42H119" stroke="#ffdda5" opacity=".45"/><path d="M9 42Q60 -24 111 42" fill="none" stroke="#ffeebf" stroke-width="1.4" stroke-dasharray="3 3" opacity=".6"/>${mark}</svg>`
 }
 const timeName=(name,day)=>name==='Dhuhr'&&isFriday(day)?'Jumu’ah':name;
+// The Salah whose time it is now. Fajr ends at sunrise and Duha is Nafl. In the caution times there is none.
+function currentSalah(c){
+ const {data,active,next,activeFajr,activeDuha,duha,caution}=c;
+ if(active&&(active.name!=='Fajr'||activeFajr))return {name:timeName(active.name,active.day),until:activeFajr?+data.values[1]:next?.at};
+ if(activeDuha)return {name:'Duha',note:'Nafl · ',until:duha.to};
+ return {name:'None',until:caution?.to}
+}
 function prayerHeadline(c){
- const {data,now,next,activeFajr,clockLabel}=c;
- const target=activeFajr?{name:'Fajr',at:+data.values[1]}:next;
- const label=activeFajr?'Time left':'Next Salah';
- const at=target?.at;
+ const {data,now,next,clockLabel,time}=c,current=currentSalah(c),{until}=current;
+ // A second countdown only where the current time ends before the next Salah begins.
+ const early=until&&until!==next?.at;
  return `<span class="prayer-lead${now<data.sunrise||now>=data.sunset?' after-dark':''}">
-  <span class="lead-main"><span class="kicker">${label}</span><span class="lead-label">${target?timeName(target.name,target.day||data.local):'Check locally'}</span></span>
+  <span class="lead-main"><span class="kicker">Current Salah</span><span class="lead-label">${current.name}</span>${until?`<small>${current.note||''}${current.note?'until':'Until'} ${time(until)}</small>${early?'<small>'+timerText(until,now)+' left</small>':''}`:''}</span>
   ${solarPath(c)}
-  <span class="lead-watch">${at?timerText(at,now)+'<small>'+(activeFajr?'Ends · ':'')+clockLabel(at)+'</small>':''}</span>${icon('right')}</span>`
+  <span class="lead-watch"><span class="kicker">Next Salah</span><span class="lead-label">${next?timeName(next.name,next.day):'Check locally'}</span>${next?timerText(next.at,now)+'<small>'+clockLabel(next.at)+'</small>':''}</span>${icon('right')}</span>`
 }
 // The prayer whose time has begun but whose jamaat has not.
 function comingJamaat(c){
@@ -98,7 +143,7 @@ function timePanel(data=schedule()){
  const range=duha?time(duha.from)+' – '+time(duha.to):'Check locally';
  const solar=(label,at)=>`<span><small>${label}</small><b>${at}</b></span>`;
  return `<div class="prayer-face">
- ${btn('times',prayerHeadline(c)+fastCards(c),'watch full')}
+ ${btn('times',prayerHeadline(c)+fastCards(c),'watch full')}${eidQuestion(c)}
  ${btn('sunGuide',`<span class="sun-times">${solar('Sunrise',time(data.sunrise))}${solar('Duha · est.',range)}${solar('Sunset',time(data.sunset))}</span>
  <span class="sun-link">${prayerHint(c)}${icon('right')}</span>`,'sun-summary full'+(c.caution?' during-caution':''))}
  </div>${forbiddenSummary(c)}`
@@ -107,25 +152,31 @@ function guideRow(name,when,hint='',cls=''){
  return `<div class="guide-row ${cls}"><span>${name}${hint?'<small>'+hint+'</small>':''}</span><b>${when}</b></div>`
 }
 function todayTimes(c){
- const {data,now,clockLabel,time,next,activeFajr}=c;
+ const {data,now,clockLabel,time,next,active,activeFajr}=c;
  const jamaats=salahTimes(data,db.jamaat,db.jumuah);
  const rows=data.values.map((date,i)=>{
-  const at=+date,soon=activeFajr?i===0:next?.at===at;
-  const label=i===1?'Sunrise · Fajr ends':timeName(timetableNames[i],data.local);
+  const at=+date,soon=next?.at===at,current=active?.at===at&&(i!==0||activeFajr);
+  const label=(i===1?'Sunrise · Fajr ends':timeName(timetableNames[i],data.local))+(current?' · Now':soon?' · Next':'');
   let hint=at>now?'in '+timerText(at,now):now-at<60000?'Now':'';
   if(i===0&&activeFajr)hint='Until sunrise · '+timerText(data.values[1],now);
   if(i===2&&now>=at&&now<data.values[3])hint='Until Asr · '+timerText(data.values[3],now);
   if(i===3&&now>=at&&now<data.sunset)hint='Until sunset · '+timerText(data.sunset,now);
   if(i===4&&now>=at&&now<data.values[5])hint='Until Isha · '+timerText(data.values[5],now);
+  if(i===5&&current&&next)hint='Until Fajr · '+timerText(next.at,now);
   if(i===1&&at!==+data.sunrise)hint='Method cutoff · Sun rises '+time(data.sunrise);
   if(i===4&&+data.sunset!==at)hint='Sunset '+time(data.sunset)+(hint?' · '+hint:'');
   const jamaat=i===1?null:jamaats[i?i-1:0].jamaat;
   if(jamaat)hint='Jamaat '+time(jamaat)+(hint?' · '+hint:'');
-  return guideRow(label,clockLabel(date),hint,soon?'upcoming':'')
+  return guideRow(label,clockLabel(date),hint,current?'current':soon?'upcoming':'')
  }).join('');
- const tail=next&&next.day!==data.local?guideRow(next.name,clockLabel(next.at),'in '+timerText(next.at,now),'upcoming'):'';
+ const tail=next&&next.day!==data.local?guideRow(timeName(next.name,next.day)+' · Next',clockLabel(next.at),'in '+timerText(next.at,now),'upcoming'):'';
  const minutes=Math.round((data.values[4]-data.values[0])/60000);
- return `<div class="fast-block">${fastCards(c)}</div><div>${rows}${tail}</div>
+ const ban=noFast(fastDay(c),data.place.zone),question=eidQuestion(c);
+ // Bukhari 1991 and Muslim 2674 for the two Eids. Muslim 2677 and Abu Dawud 2419 for the days of Tashriq.
+ const sources=ban?.name==='Day of Tashriq'?['e1|2562','e2|2418']:['e0|1999','e1|2559'];
+ const why=ban&&!ban.ask?`<div class="no-fast-why">${sources.map(ref=>{const [k,n]=ref.split('|');return btn('read',icon('library')+' '+esc(refText(k,+n)),'text',ref)}).join('')}
+ ${ban.source==='own'?'':btn('profile','Wrong Hijri date? Correct it','text')}</div>`:'';
+ return `<div class="fast-block">${fastCards(c)}${question}</div>${why}${ban||question?checkList(fastDay(c),data.place.zone,!question):''}<div>${rows}${tail}</div>
  <small>Witr follows Isha. Today’s Fajr to Maghrib interval is ${Math.floor(minutes/60)} h ${minutes%60} min. Countdown format is hours, minutes and seconds.</small>
  ${btn('jamaat',icon('bell')+(db.jamaat?' Jamaat times & alerts':' Set jamaat times & alerts'),'soft full')}
  ${btn('sunGuide','Duha, forbidden times & night '+icon('right'),'soft full')}`
@@ -149,7 +200,7 @@ function sunGuide(c){
  <p>After Fajr, the guidance includes sunrise until the sun has risen sufficiently. If today’s Asr is still due, do not skip it because of this warning.</p>
  <small>School and local guidance can differ, including for Qaza. These estimates never block logging.</small></div>
  <div><h3>${now<data.values[0]?'Before dawn':'Tonight'}</h3>
- ${night?guideRow('Middle of night',clockLabel(night.mid))+guideRow('Last third · Tahajjud',clockLabel(night.third),progress({from:night.third,to:night.end}))+guideRow('Fajr · Suhoor ends',clockLabel(night.end)):'<small>Check local night times.</small>'}
+ ${night?guideRow('Middle of night',clockLabel(night.mid))+guideRow('Last third · Tahajjud',clockLabel(night.third),progress({from:night.third,to:night.end}))+guideRow(isBanned(zoneDate(data.place.zone,night.end),data.place.zone)?'Fajr':'Fajr · Suhoor ends',clockLabel(night.end)):'<small>Check local night times.</small>'}
  <small>Night is measured from sunset to the following Fajr.</small></div>
  ${guideRow('Qibla',bearingText,'Bearing only')}
  <small>Duha starts ${margins.rise} min after sunrise and ends ${margins.noon} min before solar noon (${time(data.zenith)}). The last caution begins ${margins.set} min before sunset. Adjust these margins in settings.</small>`
@@ -158,7 +209,8 @@ function weekTimes(c){
  const {time,otherDay,margins}=c;
  const rows=Array.from({length:7},(_,i)=>{
   const day=otherDay(i),iso=shiftPrayerDate(c.data.local,i);
-  const label=i?fmt(iso):'Today';
+  const ban=noFast(iso,c.data.place.zone);
+  const label=(i?fmt(iso):'Today')+(ban?`<small class="no-fast-day">${noSign}${ban.ask?'Eid, if announced':ban.name}</small>`:'');
   if(!day)return `<p>${label} · Check locally</p>`;
   const {duha}=dayWindows(day,margins);
   const values=day.values.map(time);
@@ -167,7 +219,7 @@ function weekTimes(c){
    ${row('Sunrise',time(day.sunrise))}${row('Duha · est.',duha?time(duha.from)+' – '+time(duha.to):'Check locally')}
    ${row(timeName('Dhuhr',iso),values[2])}${row('Asr',values[3])}${row('Sunset',time(day.sunset))}${row('Isha',values[5]+(zoneDate(c.data.place.zone,day.values[5])>iso?' (+1)':''))}</details>`
  }).join('');
- return `<div class="fast-week"><div><span>Date</span><span>Fajr<br>Suhoor ends</span><span>Maghrib<br>Iftar</span></div>${rows}</div><small>Tap a day for the other times. A (+1) means the next day.</small>`
+ return `<div class="fast-week"><div><span>Date</span><span>Fajr<br>Suhoor ends</span><span>Maghrib<br>Iftar</span></div>${rows}</div><small>Tap a day for the other times. A (+1) means the next day. The forbidden sign marks days without a fast.</small>`
 }
 function showPrayerPane(pane){
  const box=$('#prayerPane');

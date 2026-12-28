@@ -1,5 +1,18 @@
 # Daylight checks
 
+## 0.9.0 checks
+
+- The Android release build passed all 35 Kotlin tests. The signed APK uses version code 21 and the same certificate as 0.8.0. All JavaScript and browser checks passed.
+- The [fasting day tests](tests/fasting.cjs) compare the five days with Eid dates announced in Bangladesh and Saudi Arabia, and the first day of 31 announced months in Bangladesh from 2016 to 2026. Every month that the checks settle has to be right. They also check that one wrong source cannot win, that a disagreement becomes a question, that the Suhoor and Iftar alerts leave out these days only, and the answers, their correction and their backup.
+- The same file checks the end of every month over twenty years in Bangladesh: one evening each month asks for the 30th or the 1st, either answer gives a month of 29 or 30 days, and an undo leaves the answer for another month in place.
+- The announced file is tested with every one of the 31 months, wrong and unfinished dates, the user’s own answer before it, and a month of 28 days, which is refused. The [Android tests](app/src/test/kotlin/app/daylight/planner/MoonTest.kt) read the file and check that a waiting Suhoor alert stops on an announced Eid, and that an alert left out for Eid comes back when the 30th fast is announced.
+- On the Android 16 emulator, the signed app read the file from a stand-in for the website, with the app closed and its evening check started by hand. The Suhoor alert stayed silent after Eid was announced and came when a 30th fast was announced. Without an announcement it followed the checks.
+- The crescent uses the main terms of Meeus, chapter 47, and Yallop's visibility limit. The rule for a crescent that is hard to see was chosen from the same announced months, so future months are its real test.
+- The same rule, 1 Shawwal and 10 to 13 Dhu al-Hijjah, is used by six other open-source apps whose code was read: Salaty, Miqat, Munib Tracker, Bustandeen, Arruhayn and Muslim Dashboard.
+- On the Android 16 emulator, 0.9.0 was installed over 0.8.0 and kept its location. **Not Eid**, a corrected first day of Sha’ban and their **Undo** were tried there, also after closing the app fully.
+- The current and next Salah are checked at every boundary of a day, on a Friday and a Saturday, and on phones from 320 px wide with large text.
+- A physical phone remains a separate acceptance check.
+
 ## 0.8.0 checks
 
 - The Android release build passed all 32 Kotlin tests. The signed APK uses version code 20 and the same certificate as 0.7.0. All JavaScript and browser checks passed.

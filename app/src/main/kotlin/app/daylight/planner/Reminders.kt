@@ -196,7 +196,8 @@ private object Alerts {
         if (replacement == null) {
             if (batch.reviewDue) send(c)
             val zone = runCatching { ZoneId.of(plan.optString("zone")) }.getOrDefault(ZoneId.systemDefault())
-            for (item in batch.due) timedNotice(c, item, now, zone)
+            val news = if (plan.optBoolean("moon")) moonNews(c) else null
+            for (item in batch.due) if (fastingAlert(item, news)) timedNotice(c, item, now, zone)
         }
         return true
     }

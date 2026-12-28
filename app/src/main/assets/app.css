@@ -229,7 +229,22 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .lead-watch{text-align:right;flex-shrink:0}
 .digits{font-variant-numeric:tabular-nums;white-space:nowrap}
 .lead-watch .digits{font-size:1.48rem;line-height:1.2;font-weight:600;letter-spacing:.01em}
-.lead-watch small{font-size:.8rem;color:#fffdf6}
+.lead-watch small,.lead-main small{font-size:.8rem;color:#fffdf6;font-variant-numeric:tabular-nums}
+.lead-watch .kicker{font-size:.69rem;letter-spacing:.105em;line-height:1.4;color:#fffbf2}
+.prayer-lead{align-items:flex-start}.prayer-lead>.ico,.prayer-lead>.solar-arc{align-self:center}
+.no-sign{width:1em;height:1em;flex:none;fill:none;stroke:#c62f2f;stroke-width:5.5;stroke-linecap:round}
+.no-fast{display:flex;align-items:center;gap:14px;margin:11px;padding:14px;border-radius:14px;background:#fbe3dd;color:#7c1f1f;line-height:1.35}
+.no-fast>.no-sign{font-size:3.4rem}.no-fast>span{display:grid;gap:3px;min-width:0}
+.no-fast b{font-size:1.06rem}.no-fast small{font-size:.84rem}
+.fast-off>*{background:#fbe3dd;color:#7c1f1f}.fast-off .no-sign{font-size:1.65rem;vertical-align:middle}
+.eid-question{display:flex;gap:12px;margin:0 11px 11px;padding:12px 14px;border-radius:14px;background:#fbe3dd;color:#7c1f1f;line-height:1.35}
+.eid-question>.no-sign{font-size:1.9rem;margin-top:2px}.eid-question small{display:block;font-size:.84rem;margin:2px 0 9px}
+.eid-question>div{flex:1;min-width:0}.eid-question div div{display:flex;flex-wrap:wrap;gap:8px}.eid-question button{flex:1 1 auto;min-height:44px;padding:8px 12px;text-align:center}.no-fast small,.eid-question small{color:inherit}
+.eid-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 14px 11px}.eid-check small{flex:1 1 9.5em;font-size:.84rem;line-height:1.35}.eid-check button{min-height:44px;padding:8px 14px}.eid-check.two small{flex-basis:100%}.eid-check.two button{flex:1 1 auto;justify-content:center;text-align:center}
+.moon-checks{margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--sand)}.moon-checks>b,.moon-checks>small{display:block}.moon-checks dl{margin:8px 0 0}.moon-checks dl div{display:grid;grid-template-columns:minmax(7.2em,10em) 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.86rem;line-height:1.35}
+.moon-checks dl+small{margin-top:11px}.moon-days{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0 2px}.moon-days .chip{min-height:44px}.moon-days+button{margin-top:8px}
+.moon-checks dt{display:flex;gap:7px;font-weight:600}.moon-checks dt i{flex:none;width:1.05em;font-style:normal;text-align:center}.moon-checks dd{margin:0}
+.no-fast-why{display:flex;flex-wrap:wrap;gap:0 14px}.no-fast-day{display:flex;align-items:center;gap:5px;font-weight:600;color:#a32626;font-size:.76rem;margin-top:3px}
 .fast-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;padding:11px;line-height:1.3;text-align:center}
 .fast-time{display:contents}
 .fast-time>*{grid-column:1;padding:1px 4px;background:#f7e4d3;color:#633b46;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -276,6 +291,7 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .guide-row:last-child{border-bottom:0}
 .guide-row.upcoming,.guide-row.avoid-now{padding:10px;border-radius:12px;border:0;font-weight:700}
 .guide-row.upcoming{color:#195650;background:#ddf1e7}
+.guide-row.current{padding:10px;border-radius:12px;border:0;font-weight:700;background:var(--pale)}
 .fast-week>div,.fast-week summary{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:5px;align-items:center;font-size:.9rem;text-align:right;padding:14px 6px}
 .fast-week>div{font-size:.81rem;color:var(--sub);background:var(--sand);padding:10px 6px;border-radius:12px}
 .fast-week summary{cursor:pointer;list-style:none;min-height:50px;font-variant-numeric:tabular-nums}
@@ -291,7 +307,7 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .margin-settings input{padding:8px;text-align:center;margin:0}
 @media(max-width:380px){
  .prayer-lead{padding-inline:12px 8px}.lead-watch .digits{font-size:1.22rem}
- .lead-watch small{font-size:.74rem}.lead-main .kicker{font-size:.62rem}
+ .lead-watch small,.lead-main small{font-size:.74rem}.lead-main .kicker,.lead-watch .kicker{font-size:.6rem;letter-spacing:.07em}.lead-label{font-size:1.4rem}.solar-arc{flex-basis:34px}
  .fast-pair{padding:8px;column-gap:6px}.fast-day{font-size:.73rem}.fast-left{font-size:.77rem}
  .fast-name{font-size:.85rem}.fast-clock{font-size:1.09rem}
  .caution-card{padding:10px}.caution-line,.caution-line b{font-size:.81rem}
@@ -454,6 +470,8 @@ html[data-theme] :is(.caution-card .between,.nafl-guide b){color:var(--rose)}
 html[data-theme] .nafl-guide{color:var(--sub)}
 html[data-theme] :is(.during-caution .sun-link,.avoid-now,.caution-line.active-window){background:var(--warn-bg);color:var(--warn)}
 html[data-theme] .guide-row.upcoming{background:var(--green-bg);color:var(--green)}
+html[data-theme] :is(.no-fast,.eid-question,.fast-off>*,.fast-off .fast-name,.fast-off .fast-clock){background:var(--warn-bg);color:var(--warn)}
+html[data-theme] .no-fast-day{color:var(--warn)}html[data-theme=night] .no-sign{stroke:#ff8f86}
 html[data-theme] .guide-row{border-color:var(--line)}
 html[data-theme] .reading-card .soft{background:var(--card);color:var(--green)}
 html[data-theme] .reader .arabic{color:var(--ink)}
@@ -462,7 +480,7 @@ html[data-theme] #shell :is(.night .soft,.almanac .primary){background:var(--gol
 html[data-theme] :is(.night .small,.balance-meter small,.qsummary small){color:inherit;opacity:.86}
 html[data-theme] :is(.balance-meter,.qsummary) progress::-webkit-progress-value{background:var(--gold)}
 html[data-theme] .almanac .kicker{color:var(--kick)}
-html[data-theme] .lead-main .kicker{color:var(--kick)}
+html[data-theme] :is(.lead-main,.lead-watch) .kicker{color:var(--kick)}
 html[data-theme] .tabs [aria-pressed=true]{background:var(--card);color:var(--ink)}
 
 /* Mihrab: emerald, ivory and brass */
@@ -482,22 +500,24 @@ html[data-theme=mihrab] :is(.panel,.bead-card,.prayer-face,.caution-card){border
 html[data-theme=mihrab] .prayers span{box-shadow:inset 0 0 0 1px var(--edge)}
 
 /* Layl: midnight blue and moonlight gold */
-html[data-theme=layl]{color-scheme:dark;--paper:#0d1426;--card:#141e37;--ink:#f4ecda;--sub:#aeb7cd;--line:#2a3757;--edge:#2f3d60;--rose:#edc987;--sand:#18233f;--plum:#1c2a4f;--primary:#e6c07c;--on:#141b2e;--pale:#33301f;--green:#a4dcc8;--green-bg:#173633;--shadow:#0006;--gold:#e6c07c;--kick:#edc987;--gold-ink:#141b2e;--warn:#ffc9b0;--warn-bg:#4a2627}
-html[data-theme=layl] body{background:#070b16}
-html[data-theme=layl] .hero{color:#f7efdc;background:linear-gradient(172deg,#1d2c5a,#33406f 58%,#6c5f86)}
-html[data-theme=layl] .hero.golden{background:linear-gradient(172deg,#22305f,#5b4d7a 58%,#c98f6e)}
-html[data-theme=layl] .hero.dusk{background:linear-gradient(172deg,#0f1938,#1d2a54 70%,#3a3f6d)}
-html[data-theme=layl] .hero.moonlit{background:linear-gradient(172deg,#0a1128,#16224a 74%)}
-html[data-theme=layl] .hero .jewel{background:#ffffff14;box-shadow:inset 0 0 0 1px #e6c07c4d}
-html[data-theme=layl] .hero .clocks{background:#0a1226cc;color:#f7efdc;box-shadow:inset 0 0 0 1px #e6c07c40}
-html[data-theme=layl] .prayer-lead{background:linear-gradient(112deg,#1f2f5c,#3a4a80);color:#f7efdc}
-html[data-theme=layl] .almanac{background:linear-gradient(130deg,#16213f,#2b3a6a);color:#f7efdc}
-html[data-theme=layl] :is(.panel,.bead-card,.parts){box-shadow:inset 0 0 0 1px var(--edge)}
-html[data-theme=layl] .prayers [aria-pressed=true] span{box-shadow:0 0 14px #e6c07c66}
-html[data-theme=layl] input[type=checkbox]{accent-color:#e6c07c}
-html[data-theme=layl] :is(input,select,textarea){border-color:#4a5a84}
-html[data-theme=layl] .dot{filter:brightness(1.35)}
-html[data-theme=layl] #status{background:#f4ecda;color:#141b2e}
+html[data-theme=night]{color-scheme:dark;--paper:#0d0d0e;--card:#18181a;--ink:#f5f4f1;--sub:#b7b5b0;--line:#2a2a2d;--edge:#3b3b3f;--rose:#f5f4f1;--sand:#232326;--plum:#1e1e21;--primary:#f5f4f1;--on:#141311;--pale:#2d2d31;--green:#f5f4f1;--green-bg:#2d2d31;--shadow:#0006;--gold:#fff;--kick:#ecd08a;--gold-ink:#141311;--warn:#ffc9b0;--warn-bg:#4a2627}
+html[data-theme=night] body{background:#060606}
+html:is([data-theme=layl],[data-theme=night]) .hero{color:#f8efd8;padding-bottom:78px;background:linear-gradient(172deg,#22315f,#0e1730 74%)}
+html:is([data-theme=layl],[data-theme=night]) .hero.golden{background:linear-gradient(172deg,#3a3560,#121a36 74%)}
+html:is([data-theme=layl],[data-theme=night]) .hero.dusk{background:linear-gradient(172deg,#17234a,#0a1126 74%)}
+html:is([data-theme=layl],[data-theme=night]) .hero.moonlit{background:linear-gradient(172deg,#111b3b,#070c1b 74%)}
+html:is([data-theme=layl],[data-theme=night]) .hero .jewel{background:#111a34e0;box-shadow:inset 0 0 0 1px #dcb86680}
+html:is([data-theme=layl],[data-theme=night]) .hero .clocks{background:#080e1ee6;color:#f8efd8;box-shadow:inset 0 0 0 1px #dcb86659}
+html[data-theme=night] .prayer-lead{background:linear-gradient(118deg,#202023,#38383c);color:#fff}
+html:is([data-theme=layl],[data-theme=night]) .almanac{background:linear-gradient(118deg,#0f1833,#1f2c54);color:#f8efd8;border-bottom:2px solid #d9b25c}
+html[data-theme=night] :is(.panel,.bead-card,.parts){box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-theme=night] .prayers span{background:var(--card);box-shadow:inset 0 0 0 1.5px #f5f4f1}
+html[data-theme=night] .prayers [aria-pressed=true] span{background:#f5f4f1;color:#141311}
+html[data-theme=night] .prayers .missed span{background:var(--card);color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+html[data-theme=night] input[type=checkbox]{accent-color:#f5f4f1}
+html[data-theme=night] :is(input,select,textarea){border-color:#77757a}
+html[data-theme=night] .dot{filter:brightness(1.35)}
+html[data-theme=night] #status{background:#f5f4f1;color:#141311}
 
 /* Sahar: the clear light before sunrise */
 html[data-theme=sahar]{color-scheme:light;--paper:#f6f7fd;--card:#fff;--ink:#222a4a;--sub:#5c6585;--line:#e0e4f3;--edge:#eceffa;--rose:#4450b0;--sand:#e9ecfa;--plum:#333f86;--primary:#4753b8;--pale:#ffeedd;--green:#17645f;--green-bg:#dbf1ed;--shadow:#33408a1f;--gold:#ffd9b8;--kick:#fff4ea;--gold-ink:#33304f;--warn:#96323a;--warn-bg:#ffe1da}
@@ -519,7 +539,7 @@ html[data-theme=sahar] .almanac{background:linear-gradient(130deg,#3a46a2,#5763c
 html[data-theme=sahar] :is(.prayer-face,.caution-card,.bead-card,.goal){box-shadow:0 8px 26px #33408a17}
 html[data-theme=sahar] .bead-card{background:var(--card)}
 html[data-theme=sahar] :is(.prayer-face,.caution-card,.bead-card,.panel){border-radius:24px}
-html[data-theme] .lead-watch small{color:inherit}
+html[data-theme] :is(.lead-watch,.lead-main) small{color:inherit}
 /* Appearance */
 .look-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .look-card{position:relative;display:grid;gap:8px;padding:8px 8px 11px;border-radius:20px;background:var(--card,var(--paper));box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
@@ -530,7 +550,7 @@ html[data-theme] .lead-watch small{color:inherit}
 .look-art{position:relative;isolation:isolate;overflow:hidden;display:block;height:104px;border-radius:14px}
 .look-sunset{background:linear-gradient(170deg,#f5c9ba,#ffecb1 70%)}
 .look-mihrab{background:linear-gradient(170deg,#17705d,#0f4c40 72%)}
-.look-layl{background:linear-gradient(172deg,#0f1938,#33406f 80%)}
+.look-layl{background:linear-gradient(172deg,#22315f,#0e1730 74%)}
 .look-sahar{--paper:#f6f7fd;background:linear-gradient(172deg,#c5cffb,#e4dcf6 55%,#ffe3d0)}
 #lookNote:empty{display:none}
 .hero-actions .jewel[data-act=look]{padding:7px 11px;min-width:42px}
@@ -538,9 +558,9 @@ html[data-theme] .lead-watch small{color:inherit}
 :root{--at-masjid:#2a6fb8;--at-home:#c9722b}
 /* On time and still outstanding keep the same two colors in every look. */
 :root{--ontime:#0a7a55;--due:#c62f2f}
-html[data-theme=layl]{--ontime:#22a27c;--due:#e2504a}
+html[data-theme=night]{--ontime:#22a27c;--due:#e2504a}
 @media(prefers-color-scheme:dark){html:not([data-theme]){--ontime:#22a27c;--due:#e2504a}}
-html[data-theme=layl]{--at-masjid:#4a8fdb;--at-home:#d27c34}
+html[data-theme=night]{--at-masjid:#4a8fdb;--at-home:#d27c34}
 @media(prefers-color-scheme:dark){html:not([data-theme]){--at-masjid:#4a8fdb;--at-home:#d27c34}}
 .place-card{display:grid;gap:10px;min-width:0;margin-top:4px;padding:16px 14px;border-radius:20px;background:var(--card,var(--paper));box-shadow:inset 0 0 0 1px var(--line)}
 .place-card h3{font-size:1.1rem}
@@ -563,12 +583,12 @@ html[data-theme=layl]{--at-masjid:#4a8fdb;--at-home:#d27c34}
 .place-card :is(th,td){padding:7px 4px;text-align:right;border-top:1px solid var(--line);font-weight:500}.place-card tr>:first-child{text-align:left}.place-card thead th{border:0;color:var(--sub)}
 /* The shade behind a form and the message bubble follow the look. */
 html[data-theme=mihrab] dialog::backdrop{background:#0826208c}
-html[data-theme=layl] dialog::backdrop{background:#02040ca6}
+html[data-theme=night] dialog::backdrop{background:#02040ca6}
 html[data-theme=sahar] dialog::backdrop{background:#1b224a80}
 html:is([data-theme=mihrab],[data-theme=sahar]) #status{background:var(--ink);color:var(--paper)}
 /* Kiswah: the header is black cloth with gold thread. Below it, black and white like the cloth above white marble. */
-html[data-theme=kiswah]{color-scheme:light;--paper:#fafaf8;--card:#fff;--ink:#141311;--sub:#5d5a54;--line:#e5e3de;--edge:#d5d2ca;--rose:#141311;--sand:#f0efeb;--plum:#141210;--primary:#141210;--on:#fff;--pale:#e8e6e0;--green:#141311;--green-bg:#e8e6e1;--shadow:#1413111f;--gold:#fff;--kick:#ecd08a;--gold-ink:#141210;--warn:#8f2f1c;--warn-bg:#f9e2da}
-html[data-theme=kiswah] body{background:#e9e8e4}
+html:is([data-theme=kiswah],[data-theme=layl]){color-scheme:light;--paper:#fafaf8;--card:#fff;--ink:#141311;--sub:#5d5a54;--line:#e5e3de;--edge:#d5d2ca;--rose:#141311;--sand:#f0efeb;--plum:#141210;--primary:#141210;--on:#fff;--pale:#e8e6e0;--green:#141311;--green-bg:#e8e6e1;--shadow:#1413111f;--gold:#fff;--kick:#ecd08a;--gold-ink:#141210;--warn:#8f2f1c;--warn-bg:#f9e2da}
+html:is([data-theme=kiswah],[data-theme=layl]) body{background:#e9e8e4}
 html[data-theme=kiswah] .hero{color:#f8efd8;padding-bottom:78px;background:linear-gradient(172deg,#2b251c,#100e0a 74%)}
 html[data-theme=kiswah] .hero.golden{background:linear-gradient(172deg,#33270f,#120e08 74%)}
 html[data-theme=kiswah] .hero.dusk{background:linear-gradient(172deg,#1c1812,#0a0908 74%)}
@@ -578,26 +598,38 @@ html[data-theme=kiswah] .hero .clocks{background:#0d0b07e6;color:#f8efd8;box-sha
 html[data-theme=kiswah] .hero:not(.dusk) .lamps{opacity:.7}
 html[data-theme=kiswah] .almanac{background:linear-gradient(118deg,#14110c,#2b251a);color:#f8efd8;border-bottom:2px solid #d9b25c}
 html[data-theme=kiswah] .almanac .tabs{background:#0b0906b3;box-shadow:inset 0 0 0 1px #4c4024}
-html[data-theme=kiswah] .prayer-lead{background:linear-gradient(118deg,#0f0e0c,#2d2b28);color:#fff}
-html[data-theme=kiswah] .lead-main .kicker{color:#d9d6cf}
-html[data-theme=kiswah] .prayer-lead svg circle{fill:#fff}
-html[data-theme=kiswah] :is(.panel,.bead-card,.prayer-face,.caution-card,.place-card){border-radius:14px}
-html[data-theme=kiswah] :is(.prayer-face,.caution-card,.place-card){box-shadow:0 8px 26px #14131112,inset 0 0 0 1px var(--edge)}
-html[data-theme=kiswah] :is(.fast-next>*,.fast-next .fast-name,.fast-next .fast-clock){background:#141210;color:#fff}
-html[data-theme=kiswah] .fast-next>*+*{box-shadow:0 -1px #141210}
-html[data-theme=kiswah] :is(input,select,textarea){border-color:#928e86}
-html[data-theme=kiswah] .mark span{box-shadow:inset 0 0 0 1.4px #928e86}
-html[data-theme=kiswah] :is(.done,.skipped) .mark span{box-shadow:none}
-html[data-theme=kiswah] .solar-arc path{stroke:#e9e6df}
-html[data-theme=kiswah] .solar-arc path[fill^='#']{fill:#fff;stroke:none}
-html[data-theme=kiswah] .prayers span{background:#fff;box-shadow:inset 0 0 0 1.5px #141210}
-html[data-theme=kiswah] .prayers [aria-pressed=true] span{background:#141210}
-html[data-theme=kiswah] .prayers .missed span{background:#fff;color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
-html[data-theme=kiswah] nav [aria-current] span{background:#141210;color:#fff}
-html[data-theme=kiswah] #status{background:var(--ink);color:#fff}
-html[data-theme=kiswah] dialog::backdrop{background:#0b0a0899}
-html[data-theme=layl] .tabs [aria-pressed=true]{background:var(--gold);color:var(--gold-ink)}
-html[data-theme=layl] .grid [aria-pressed=true] .dot{background:var(--on);filter:none}
+html:is([data-theme=kiswah],[data-theme=layl]) .prayer-lead{background:linear-gradient(118deg,#0f0e0c,#2d2b28);color:#fff}
+html:is([data-theme=kiswah],[data-theme=layl]) :is(.lead-main,.lead-watch) .kicker{color:#d9d6cf}
+html:is([data-theme=kiswah],[data-theme=layl]) .prayer-lead svg circle{fill:#fff}
+html:is([data-theme=kiswah],[data-theme=layl]) :is(.panel,.bead-card,.prayer-face,.caution-card,.place-card){border-radius:14px}
+html:is([data-theme=kiswah],[data-theme=layl]) :is(.prayer-face,.caution-card,.place-card){box-shadow:0 8px 26px #14131112,inset 0 0 0 1px var(--edge)}
+html:is([data-theme=kiswah],[data-theme=layl]) :is(.fast-next>*,.fast-next .fast-name,.fast-next .fast-clock){background:#141210;color:#fff}
+html:is([data-theme=kiswah],[data-theme=layl]) .fast-next>*+*{box-shadow:0 -1px #141210}
+html:is([data-theme=kiswah],[data-theme=layl]) :is(input,select,textarea){border-color:#928e86}
+html:is([data-theme=kiswah],[data-theme=layl]) .mark span{box-shadow:inset 0 0 0 1.4px #928e86}
+html:is([data-theme=kiswah],[data-theme=layl]) :is(.done,.skipped) .mark span{box-shadow:none}
+html:is([data-theme=kiswah],[data-theme=layl]) .solar-arc path{stroke:#e9e6df}
+html:is([data-theme=kiswah],[data-theme=layl]) .solar-arc path[fill^='#']{fill:#fff;stroke:none}
+html:is([data-theme=kiswah],[data-theme=layl]) .prayers span{background:#fff;box-shadow:inset 0 0 0 1.5px #141210}
+html:is([data-theme=kiswah],[data-theme=layl]) .prayers [aria-pressed=true] span{background:#141210}
+html:is([data-theme=kiswah],[data-theme=layl]) .prayers .missed span{background:#fff;color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+html:is([data-theme=kiswah],[data-theme=layl]) nav [aria-current] span{background:#141210;color:#fff}
+html:is([data-theme=kiswah],[data-theme=layl]) #status{background:var(--ink);color:#fff}
+html:is([data-theme=kiswah],[data-theme=layl]) dialog::backdrop{background:#0b0a0899}
+html:is([data-theme=layl],[data-theme=night]) .hero:not(.dusk) .lamps{opacity:.7}
+html:is([data-theme=layl],[data-theme=night]) .almanac .tabs{background:#080d1cb3;box-shadow:inset 0 0 0 1px #4c4a3c}
+html[data-theme=night] :is(.lead-main,.lead-watch) .kicker{color:#d6d4ce}
+html[data-theme=night] .prayer-lead svg circle{fill:#fff}
+html[data-theme=night] .solar-arc path{stroke:#e4e2dc}
+html[data-theme=night] .solar-arc path[fill^='#']{fill:#fff;stroke:none}
+html[data-theme=night] :is(.panel,.bead-card,.prayer-face,.caution-card,.place-card){border-radius:14px}
+html[data-theme=night] :is(.fast-next>*,.fast-next .fast-name,.fast-next .fast-clock){background:#f5f4f1;color:#141311}
+html[data-theme=night] .fast-next>*+*{box-shadow:0 -1px #f5f4f1}
+html[data-theme=night] nav [aria-current] span{background:#f5f4f1;color:#141311}
+html[data-theme=night] .mark span{box-shadow:inset 0 0 0 1.4px #8f8d88}
+html[data-theme=night] :is(.done,.skipped) .mark span{box-shadow:none}
+html[data-theme=night] .tabs [aria-pressed=true]{background:var(--gold);color:var(--gold-ink)}
+html[data-theme=night] .grid [aria-pressed=true] .dot{background:var(--on);filter:none}
 .look-kiswah{background:linear-gradient(172deg,#2b251c,#100e0a 74%)}
 /* Iznik, Zaytun and Ward */
 html[data-theme=iznik]{color-scheme:light;--paper:#f3fafa;--card:#fff;--ink:#12304a;--sub:#4c6577;--line:#d3e6e8;--edge:#b5dcdf;--rose:#1a549f;--sand:#e0f1f2;--plum:#123f7d;--primary:#17509b;--pale:#ffe9df;--green:#0b6468;--green-bg:#d2efee;--shadow:#12304a1c;--gold:#ffc9b8;--kick:#fff0ea;--gold-ink:#5a2016;--warn:#96321f;--warn-bg:#ffe0d6}

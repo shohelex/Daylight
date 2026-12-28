@@ -10,7 +10,10 @@ import android.webkit.JavascriptInterface
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -23,6 +26,30 @@ internal data class LunarDay(val day: Int, val month: Int, val year: Int, val so
     fun tomorrow() = if (day < 29) copy(day=day+1) else null
 }
 internal object MoonFeed {
+    private const val BULLETIN = "https://shohelex.github.io/daylight/moon-bangladesh.txt"
+    private val entry = Regex("(?m)^[ \\t]*(\\d{4})-(\\d{1,2})[ \\t]*=[ \\t]*(\\d{4}-\\d{2}-\\d{2})(?!\\d)")
+    // One line for each month: 1448-08 = 2027-01-10. Bangladesh has begun its months up to two days after Umm al-Qura, never before it.
+    // Any other date is a typing mistake, and the line is left out.
+    fun bulletin(text: String): JSONObject {
+        val list = JSONObject()
+        for (m in entry.findAll(text).toList().takeLast(36)) runCatching {
+            val (year, month, first) = m.destructured
+            val start = LocalDate.from(HijrahDate.of(year.toInt(), month.toInt(), 1))
+            val late = LocalDate.parse(first).toEpochDay() - start.toEpochDay()
+            if (late in 0..2) list.put(year + "-" + month.padStart(2, '0'), first)
+        }
+        return list
+    }
+    fun bulletin() = runCatching { bulletin(fetch(BULLETIN)) }.getOrNull()
+    // Whether the announced months forbid a fast on this day. Null when the month that decides it is not announced.
+    fun forbidden(list: JSONObject, day: LocalDate): Boolean? {
+        for (key in list.keys()) {
+            val n = day.toEpochDay() - LocalDate.parse(list.getString(key)).toEpochDay() + 1
+            if (key.endsWith("-10") && n in -1..3) return n == 1L
+            if (key.endsWith("-12") && n in 8..15) return n in 10..13
+        }
+        return null
+    }
     fun announced(date: LocalDate, text: String): LunarDay {
         val json = JSONObject(text)
         require(json.getString("gregorianDate") == date.format(dayFormat))
@@ -82,11 +109,18 @@ internal object MoonFeed {
         val key=date.format(dayFormat)
         if(bd){
             runCatching { announced(date,fetch("https://bd-hijri-dates.qomarhsn.com/?date=$key")) }.getOrNull()?.let{return it}
-            runCatching { published(date,fetch("https://theislamicinformation.com/islamic-date-today/bangladesh/")) }.getOrNull()?.let{return it}
+            return runCatching { published(date,fetch("https://theislamicinformation.com/islamic-date-today/bangladesh/")) }.getOrNull()
         }
-        return runCatching { calculated(date,fetch("https://api.aladhan.com/v1/gToH/$key?calendarMethod=UAQ")) }.getOrNull()
+        return saudi(date)
     }
+    // HJCoSA follows the announced Saudi months. Plain Umm al-Qura is already on the phone.
+    fun saudi(date: LocalDate) = runCatching {
+        calculated(date,fetch("https://api.aladhan.com/v1/gToH/${date.format(dayFormat)}?calendarMethod=HJCoSA"))
+    }.getOrNull()
 }
+
+// A last check in the future means that the clock was wrong and has been set back. It must not hold up the next one.
+internal fun checkDue(due: Long, last: Long, now: Long) = due>0L && now-due<=86400000L && (due>last || last>now)
 
 // Only timestamps and civil date keys are stored. No coordinates, name, or account data.
 private object MoonSchedule {
@@ -111,6 +145,8 @@ private object MoonSchedule {
         if (old.optBoolean("bd")==plan.optBoolean("bd") && old.has("last")) {
             plan.put("last",old.getLong("last"))
             plan.put("result",old.optJSONObject("result"))
+            plan.put("saudi",old.optJSONObject("saudi"))
+            plan.put("announced",old.optJSONObject("announced"))
             plan.put("ok",old.optBoolean("ok"))
         }
         for(id in 439..440)jobs.cancel(id)
@@ -137,8 +173,15 @@ private object MoonSchedule {
                 .setPersisted(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()
             c.getSystemService(JobScheduler::class.java).schedule(job)
         }
-        if(due==0L || due<=state.optLong("last") || now-due>86400000L)return
-        val day=MoonFeed.query(LocalDate.parse(date),state.optBoolean("bd"))
+        if(!checkDue(due,state.optLong("last"),now))return
+        val bd=state.optBoolean("bd")
+        val day=MoonFeed.query(LocalDate.parse(date),bd)
+        // Bangladesh compares its month with the Saudi date of the day before.
+        val saudi=if(bd)MoonFeed.saudi(LocalDate.parse(date).minusDays(1)) else null
+        if(saudi!=null)state.put("saudi",JSONObject().put("date",LocalDate.parse(date).minusDays(1).toString())
+            .put("day",saudi.day).put("month",saudi.month).put("year",saudi.year))
+        val news=if(bd)MoonFeed.bulletin() else null
+        if(news!=null)state.put("announced",news)
         val prior=state.optJSONObject("result")
         val rank=listOf("calculated","regional","bd")
         if(day!=null && (prior==null || prior.optString("date")!=date ||
@@ -146,10 +189,19 @@ private object MoonSchedule {
             state.put("result",JSONObject().put("date",date).put("day",day.day).put("month",day.month)
                 .put("year",day.year).put("source",day.source).put("checked",now))
         }
-        state.put("last",now).put("ok",day!=null)
+        state.put("last",now).put("ok",day!=null || saudi!=null || news!=null)
         write(c,state)
     }
 }
+// An announcement can come after the queue was made. A Suhoor or Iftar alert then follows the announced month, also while the app is closed.
+internal fun fastingAlert(event: TimeAlert, news: JSONObject?): Boolean {
+    if (event.kind > 1) return true
+    val day = Instant.ofEpochMilli(event.boundary).atZone(ZoneId.of("Asia/Dhaka")).toLocalDate()
+    return news?.let { MoonFeed.forbidden(it, day) }?.not() ?: event.day.isEmpty()
+}
+internal fun moonNews(c: Context): JSONObject? = runCatching {
+    MoonSchedule.read(c).takeIf { it.optBoolean("bd") }?.optJSONObject("announced")
+}.getOrNull()
 class MoonBridge(private val host: MainActivity) {
     private val c=host.applicationContext
     @JavascriptInterface fun status(): String = try {

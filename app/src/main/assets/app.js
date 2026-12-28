@@ -608,6 +608,9 @@ document.addEventListener('change',e=>{if(e.target.id==='scope'){filter=e.target
 function act(a,v){
  const s=today();
  if(a==='profile')return profileForm();
+ if(a==='eid'){const [day,answer]=v.split('|');return answerEid(day,answer==='yes')}
+ if(a==='moon')return answerMoon(v);
+ if(a==='eidUndo')return undoMoon();
  if(a==='look')return lookForm();
  if(googleAction(a)||dhikrAction(a,v)||noteAction(a,v)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
  if(a==='retry')return load();

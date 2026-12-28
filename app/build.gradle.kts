@@ -10,8 +10,8 @@ android {
         applicationId = "app.daylight.planner"
         minSdk = 30
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.8.0"
+        versionCode = 21
+        versionName = "0.9.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

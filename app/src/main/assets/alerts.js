@@ -16,20 +16,25 @@ function salahTimes(day,jamaat=[],jumuah=null){
  })
 }
 let timedCacheKey='',timedCache=[];
+// True when no announcement can change the days without a fast: outside Bangladesh, offline, or with the user's own date for this Eid.
+const eidMonth=m=>[10,12].includes(m.day===30?m.month%12+1:m.month);
+const moonFixed=zone=>!isDhaka(zone)||!moonBridge||!!db.profile?.moonOff||!!hijriOffset(zone)||ownMoons().some(m=>eidMonth(m)&&Math.abs(diff(m.date,today()))<45);
 function timeQueue(a,place,setting,margins,now,days=42){
  if(!hasTiming(a)||!place)return [];
  const local=zoneDate(place.zone,now);
- const cacheKey=JSON.stringify([local,place,setting,margins,a.suhoor,a.iftar,a.solar,a.salah,a.lead,a.jamaat,a.jumuah,days]);
+ const cacheKey=JSON.stringify([local,place,setting,margins,a.suhoor,a.iftar,a.solar,a.salah,a.lead,a.jamaat,a.jumuah,days,moonState()]);
  if(cacheKey!==timedCacheKey){
   const events=[];
   for(let n=-1;n<=days;n++){
    let day;
    try{day=prayerDay(setting,place,shiftPrayerDate(local,n))}catch{continue}
-   for(const [code,name,boundary] of [[0,'suhoor',+day.values[0]],[1,'iftar',+day.values[4]]]){
+   // A day without a fast is still sent to the phone in Bangladesh, marked "if". It stays silent unless a later announcement moves Eid.
+   const off=isBanned(day.local,place.zone),fasting=off&&moonFixed(place.zone)?[]:[[0,'suhoor',+day.values[0]],[1,'iftar',+day.values[4]]];
+   for(const [code,name,boundary] of fasting){
     let expiry=boundary;
     for(const mins of [...(a[name]||[])].sort((x,y)=>x-y)){
      const at=boundary-mins*60000;
-     events.push([at,code,boundary,expiry]);expiry=at
+     events.push(off?[at,code,boundary,expiry,'if']:[at,code,boundary,expiry]);expiry=at
     }
    }
    salahTimes(day,a.jamaat,a.jumuah).forEach(({from,to,jamaat},i)=>{
@@ -153,7 +158,7 @@ function reminderForm(){
    const prefs={...readAlertForm(form),jamaat:readJamaat(form)||[],jumuah:readJumuah(form)},place=reminderPlace();
    if(!hasTiming(prefs)){el.textContent='No Salah, fasting or forbidden time alerts selected.';return}
    if(!place){el.textContent='Choose a location on Today to schedule these alerts.';return}
-   const rows=timeQueue(prefs,place,db.place,db.prayerMargins,Date.now(),2);
+   const rows=timeQueue(prefs,place,db.place,db.prayerMargins,Date.now(),2).filter(e=>e[4]!=='if');
    const at=t=>new Date(t).toLocaleString('en-US',{timeZone:place.zone,weekday:'short',hour:'numeric',minute:'2-digit',hour12:true});
    const called=(i,day)=>i===1&&isFriday(day)?'Jumu’ah':jamaatNames[i];
    const name=([t,k,end,,day])=>k>12?called(k-13,day)+(called(k-13,day)==='Jumu’ah'?'':' jamaat')+(end>t?' · '+Math.round((end-t)/60000)+' min before':''):k>7?called(k-8,day)+(called(k-8,day)==='Jumu’ah'?' time starts':' starts'):k<2?(k?'Iftar':'Suhoor')+' · '+((end-t)/60000)+' min before':solarLabels[Math.floor((k-2)/2)]+(k%2?' ends':' starts');
