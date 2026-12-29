@@ -152,14 +152,14 @@ function reminderForm(){
    const s=row==='jumuah'?own||form.elements.jamaat1.value:own,n=Number(s),out=$(row==='jumuah'?'#jumuahAt':'#jamaatAt'+i);
    if(s===''||!day?.values||!Number.isInteger(n)||n<0||n>180){out.textContent='';return}
    const at=salahTimes(day,jamaatNames.map(()=>n))[i].jamaat;
-   out.textContent=at===null?tr('After its time'):inOrder(new Date(at).toLocaleTimeString(locale,{timeZone:day.place.zone,hour:'numeric',minute:'2-digit'}))
+   out.textContent=at===null?tr('After its time'):inOrder(new Date(at).toLocaleTimeString(locale,{timeZone:day.place.zone,...hourStyle}))
   });
   try{
    const prefs={...readAlertForm(form),jamaat:readJamaat(form)||[],jumuah:readJumuah(form)},place=reminderPlace();
    if(!hasTiming(prefs)){el.textContent=tr('No Salah, fasting or forbidden time alerts selected.');return}
    if(!place){el.textContent=tr('Choose a location on Today to schedule these alerts.');return}
    const rows=timeQueue(prefs,place,db.place,db.prayerMargins,Date.now(),2).filter(e=>e[4]!=='if');
-   const at=t=>inOrder(new Date(t).toLocaleString(locale,{timeZone:place.zone,weekday:'short',hour:'numeric',minute:'2-digit',hour12:true}));
+   const at=t=>inOrder(new Date(t).toLocaleString(locale,{timeZone:place.zone,weekday:'short',...hourStyle}));
    const name=([t,k,end,,day])=>k>12?(k===14&&isFriday(day)?tr('Jumu’ah'):tr('{0} jamaat',jamaatNames[k-13]))+(end>t?' · '+tr('{0} min before',Math.round((end-t)/60000)):''):k>7?(k===9&&isFriday(day)?tr('Jumu’ah time starts'):tr('{0} starts',jamaatNames[k-8])):k<2?(k?tr('Iftar'):tr('Suhoor'))+' · '+tr('{0} min before',(end-t)/60000):tr(k%2?'{0} ends':'{0} starts',solarLabels[Math.floor((k-2)/2)]);
    el.innerHTML='<b>'+(prefs.enabled?tr('Upcoming times'):`${tr('Preview')} · ${tr('reminders off')}`)+'</b>'+
     (rows.length?rows.slice(0,4).map(row=>`<div class="between"><span>${name(row)}</span><strong>${at(row[0])}</strong></div>`).join(''):`<p>${tr('No valid times. Check the location and calculation method.')}</p>`)

@@ -3,7 +3,7 @@
 // when the location changes and when the app returns to the foreground.
 function prayerContext(data,now=Date.now()){
  const {place,local}=data;
- const fmtTime=new Intl.DateTimeFormat(locale,{timeZone:place.zone,hour:'numeric',minute:'2-digit',hour12:true});
+ const fmtTime=new Intl.DateTimeFormat(locale,{timeZone:place.zone,...hourStyle});
  const time=ms=>inOrder(fmtTime.format(ms));
  const relative=ms=>{
   const day=zoneDate(place.zone,ms);

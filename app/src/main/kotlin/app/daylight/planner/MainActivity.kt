@@ -17,6 +17,7 @@ import java.io.ByteArrayInputStream
 private const val ORIGIN = "https://daylight.invalid/"
 private val mime = mapOf("index.html" to "text/html", "app.css" to "text/css", "words.js" to "application/javascript",
     "words-bn.js" to "application/javascript", "words-ar.js" to "application/javascript", "words-ur.js" to "application/javascript", "words-hi.js" to "application/javascript",
+    "words-id.js" to "application/javascript", "words-ms.js" to "application/javascript", "words-tr.js" to "application/javascript", "words-fr.js" to "application/javascript", "words-fa.js" to "application/javascript",
     "catalog.js" to "application/javascript", "volumes.js" to "application/javascript",
     "account.js" to "application/javascript", "local.js" to "application/javascript", "moon.js" to "application/javascript", "reading.js" to "application/javascript",
     "narrations.js" to "application/javascript", "timetable.js" to "application/javascript",

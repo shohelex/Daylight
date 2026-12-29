@@ -1364,4 +1364,5 @@ addWords('ur',{"Fajr":"فجر",
 "Fasting & forbidden times":"روزہ اور ممنوع اوقات",
 "Pop up with the notification sound":"اطلاع کی آواز کے ساتھ پاپ اپ",
 "Salah & jamaat times":"نماز اور جماعت کے اوقات",
-"Pop up and vibrate without a sound":"آواز کے بغیر، پاپ اپ اور وائبریشن"});
+"Pop up and vibrate without a sound":"آواز کے بغیر، پاپ اپ اور وائبریشن",
+"Md Shohel Khan":"Md Shohel Khan"});

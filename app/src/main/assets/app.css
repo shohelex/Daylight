@@ -438,7 +438,7 @@ nav button{min-width:0}nav span{padding:5px 13px}
 .note-card{display:block;text-align:start;padding:13px 2px;border-bottom:1px solid var(--line);font-weight:400}
 .note-card b,.note-card small{display:block;overflow-wrap:anywhere}.note-card small{margin:3px 0}
 .note-card span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;font-size:.93rem;color:var(--sub)}
-@media(max-width:365px){.jamaat-rows label{grid-template-columns:66px 58px auto minmax(66px,1fr);gap:5px}}
+@media(max-width:365px){.jamaat-rows label{grid-template-columns:66px 58px minmax(0,auto) minmax(66px,1fr);gap:5px}.jamaat-rows span{white-space:normal;line-height:1.25}}
 .jamaat-rows .friday{background:var(--green-bg);border-radius:12px;padding:0 8px;margin:4px -8px;border-bottom:0}
 /* Tasbih after Salah */
 .tasbih{display:grid;gap:7px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
@@ -553,7 +553,7 @@ html[data-theme] :is(.lead-watch,.lead-main) small{color:inherit}
 .look-layl{background:linear-gradient(172deg,#22315f,#0e1730 74%)}
 .look-sahar{--paper:#f6f7fd;background:linear-gradient(172deg,#c5cffb,#e4dcf6 55%,#ffe3d0)}
 #lookNote:empty{display:none}
-.hero-actions .jewel[data-act=look]{padding:7px 11px;min-width:42px}
+.hero-actions .jewel:is([data-act=look],[data-act=words]){padding:7px 11px;min-width:42px}
 /* Masjid and Home graph. The two colors keep their meaning in every look. */
 :root{--at-masjid:#2a6fb8;--at-home:#c9722b}
 /* On time and still outstanding keep the same two colors in every look. */
@@ -683,8 +683,10 @@ html[data-theme=ward] #status{background:var(--ink);color:var(--paper)}
 html[data-theme=ward] :is(.prayer-face,.caution-card,.bead-card,.panel,.place-card){border-radius:26px}
 html[data-theme=ward] :is(.prayer-face,.caution-card,.place-card){box-shadow:0 8px 26px #a8325814}
 
-/* Languages. Arabic and Urdu run from right to left; clocks, counters and charts do not. */
-.language-list{gap:9px}
+/* Languages. Arabic, Urdu and Persian run from right to left; clocks, counters and charts do not. */
+.language-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.language-list .language{position:relative;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:62px;padding:7px 16px;text-align:start}
+.language-list .language .icon{position:absolute;top:12px;inset-inline-end:12px}
 .language{justify-content:space-between;min-height:58px;padding:10px 18px;border-radius:16px;background:var(--card,var(--sand));box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
 .language b{display:flex;align-items:center;gap:9px;font-size:1.16rem;font-weight:620;line-height:1.6}.language+.look-list{margin-top:14px}.language small{color:var(--sub)}
 .language[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--primary)}
@@ -695,7 +697,10 @@ html[data-theme=ward] :is(.prayer-face,.caution-card,.place-card){box-shadow:0 8
 [dir=rtl] :is(input,textarea){unicode-bidi:plaintext;text-align:start}
 [dir=rtl] :is(input[type=date],input[type=time],input[type=email],input[type=number]){text-align:end}
 /* These scripts are taller than Latin, and Arabic letters join, so they get more height and no letter spacing. */
-html:not([lang=en]) *{letter-spacing:0}
-html:not([lang=en]) .onboard .hero{padding-bottom:124px}
+html:not([data-latin]) *{letter-spacing:0}
+html:not([data-latin]) .onboard .hero{padding-bottom:124px}
 [lang=bn] .lead-watch .digits{font-size:1.2rem}
-html:not([lang=en]) :is(h1,h2,h3,.lead-label,.kicker,button,small,.place-stats strong){line-height:1.45}
+html:not([data-latin]) :is(h1,h2,h3,.lead-label,.kicker,button,small,.place-stats strong){line-height:1.45}
+@media(max-width:365px){[lang=fr] nav button{font-size:.63rem}}
+/* The tabs of the Qaza balance lie on the page, so the chosen one takes the main colour in every look. */
+html[data-theme] .qtabs [aria-pressed=true]{background:var(--primary);color:var(--on)}

@@ -23,7 +23,7 @@ internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, v
     val places get() = if (jumuah) listOf("Prayed Jumu’ah" to "masjid", "Prayed Dhuhr" to "home")
         else listOf("Prayed at Masjid" to "masjid", "Prayed at Home" to "home")
     fun message(now: Long, zone: ZoneId, words: Words = Words.English): Pair<String, String> {
-        val clock = DateTimeFormatter.ofPattern("h:mm a", words.locale).withZone(zone)
+        val clock = DateTimeFormatter.ofPattern(words.timePattern, words.locale).withZone(zone)
         val time = words.clock(clock.format(Instant.ofEpochMilli(boundary)))
         fun name(i: Int) = words.say(if (jumuah) "Jumu’ah" else salahNames[i])
         if (kind < 2) {

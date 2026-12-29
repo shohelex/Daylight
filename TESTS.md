@@ -1,5 +1,13 @@
 # Daylight checks
 
+## 0.11.0 checks
+
+- The Android release build passed all 39 Kotlin tests. The signed APK uses version code 23 and the same certificate as 0.10.0. All JavaScript and browser checks passed. Thirty-six English pages and sheets were compared with 0.9.0: their texts are the same apart from the language buttons.
+- The [language tests](tests/language-ui.cjs) now cover all nine translations at 390 and 320 px. In the languages with Latin letters they look for English texts that have a translation and for common English words. They also check the 24-hour clock of Indonesian, Turkish, French and Persian, and the search without accents.
+- On the Android 16 emulator, 0.11.0 was installed over 0.10.0. It kept Bangla and the saved location and did not ask for the language again. The globe opened the ten languages. Real Salah alerts came in Turkish and Persian, with their buttons and a 24-hour time.
+- In Bangla, a real Fajr alert came at 5:19:00 as a pop-up and vibrated for 1.3 seconds, without a sound, as intended. The test reminder rang with the alarm sound and vibrated on a locked screen. Both were read from Android’s own records with 0.10.0.
+- The translations are not reviewed by native speakers. A physical phone remains a separate acceptance check.
+
 ## 0.10.0 checks
 
 - The Android release build passed all 38 Kotlin tests. The signed APK uses version code 22 and the same certificate as 0.9.0. All JavaScript and browser checks passed. Thirty-six English pages and sheets were compared with 0.9.0: only the new Language buttons differ.

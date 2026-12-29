@@ -25,7 +25,7 @@ const btn=(a,html,c='',v='',attrs='')=>`<button type="button" class="${c}" data-
 const ib=(a,id,title,v='')=>btn(a,icon(id),'icon',v,`aria-label="${esc(title)}"`);
 const fmt=(s,opts={weekday:'short',month:'short',day:'numeric'})=>date(s).toLocaleDateString(locale,opts);
 const short=s=>s?fmt(s,{month:'short',day:'numeric'}):tr('No date');
-const clock=t=>!t?tr('All day'):inOrder(new Date(2000,0,1,+t.slice(0,2),+t.slice(3,5)).toLocaleTimeString(locale,{hour:'numeric',minute:'2-digit',hour12:true})).replace(' ',' ');
+const clock=t=>!t?tr('All day'):inOrder(new Date(2000,0,1,+t.slice(0,2),+t.slice(3,5)).toLocaleTimeString(locale,{...hourStyle})).replace(' ',' ');
 const bar=(title,action='')=>`<div class="bar"><h2>${title}</h2>${action}</div>`;
 const addButton=()=>btn('add',`${icon('add')} ${tr('Add')}`,'primary');
 const heading=(title,kicker,action)=>`<div class="almanac"><div class="between"><div><div class="kicker">${kicker}</div><h1>${title}</h1></div>${action}</div></div>`;
@@ -619,7 +619,7 @@ function act(a,v){
  if(a==='page'){if(v==='today'&&page==='today')main.scrollTop=0;return go(v)}
  if(a==='developer'){
   const link=native?'':'target="_blank"';
-  return modal(tr('Developed by'),`<div class="developer-card">${art}<div class="kicker">${'Daylight'}</div><h3>${'Md Shohel Khan'}</h3></div>
+  return modal(tr('Developed by'),`<div class="developer-card">${art}<div class="kicker" lang="en">${'Daylight'}</div><h3>${tr('Md Shohel Khan')}</h3></div>
    <a class="contact" href="mailto:shohel.expo@gmail.com" rel="noreferrer"><span><small>${tr('Email')}</small>${'shohel.expo@gmail.com'}</span>${icon('right')}</a>
    <a class="contact" href="https://github.com/shohelex" rel="noopener noreferrer" ${link}><span><small>${'GitHub'}</small>${'github.com/shohelex'}</span>${icon('right')}</a>`);
  }

@@ -1544,4 +1544,5 @@ addWords('ar',{"Fajr":"الفجر",
 "Fasting & forbidden times":"الصيام وأوقات النهي",
 "Pop up with the notification sound":"تظهر على الشاشة مع صوت الإشعارات",
 "Salah & jamaat times":"أوقات الصلاة والجماعة",
-"Pop up and vibrate without a sound":"تظهر على الشاشة وتهتز دون صوت"});
+"Pop up and vibrate without a sound":"تظهر على الشاشة وتهتز دون صوت",
+"Md Shohel Khan":"Md Shohel Khan"});

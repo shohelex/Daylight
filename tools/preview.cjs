@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const assets=path.resolve(__dirname,'../app/src/main/assets');
 const read=f=>fs.readFileSync(path.join(assets,f),'utf8').replaceAll('\r\n','\n');
-const code=[read('model.js'),read('app.js'),read('adhan.js'),read('prayers.js'),read('care.js'),...['catalog','volumes','account','local','narrations','reading','timetable','history','alerts','tasbeeh','notes','themes','moon','words','words-bn','words-ar','words-ur','words-hi'].map(x=>read(x+'.js'))];
+const code=[read('model.js'),read('app.js'),read('adhan.js'),read('prayers.js'),read('care.js'),...['catalog','volumes','account','local','narrations','reading','timetable','history','alerts','tasbeeh','notes','themes','moon','words','words-bn','words-ar','words-ur','words-hi','words-id','words-ms','words-tr','words-fr','words-fa'].map(x=>read(x+'.js'))];
 const style=read('app.css');
 function hash(s){return "'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'"}
 let src=read('index.html').replace("script-src 'self'","script-src "+code.map(hash).join(' '))

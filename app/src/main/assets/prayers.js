@@ -77,7 +77,7 @@ function prayerDay(setting,place,local,library=adhan){
 }
 function timesFor(setting,place,now=new Date(),library=adhan){
  const local=zoneDate(place.zone,now),day=prayerDay(setting,place,local,library);
- const time=new Intl.DateTimeFormat(locale,{timeZone:place.zone,hour:'numeric',minute:'2-digit',hour12:true});
+ const time=new Intl.DateTimeFormat(locale,{timeZone:place.zone,...hourStyle});
  const times=day.values.map(v=>inOrder(time.format(v)));
  const next=day.values.findIndex((v,i)=>i!==1&&v>now);
  let nextTime=times[next];

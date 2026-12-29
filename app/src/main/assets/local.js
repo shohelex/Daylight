@@ -190,7 +190,7 @@ const hijriMonths=[tr('Muharram'),tr('Safar'),tr('Rabi al-Awwal'),tr('Rabi al-Th
 const arabicMonths=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
 function localHeader(data=schedule()){
  const now=new Date(),zone=data?.place?.zone||deviceZone();
- const days=calendarDays(now,zone,data),fmtTime=style=>inOrder(now.toLocaleTimeString(style,{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true}));
+ const days=calendarDays(now,zone,data),fmtTime=style=>inOrder(now.toLocaleTimeString(style,{timeZone:zone,...(style===locale?hourStyle:{hour:'numeric',minute:'2-digit',hour12:true})}));
  const hour=Number(now.toLocaleTimeString('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).slice(0,2));
  // Night lasts until Fajr, or 5 AM without a timetable. Before 3 AM is never morning, even where Fajr is earlier.
  const night=hour<3||(days.solar&&data.values[0]<data.sunrise?now<data.values[0]:hour<5);
@@ -200,12 +200,12 @@ function localHeader(data=schedule()){
  const digits=arabic?String:num,hijriText=digits(lunarDay.day)+' '+months[lunarDay.month-1]+' '+digits(lunarDay.year);
  const moon=arabic?hijriText.replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x])+' هـ':tr('{0} AH',hijriText);
  const name=String(db.profile?.name||google.name||'').slice(0,32),greeting=night||hour>=17?tr('Good evening'):hour<12?tr('Good morning'):tr('Good afternoon');
- return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','',`aria-label="${tr('Location and prayer settings')}"`)}</div><div class="hero-actions">${btn('look',icon('look'),'jewel','',`aria-label="${tr('Appearance')}"`)}${btn('backup',`${icon('cloud')} ${tr('Backup')}`,'jewel')}</div></div>
+ return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','',`aria-label="${tr('Location and prayer settings')}"`)}</div><div class="hero-actions">${btn('words',icon('globe'),'jewel','',`aria-label="${languageLabel()}"`)}${btn('look',icon('look'),'jewel','',`aria-label="${tr('Appearance')}"`)}${btn('backup',`${icon('cloud')} ${tr('Backup')}`,'jewel')}</div></div>
  ${btn('profile',`<h1>${name?tr('{0}, {1}!',greeting,esc(name)):greeting}</h1>${icon('edit')}`,'salute','',`aria-label="${tr('Edit greeting and Hijri date')}"`)}
  <div class="clocks">
  <div><span>${now.toLocaleDateString(lang==='en'?'en-GB':locale,{timeZone:zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><b>${fmtTime(locale)}</b></div>
  <div lang="bn"><span>${banglaDate(days.bangla)}</span><b>${fmtTime('bn-BD-u-nu-beng').replace(/\s*(AM|PM)/i,'')+' '+(hour<5?'রাত':hour<12?'সকাল':hour<15?'দুপুর':hour<18?'বিকেল':hour<20?'সন্ধ্যা':'রাত')}</b></div>
- <div><span lang="${arabic?'ar':lang}" dir="${arabic||['ar','ur'].includes(lang)?'rtl':'ltr'}">${published?'':'≈ '}${moon}</span><b lang="ar" dir="rtl">${fmtTime('ar-EG-u-nu-arab')}</b></div>
+ <div><span lang="${arabic?'ar':lang}" dir="${arabic||rtl?'rtl':'ltr'}">${published?'':'≈ '}${moon}</span><b lang="ar" dir="rtl">${fmtTime('ar-EG-u-nu-arab')}</b></div>
  <small>${days.solar&&lunarDay.source!=='estimate'?moonLabel(lunarDay.source):''}</small>${days.solar?'':`<small>${tr('Set location for sunrise and sunset dates')}</small>`}</div>`;
 }
 const hijriToday=()=>{const data=schedule();return calendarDays(new Date(),data?.place?.zone||deviceZone(),data).hijri};

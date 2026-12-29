@@ -7,7 +7,10 @@ import java.util.Locale
 /** The language of alarms and notifications. It reads the same word lists as the page, with the English text as the key. */
 internal class Words(val code: String, private val list: JSONObject?) {
     val locale: Locale = if (list == null) Locale.ENGLISH else Locale.forLanguageTag(code)
-    private val numerals = when (code) { "bn" -> "০১২৩৪৫৬৭৮৯"; "ar" -> "٠١٢٣٤٥٦٧٨٩"; else -> null }
+    private val numerals = when (code) { "bn" -> "০১২৩৪৫৬৭৮৯"; "ar" -> "٠١٢٣٤٥٦٧٨٩"; "fa" -> "۰۱۲۳۴۵۶۷۸۹"; else -> null }
+
+    /** 5:20 PM, or 17:20 where people write it so. The page does the same. */
+    val timePattern = when (code) { "id" -> "HH.mm"; "tr", "fr", "fa" -> "HH:mm"; else -> "h:mm a" }
 
     fun say(text: String, vararg values: Any): String {
         val said = when (val found = list?.opt(text)) {
@@ -28,7 +31,8 @@ internal class Words(val code: String, private val list: JSONObject?) {
     // The plural form of a whole number, as in the page (Intl.PluralRules).
     private fun plural(n: Long) = when {
         code == "ar" -> when { n == 0L -> "zero"; n == 1L -> "one"; n == 2L -> "two"; n % 100 in 3..10 -> "few"; n % 100 >= 11 -> "many"; else -> "other" }
-        n == 1L || n == 0L && code != "ur" -> "one"
+        code == "id" || code == "ms" -> "other"
+        n == 1L || n == 0L && code !in listOf("en", "ur", "tr") -> "one"
         else -> "other"
     }
 
@@ -37,7 +41,7 @@ internal class Words(val code: String, private val list: JSONObject?) {
 
     companion object {
         val English = Words("en", null)
-        val codes = listOf("en", "bn", "ar", "ur", "hi")
+        val codes = listOf("en", "bn", "ar", "ur", "hi", "id", "ms", "tr", "fr", "fa")
         @Volatile private var last = English
 
         /** The part between the first and the last brace of a word list is JSON. */

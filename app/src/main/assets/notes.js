@@ -4,8 +4,8 @@ const noteTopics={'':tr('General'),salah:tr('Salah'),quran:tr('Quran'),dhikr:tr(
 let notesView='notes',noteDraft=null,noteQuery='';
 const noteTitle=n=>n.title||n.text.trim().split('\n')[0].slice(0,80);
 function noteRows(){
- const plain=s=>s.normalize('NFC').toLowerCase(),words=plain(noteQuery.trim());
- const list=(db.notes||[]).filter(n=>!words||plain(n.title+' '+n.text+' '+noteTopics[n.topic]).includes(words))
+ const words=fold(noteQuery.trim());
+ const list=(db.notes||[]).filter(n=>!words||fold(n.title+' '+n.text+' '+noteTopics[n.topic]).includes(words))
   .sort((a,b)=>b.day.localeCompare(a.day)||b.at-a.at);
  return list.map(n=>btn('note',`<b>${esc(noteTitle(n))}</b><small>${fmt(n.day,{day:'numeric',month:'short',year:'numeric'})} · ${noteTopics[n.topic]}</small>${n.title||n.text.trim().includes('\n')||n.text.length>80?`<span>${esc(n.text)}</span>`:''}`,'note-card full',n.id)).join('')||
   (words?`<p class="small">${tr('No matching notes.')}</p>`:`<div class="empty"><h3>${tr('Write your first note')}</h3><p>${tr('Keep what you learned, a dua to remember or how your practice is going.')}</p>${btn('note',tr('Write a note'),'soft')}</div>`)

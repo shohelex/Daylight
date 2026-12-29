@@ -2,7 +2,7 @@
 let readingView=null,loadedPart='',loadedRows=[],playing='',playChapter=0,readRequest=0;
 const audioBridge=window.DaylightAudio;
 // Arabic and Urdu readers know the surahs by their Arabic names.
-const surahName=c=>['ar','ur'].includes(lang)?c.name:tr(c.transliteration);
+const surahName=c=>rtl?c.name:tr(c.transliteration);
 const readName=k=>k[0]==='q'?surahName(catalog.chapters[Number(k.slice(1))-1]):tr(catalog.books[Number(k.slice(1))].name);
 const lengthOf=k=>k[0]==='q'?catalog.chapters[Number(k.slice(1))-1].total_verses:k[0]==='e'?catalog.books[+k.slice(1)].english:catalog.books[Number(k.slice(1))].count;
 const readKind=k=>k[0]==='q'?tr('Ayah'):tr('Hadith');
@@ -125,7 +125,7 @@ function libraryPage(){
  <article class="reader panel stack">${paired?`<p lang="en" dir="ltr">${esc(row[2])}</p><aside class="study-note"><strong>${tr('Reading note')}</strong><p>${esc(studyNote(k,row))}</p><small>${'Daylight'} · ${tr('Context for study, not a ruling')}</small></aside>
  ${row[3]?`<details><summary>${tr('Arabic narration')}</summary><p class="arabic" lang="ar" dir="rtl">${esc(row[3])}</p></details>`:`<small>${tr('No matching Arabic text in this edition.')}</small>`}`:`<p class="arabic" lang="ar" dir="rtl">${esc(q?row[0]:row)}</p>`}
  ${q&&translit?`<p class="latin" dir="ltr">${esc(row[1])}</p>`:''}
- ${q&&['en','both'].includes(mode)?`<p lang="en" dir="ltr">${esc(row[2])}</p><small>${'Marmaduke Pickthall'} · 1930</small>`:''}
+ ${q&&['en','both'].includes(mode)?`<p lang="en" dir="ltr">${esc(row[2])}</p><small>${'Marmaduke Pickthall'} · ${num(1930)}</small>`:''}
  ${q&&['bn','both'].includes(mode)?`<p lang="bn" dir="ltr">${esc(row[3])}</p>${row[4]?`<details><summary>টীকা</summary><p lang="bn" dir="ltr">${esc(row[4]).replace(/&lt;\/?b&gt;/g,'')}</p></details>`:''}<small>${tr('Abu Bakr Zakaria')} · ${'QuranEnc 1.1.1'}</small>`:''}
  </article><div class="reader-nav">${btn('prev',icon('left'),'soft','',n===1?`disabled aria-label="${tr('Previous')}"`:`aria-label="${tr('Previous')}"`)}
  ${btn('readDone',marked?`${icon('repeat')} ${tr('Read again')}`:tr('Mark read'),'primary')}
@@ -235,7 +235,7 @@ function libraryAction(a,v){
 }
 document.addEventListener('input',e=>{
  if(e.target.id!=='surahSearch')return;
- const bare=s=>s.normalize('NFC').toLowerCase().replace(/[\s’'-]/g,''),query=bare(plainDigits(e.target.value.trim()));
+ const bare=s=>fold(s).replace(/[\s’'-]/g,''),query=bare(plainDigits(e.target.value.trim()));
  $('#surahs').classList.toggle('results',!!query);
  [...$('#surahs').children].forEach((row,i)=>row.hidden=/^\d+$/.test(query)?String(i+1)!==query:!bare(row.textContent+catalog.chapters[i].transliteration).includes(query))
 });

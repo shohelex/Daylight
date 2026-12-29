@@ -11,11 +11,22 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
 </p>
 
-**Daylight 0.10.0 · Android 11 and newer**
+**Daylight 0.11.0 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.11.0
+
+- **Five more languages.** Indonesian, Malay (Melayu), Turkish (Türkçe), French (Français) and Persian (فارسی) join English, Bangla, Arabic, Urdu and Hindi. Persian runs from right to left and uses its own digits.
+- **A globe on Today.** The language is now one tap away, beside the palette. It is also still under **Appearance** and at the end of Today.
+- **The clock people use.** Indonesian, Turkish, French and Persian write 17:20, on the screen and in the alerts. The other languages keep 5:20 PM.
+- **Easier search.** Surahs and notes are found without accents, and with the Arabic, Urdu or Persian form of a letter.
+- **Better Bangla.** Every Bangla text was read again, and 67 were corrected.
+- **Qaza balance.** The chosen tab, **By history** or **Manual counts**, had white text on a white button. It can be read again in every look.
+- Dates follow the Gregorian and Hijri calendars in every language. The Iranian solar calendar is not included. Quran translations stay English and Bangla, and the hadith collections stay in English and Arabic.
+- The translations have not been reviewed by native speakers yet. Corrections are welcome in the `words-*.js` file of each language.
 
 ## Changes in 0.10.0
 

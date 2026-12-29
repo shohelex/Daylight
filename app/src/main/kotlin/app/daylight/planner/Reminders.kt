@@ -146,7 +146,7 @@ private object Alerts {
         val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         val end = local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli()
         val words = Words.of(c)
-        val clock = words.clock(entry.time.format(DateTimeFormatter.ofPattern("h:mm a", words.locale)))
+        val clock = words.clock(entry.time.format(DateTimeFormatter.ofPattern(words.timePattern, words.locale)))
         fun builder() = Notification.Builder(c, ITEMS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open).setAutoCancel(true)
