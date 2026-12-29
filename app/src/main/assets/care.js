@@ -1,6 +1,6 @@
 'use strict';
 const alerts=window.DaylightAlerts, cloud=window.DaylightBackup;
-const stateLabel={unlogged:'Not logged',offered:'Offered on time',missed:'Missed · in Qaza',later:'Add later',madeUp:'Made up'};
+const stateLabel={unlogged:tr('Not logged'),offered:tr('Offered on time'),missed:`${tr('Missed')} · ${tr('in Qaza')}`,later:tr('Add later'),madeUp:tr('Made up')};
 let reviewCache='',reviewDates={},lastAlertPlan='',alertError=false;
 function timeForClock(day,clock){
  return +new Date(day+'T'+clock+':00');
@@ -63,24 +63,24 @@ function needsReview(){
 }
 function reviewStrip(){
  const due=needsReview(),later=Object.values(db.reviews||{}).filter(r=>r.state==='later'&&r.remindAt>Date.now()).length;
- const title=due.length?due.length+' to review':later?later+' saved for later':'Review prayers';
- return `<div class="between reviews">${btn('review',icon('calendar')+title,'text')}${btn('alerts',icon('bell')+(alertTrouble().length?' Reminders need attention':' Reminders'),'text')}</div>`;
+ const title=due.length?tr('{0} to review',due.length):later?tr('{0} saved for later',later):tr('Review prayers');
+ return `<div class="between reviews">${btn('review',icon('calendar')+title,'text')}${btn('alerts',icon('bell')+(alertTrouble().length?` ${tr('Reminders need attention')}`:` ${tr('Reminders')}`),'text')}</div>`;
 }
 function reviewForm(day=today(),note=''){
  const {sunnah,nafl}=extras(db.logs[day]);
  const status=prayers.map((_,i)=>{
   const key=dateId(day,i),state=reviewState(db,day,i),rec=db.reviews?.[key];
-  const later=state==='later'?' · '+new Date(rec.remindAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  const later=state==='later'?' · '+inOrder(new Date(rec.remindAt).toLocaleTimeString(phoneLocale,{hour:'numeric',minute:'2-digit'})):'';
   const on=prayerOn(db,day,i);
-  return btn('reviewOne',`<span class="grow">${on.name} · ${on.units} rakats</span><small>${prayerStatus(db,day,i)}${later}</small>${icon('right')}`,'full left prayer-review '+state,key)
+  return btn('reviewOne',`<span class="grow">${on.name} · ${tr('{0} rakats',on.units)}</span><small>${prayerStatus(db,day,i)}${later}</small>${icon('right')}`,'full left prayer-review '+state,key)
  }).join('');
  const earlier=needsReview().filter(k=>!k.startsWith(day+'|')).sort().reverse();
- modal('Review prayers',`<label>Prayer date<input type="date" name="reviewDay" min="1900-01-01" max="${today()}" value="${day}"></label>
- <p class="small">If you prayed on time, choose the prayer and check Fard or Witr now. Logging later never creates Qaza.</p>
+ modal(tr('Review prayers'),`<label>${tr('Prayer date')}<input type="date" name="reviewDay" min="1900-01-01" max="${today()}" value="${day}"></label>
+ <p class="small">${tr('If you prayed on time, choose the prayer and check Fard or Witr now. Logging later never creates Qaza.')}</p>
  ${note?`<p class="small" role="status">${esc(note)}</p>`:''}
- <div>${status}${btn('extra',`<span class="grow">Sunnah & Nawafil</span><small>${sunnah||nafl?sunnah+' Sunnah · '+nafl+' Nafl':'Not logged'}</small>${icon('right')}`,'full left prayer-review'+(sunnah||nafl?' offered':''),day)}</div>
- ${earlier.length?`<h3>Other dates to review</h3>${earlier.map(k=>reviewLink(k)).join('')}`:''}
- ${btn('alerts','Reminder settings','soft')}`);
+ <div>${status}${btn('extra',`<span class="grow">${tr('Sunnah & Nawafil')}</span><small>${sunnah||nafl?`${tr('{0} Sunnah',sunnah)} · ${tr('{0} Nafl',nafl)}`:tr('Not logged')}</small>${icon('right')}`,'full left prayer-review'+(sunnah||nafl?' offered':''),day)}</div>
+ ${earlier.length?`<h3>${tr('Other dates to review')}</h3>${earlier.map(k=>reviewLink(k)).join('')}`:''}
+ ${btn('alerts',tr('Reminder settings'),'soft')}`);
  const field=$('[name=reviewDay]');
  field.onchange=()=>{if(field.value&&field.validity.valid)reviewForm(field.value)};
 }
@@ -91,8 +91,8 @@ function reviewLink(k){
 function linkedMisses(){
  const missed=Object.keys(db.reviews||{}).filter(k=>db.reviews[k].state==='missed').sort();
  if(!missed.length)return '';
- return `<section class="panel"><h3>Confirmed misses · ${missed.length}</h3><p class="small">Included in the balance above. Tap a date to log a make-up or correct the entry.</p>
- ${missed.slice(0,3).map(reviewLink).join('')}${missed.length>3?btn('review','See all','text'):''}</section>`;
+ return `<section class="panel"><h3>${tr('Confirmed misses')} · ${nfmt(missed.length)}</h3><p class="small">${tr('Included in the balance above. Tap a date to log a make-up or correct the entry.')}</p>
+ ${missed.slice(0,3).map(reviewLink).join('')}${missed.length>3?btn('review',tr('See all'),'text'):''}</section>`;
 }
 function refreshReview(){
  const box=$('#review-strip');if(db&&box)box.innerHTML=reviewStrip();
@@ -111,50 +111,50 @@ window.refreshChecks=()=>{
   if(day&&day<=today()){go('today');prayerForm(day,+i,place)}
  }
 };
-const adhkarRows=[['kursi','Ayatul Kursi','1×'],['tasbih','SubhanAllah · Alhamdulillah · Allahu Akbar','33 · 33 · 34'],['ainni','Allahumma a’inni ‘ala dhikrika…','3×'],['quls','Al-Ikhlas · Al-Falaq · An-Nas','']];
+const adhkarRows=[['kursi',tr('Ayatul Kursi'),num('1×')],['tasbih',`${tr('SubhanAllah')} · ${tr('Alhamdulillah')} · ${tr('Allahu Akbar')}`,'33 · 33 · 34'],['ainni',tr('Allahumma a’inni ‘ala dhikrika…'),num('3×')],['quls',`${tr('Al-Ikhlas')} · ${tr('Al-Falaq')} · ${tr('An-Nas')}`,'']];
 const adhkarText=`<p class="arabic" lang="ar" dir="rtl" id="kursiText"></p>
  <p class="arabic" lang="ar" dir="rtl">سُبْحَانَ اللَّهِ · الْحَمْدُ لِلَّهِ · اللَّهُ أَكْبَرُ</p>
  <p class="arabic" lang="ar" dir="rtl">اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ</p>
- <p>Allahumma a’inni ‘ala dhikrika wa shukrika wa husni ‘ibadatik</p>
- <small>O Allah, help me in remembering You, in giving You thanks, and worshipping You well. · Sunan Abi Dawud 1522</small>
+ <p>${tr('Allahumma a’inni ‘ala dhikrika wa shukrika wa husni ‘ibadatik')}</p>
+ <small>${tr('O Allah, help me in remembering You, in giving You thanks, and worshipping You well.')} · ${tr('Sunan Abi Dawud 1522')}</small>
  <p class="arabic" lang="ar" dir="rtl" id="qulsText"></p>
- <small>Quran 112, 113 and 114 · after every prayer, Sunan Abi Dawud 1523 · three times morning and evening, 5082</small>`;
+ <small>${tr('Quran 112, 113 and 114')} · ${tr('after every prayer, Sunan Abi Dawud 1523')} · ${tr('three times morning and evening, 5082')}</small>`;
 function prayerForm(s,index,chosen=''){
  const log=db.logs[s]||{},name=prayers[index],related=relatedRows[index],k=dateId(s,index);
  const prior=reviewState(db,s,index),rec=db.reviews?.[k],locked=prior==='madeUp';
- const mainLabel=index===5?'Witr':'Fard',info=log.timing?.[index];
+ const mainLabel=index===5?tr('Witr'):tr('Fard'),info=log.timing?.[index];
  const doneDay=locked?db.qaza.find(x=>x.id===rec.id)?.day:null;
- const row=(id,label,n,checked)=>`<label class="checkline prayer-check"><input type="checkbox" name="part" value="${id}" ${checked?'checked':''} ${locked&&id==='main'?'disabled':''}><span class="grow">${label}</span><b>${n} rakats</b></label>`;
+ const row=(id,label,n,checked)=>`<label class="checkline prayer-check"><input type="checkbox" name="part" value="${id}" ${checked?'checked':''} ${locked&&id==='main'?'disabled':''}><span class="grow">${label}</span><b>${tr('{0} rakats',n)}</b></label>`;
  // A Friday form holds the rows of Jumu’ah and of Dhuhr, and shows one set.
  const friday=index===1&&isFriday(s)&&!locked,was=isJumuah(log);
  const optional=before=>routine.filter(([id])=>related.includes(id)&&id.endsWith('Before')===before&&(friday||!id.startsWith('jumuah')))
-  .map(([id,,n,kind])=>row(id,kind+(before?' before':' after'),n,log.checked?.includes(id))).join('');
+  .map(([id,,n,kind])=>row(id,before?tr('{0} before',tr(kind)):tr('{0} after',tr(kind)),n,log.checked?.includes(id))).join('');
  modal(name,`<div class="between"><small>${fullDate(s)}</small><strong id="partTotal" aria-live="polite"></strong></div>
- ${friday?`<fieldset class="offered-at"><legend>Friday prayer</legend><div class="pair">
- <label class="status-option"><input type="checkbox" name="friday" value="jumuah" ${was?'checked':''}>Jumu’ah · Masjid</label>
- <label class="status-option"><input type="checkbox" name="friday" value="dhuhr" ${!was&&(log[1]||info)?'checked':''}>Dhuhr instead</label></div>
- <small>Jumu’ah is 2 rakats in jamaat at the Masjid. If you miss it, pray Dhuhr, 4 rakats.</small></fieldset>`:''}
- ${index<5?`<fieldset class="offered-at" id="whereOffered"><legend>Where did you pray?</legend><div class="pair">
- <label class="status-option"><input type="checkbox" name="place" value="masjid" ${log.at?.[index]==='masjid'?'checked':''}>Masjid · jamaat</label>
- <label class="status-option"><input type="checkbox" name="place" value="home" ${log.at?.[index]==='home'?'checked':''}>Home</label></div>
- <small>A jamaat at a hospital, workplace or anywhere else counts as Masjid.</small></fieldset>`:''}
- <div class="parts">${optional(true)}${row('main',mainLabel+' · on time',units[index],!!log[index]&&!info)}${optional(false)}</div>
- ${locked?`<div class="panel">Made up as Qaza. ${btn('undo','Undo make-up','text',rec.id)}</div>`:`<div class="pair">
- <label class="status-option"><input type="checkbox" name="later" ${prior==='later'?'checked':''}>Add later</label>
- <label class="status-option"><input type="checkbox" name="missed" ${prior==='missed'?'checked':''}>${friday?'Missed both':'Missed'}</label></div>
- <label id="delayBox" hidden>Remind me in<select name="delay">${options([['5','5 minutes'],['15','15 minutes'],['30','30 minutes'],['60','1 hour'],['120','2 hours']],'30')}</select></label>`}
- <label class="checkline status-option"><input type="checkbox" name="prayedLater" ${info||locked?'checked':''} ${locked?'disabled':''}>${friday?'I prayed Dhuhr later':'I prayed later'} · ${units[index]} rakats</label>
+ ${friday?`<fieldset class="offered-at"><legend>${tr('Friday prayer')}</legend><div class="pair">
+ <label class="status-option"><input type="checkbox" name="friday" value="jumuah" ${was?'checked':''}>${tr('Jumu’ah')} · ${tr('Masjid')}</label>
+ <label class="status-option"><input type="checkbox" name="friday" value="dhuhr" ${!was&&(log[1]||info)?'checked':''}>${tr('Dhuhr instead')}</label></div>
+ <small>${tr('Jumu’ah is 2 rakats in jamaat at the Masjid. If you miss it, pray Dhuhr, 4 rakats.')}</small></fieldset>`:''}
+ ${index<5?`<fieldset class="offered-at" id="whereOffered"><legend>${tr('Where did you pray?')}</legend><div class="pair">
+ <label class="status-option"><input type="checkbox" name="place" value="masjid" ${log.at?.[index]==='masjid'?'checked':''}>${tr('Masjid')} · ${tr('jamaat')}</label>
+ <label class="status-option"><input type="checkbox" name="place" value="home" ${log.at?.[index]==='home'?'checked':''}>${tr('Home')}</label></div>
+ <small>${tr('A jamaat at a hospital, workplace or anywhere else counts as Masjid.')}</small></fieldset>`:''}
+ <div class="parts">${optional(true)}${row('main',`${mainLabel} · ${tr('on time')}`,units[index],!!log[index]&&!info)}${optional(false)}</div>
+ ${locked?`<div class="panel">${tr('Made up as Qaza.')} ${btn('undo',tr('Undo make-up'),'text',rec.id)}</div>`:`<div class="pair">
+ <label class="status-option"><input type="checkbox" name="later" ${prior==='later'?'checked':''}>${tr('Add later')}</label>
+ <label class="status-option"><input type="checkbox" name="missed" ${prior==='missed'?'checked':''}>${friday?tr('Missed both'):tr('Missed')}</label></div>
+ <label id="delayBox" hidden>${tr('Remind me in')}<select name="delay">${options([['5',tr('5 minutes')],['15',tr('15 minutes')],['30',tr('30 minutes')],['60',tr('1 hour')],['120',tr('2 hours')]],'30')}</select></label>`}
+ <label class="checkline status-option"><input type="checkbox" name="prayedLater" ${info||locked?'checked':''} ${locked?'disabled':''}>${friday?tr('I prayed Dhuhr later'):tr('I prayed later')} · ${tr('{0} rakats',units[index])}</label>
  <fieldset class="stack" id="whenOffered" hidden disabled>
- <label>When did you pray?<select name="timingKind" required>${locked?'<option value="after">After the prayer window</option>':options([['','Choose timing'],['within','Later, still within time'],['after','After the window · made up']],info?.kind||'')}</select></label>
- <label>Offered on<input type="date" name="offeredDate" min="${s}" max="${today()}" required value="${doneDay||info?.date||s}"></label>
- ${field('Time offered (optional)','offeredTime',info?.time,'time')}
- <label>Reason (optional)<select name="reason">${options(Object.entries(timingReasons),info?.reason||'')}</select></label>
+ <label>${tr('When did you pray?')}<select name="timingKind" required>${locked?`<option value="after">${tr('After the prayer window')}</option>`:options([['',tr('Choose timing')],['within',tr('Later, still within time')],['after',`${tr('After the window')} · ${tr('made up')}`]],info?.kind||'')}</select></label>
+ <label>${tr('Offered on')}<input type="date" name="offeredDate" min="${s}" max="${today()}" required value="${doneDay||info?.date||s}"></label>
+ ${field(tr('Time offered (optional)'),'offeredTime',info?.time,'time')}
+ <label>${tr('Reason (optional)')}<select name="reason">${options(Object.entries(timingReasons),info?.reason||'')}</select></label>
  </fieldset>
- ${index<5?`<fieldset id="afterSalah"><legend>After Salah</legend>${adhkarRows.map(([id,label,n])=>`<label class="checkline prayer-check"><input type="checkbox" name="adhkar" value="${id}" ${log.adhkar?.[index]?.includes(id)?'checked':''}><span class="grow">${label}</span><b>${id==='quls'?Array(3).fill(qulsTimes(index)).join(' · '):id==='tasbih'?tasbihText():n}</b></label>${id==='tasbih'?tasbihPanel():''}`).join('')}
- <details><summary>Show the words</summary>${adhkarText}</details></fieldset>`:''}
+ ${index<5?`<fieldset id="afterSalah"><legend>${tr('After Salah')}</legend>${adhkarRows.map(([id,label,n])=>`<label class="checkline prayer-check"><input type="checkbox" name="adhkar" value="${id}" ${log.adhkar?.[index]?.includes(id)?'checked':''}><span class="grow">${label}</span><b>${id==='quls'?Array(3).fill(num(qulsTimes(index))).join(' · '):id==='tasbih'?tasbihText():n}</b></label>${id==='tasbih'?tasbihPanel():''}`).join('')}
+ <details><summary>${tr('Show the words')}</summary>${adhkarText}</details></fieldset>`:''}
  <div class="qsummary" id="dayPreview"></div>
  <p class="small" id="statusHint" role="status"></p>
- ${prior==='missed'?btn('makeUp','I made up '+name+' · '+units[index]+' rakats','soft',''+k):''}`,'Save '+name,()=>{
+ ${prior==='missed'?btn('makeUp',`${tr('I made up {0}',name)} · ${tr('{0} rakats',units[index])}`,'soft',''+k):''}`,tr('Save {0}',name),()=>{
    const {next,choice}=draft(),stats=dailyStats(next),old=dailyStats(log);
    const delay=Number(form.elements.delay?.value||30);
    const f=form.elements;
@@ -163,17 +163,17 @@ function prayerForm(s,index,chosen=''){
    commit(()=>late.checked?recordLater(db,s,index,next,details,Date.now()):recordDay(db,s,index,choice,next,Date.now(),delay),()=>{
      // An earlier day opens again so the rest of it can be filled in.
      const done=text=>s===today()?notify(text):reviewForm(s,text);
-     if(late.checked)return done(name+' saved · '+(details.kind==='after'?'made up, no outstanding charge.':'within time.'));
+     if(late.checked)return done(`${tr('{0} saved',name)} · ${details.kind==='after'?tr('made up, no outstanding charge.'):tr('within time.')}`);
     const delta=choice==='missed'&&prior!=='missed'?1:prior==='missed'&&choice!=='missed'?-1:0;
-    if(delta)done(name+' Qaza · '+(delta>0?'+1':'−1')+' prayer · '+(delta>0?'+':'−')+units[index]+' rakats');
-    else if(choice==='later')done(title()+' saved for later. No new Qaza.');
-    else done(stats.total>old.total?'MashaAllah, '+title()+' saved · '+stats.total+' rakats for the day.':title()+' updated.');
+    if(delta)done(`${tr('{0} Qaza',name)} · ${tr('{0} prayer',num(delta>0?'+1':'−1'))} · ${tr('{0} rakats',num((delta>0?'+':'−')+units[index]))}`);
+    else if(choice==='later')done(tr('{0} saved for later. No new Qaza.',title()));
+    else done(stats.total>old.total?`${tr('MashaAllah, {0} saved',title())} · ${tr('{0} rakats for the day.',stats.total)}`:tr('{0} updated.',title()));
    });
  });
  const form=sheet.querySelector('form'),mainCheck=form.querySelector('[value=main]'),later=form.elements.later,missed=form.elements.missed,late=form.elements.prayedLater;
  const fridays=[...form.querySelectorAll('[name=friday]')],picked=()=>fridays.find(box=>box.checked)?.value;
  const forJumuah=()=>friday&&picked()!=='dhuhr'&&!late.checked&&!missed?.checked;
- const title=()=>forJumuah()?'Jumu’ah':name;
+ const title=()=>forJumuah()?tr('Jumu’ah'):name;
  function showFriday(){
   const jumuah=forJumuah(),row=mainCheck.closest('label');
   for(const box of form.querySelectorAll('[name=part]')){
@@ -183,9 +183,9 @@ function prayerForm(s,index,chosen=''){
    if(hide&&box.checked){form.querySelector('[value='+(jumuah?'jumuah':'dhuhr')+edge+']').checked=true;box.checked=false}
    box.disabled=box.closest('label').hidden=hide
   }
-  row.querySelector('span').textContent=(jumuah?'Jumu’ah':'Fard')+' · on time';row.querySelector('b').textContent=(jumuah?2:4)+' rakats';
+  row.querySelector('span').textContent=`${jumuah?tr('Jumu’ah'):tr('Fard')} · ${tr('on time')}`;row.querySelector('b').textContent=tr('{0} rakats',jumuah?2:4);
   $('#whereOffered').hidden=$('#whereOffered').disabled=picked()!=='dhuhr';
-  $('#sheetTitle').textContent=title();form.querySelector('[type=submit]').textContent='Save '+title()
+  $('#sheetTitle').textContent=title();form.querySelector('[type=submit]').textContent=tr('Save {0}',title())
  }
  function draft(){
   const parts=new FormData(form).getAll('part');
@@ -197,16 +197,16 @@ function prayerForm(s,index,chosen=''){
   if(friday)showFriday();
   const {next,choice}=draft(),stats=dailyStats(next);
   const n=((next[index]||late.checked)?rakatsOf(next,index):0)+sum(routine.filter(([id])=>related.includes(id)&&next.checked.includes(id)).map(row=>row[2]));
-  $('#partTotal').textContent=n+' rakats selected';
+  $('#partTotal').textContent=tr('{0} rakats selected',n);
   if(index<5)$('#afterSalah').hidden=!['offered','madeUp'].includes(choice);
   if(!locked)$('#delayBox').hidden=choice!=='later';
   $('#whenOffered').hidden=$('#whenOffered').disabled=!late.checked;
   const correct=prior==='missed'&&choice!=='missed';
   const settled=units.filter((_,i)=>i===index?late.checked&&form.elements.timingKind.value==='after':reviewState(db,s,i)==='madeUp');
   const completed=stats.prayed+settled.length;
-  $('#dayPreview').innerHTML=`<small>${s===today()?'Today':short(s)} · prayers due this day, including make-ups</small><b>${stats.total+sum(settled)} rakats · ${completed}/6 main prayers</b><progress aria-label="Main prayers" value="${completed}" max="6"></progress>`;
-  const hints={madeUp:'Undo the make-up first if you meant to record an on-time prayer.',missed:prior==='missed'?'This prayer is already included in Qaza.':'Saving adds 1 '+name+' and '+units[index]+' rakats to Qaza.'+(friday?' If its time has not ended, you can still pray Dhuhr now.':''),later:'Review later. No Qaza is added.'+(db.alerts?.enabled&&alerts?.enabled()?'':' Phone alerts are off. Check Today or enable Reminders.'),offered:'Offered on time, even if logged later. No new Qaza.',unlogged:'You can log this later. Unchecked prayers never add to Qaza.'};
-  $('#statusHint').textContent=late.checked?(form.elements.timingKind.value==='after'?'Recorded as made up on the selected date. No outstanding Qaza for this prayer.':form.elements.timingKind.value==='within'?'Counted within time, shown separately in Progress.':'Select whether the prayer window had ended. If you only logged it late, use the on-time box above.'):(correct?'Saving removes 1 '+name+' and '+units[index]+' rakats from Qaza. ':'')+hints[choice];
+  $('#dayPreview').innerHTML=`<small>${s===today()?tr('Today'):short(s)} · ${tr('prayers due this day, including make-ups')}</small><b>${tr('{0} rakats',stats.total+sum(settled))} · ${tr('{0}/6 main prayers',completed)}</b><progress aria-label="${tr('Main prayers')}" value="${completed}" max="6"></progress>`;
+  const hints={madeUp:tr('Undo the make-up first if you meant to record an on-time prayer.'),missed:prior==='missed'?tr('This prayer is already included in Qaza.'):tr('Saving adds 1 {0} and {1} rakats to Qaza.{2}',name,units[index],friday?' '+tr('If its time has not ended, you can still pray Dhuhr now.'):''),later:tr('Review later. No Qaza is added.{0}',db.alerts?.enabled&&alerts?.enabled()?'':' '+tr('Phone alerts are off. Check Today or enable Reminders.')),offered:tr('Offered on time, even if logged later. No new Qaza.'),unlogged:tr('You can log this later. Unchecked prayers never add to Qaza.')};
+  $('#statusHint').textContent=late.checked?(form.elements.timingKind.value==='after'?tr('Recorded as made up on the selected date. No outstanding Qaza for this prayer.'):form.elements.timingKind.value==='within'?tr('Counted within time, shown separately in Progress.'):tr('Select whether the prayer window had ended. If you only logged it late, use the on-time box above.')):(correct?`${tr('Saving removes 1 {0} and {1} rakats from Qaza.',name,units[index])} `:'')+hints[choice];
   const make=form.querySelector('[data-act=makeUp]');if(make)make.hidden=choice!=='missed';
  }
  form.onchange=e=>{
@@ -242,9 +242,9 @@ function prayerForm(s,index,chosen=''){
  if(index<5)startTasbih(form,preview);
  form.querySelector('#afterSalah details')?.addEventListener('toggle',async()=>{
   const box=$('#kursiText');
-  if(box&&!box.textContent)try{box.textContent=(await unpack('q2'))[254][0]}catch{box.textContent='Quran 2:255'}
+  if(box&&!box.textContent)try{box.textContent=(await unpack('q2'))[254][0]}catch{box.textContent=tr('Quran 2:255')}
   const quls=$('#qulsText');
-  if(quls&&!quls.textContent)try{quls.innerHTML=(await Promise.all(['q112','q113','q114'].map(unpack))).map(rows=>rows.map(row=>esc(row[0])).join(' ۝ ')).join('<br>')}catch{quls.textContent='Quran 112–114'}
+  if(quls&&!quls.textContent)try{quls.innerHTML=(await Promise.all(['q112','q113','q114'].map(unpack))).map(rows=>rows.map(row=>esc(row[0])).join(' ۝ ')).join('<br>')}catch{quls.textContent=tr('Quran 112–114')}
  });
  form.querySelector('[data-act=makeUp]')?.addEventListener('click',e=>{
   e.stopPropagation();
@@ -254,12 +254,12 @@ function prayerForm(s,index,chosen=''){
  preview();
 }
 function logQaza(i,day=null,parts=null){
- if(day&&reviewState(db,day,i)!=='missed')return notify('This prayer was already updated.');
+ if(day&&reviewState(db,day,i)!=='missed')return notify(tr('This prayer was already updated.'));
  if(!db.balance?.[i])return;
  commit(()=>{
   if(parts)recordDay(db,day,i,'missed',parts,Date.now());
   makeUp(db,i,today(),day);
- },()=>notify('MashaAllah, '+prayers[i]+' made up · −1 prayer · −'+units[i]+' rakats'));
+ },()=>notify(`${tr('MashaAllah, {0} made up',prayers[i])} · ${tr('−1 prayer')} · ${tr('−{0} rakats',units[i])}`));
 }
 function reviewAction(a,v){
  if(a==='review')reviewForm();
@@ -269,22 +269,22 @@ function reviewAction(a,v){
  else if(a==='jamaat'){reminderForm();$('#salahSetup').scrollIntoView({block:'start'})}
  else if(a==='precise')alerts?.requestPrecise?.();
  else if(a==='fixAlert')alerts?.settings?.(v);
- else if(a==='testAlert')notify(alerts?.test()?'A test reminder comes in 10 seconds. You can lock the phone now.':'Check your notification permissions.');
+ else if(a==='testAlert')notify(alerts?.test()?tr('A test reminder comes in 10 seconds. You can lock the phone now.'):tr('Check your notification permissions.'));
  else return false;
  return true;
 }
 function backupScreen(){
  let status={};
  if(cloud)try{status=JSON.parse(cloud.status())}catch(e){status.failed=true}
- const label=status.last?new Date(status.last).toLocaleString():'No verified copy yet';
+ const label=status.last?inOrder(new Date(status.last).toLocaleString(phoneLocale)):tr('No verified copy yet');
  googleStatus();
- modal('Backup & restore',`${googlePanel()}<h3>Encrypted file</h3>
- <div class="qsummary"><small>${cloud?'Last verified file write':'Portable backup'}</small><b>${cloud?esc(label):'Password protected'}</b>${cloud?`<small>Daily update · ${status.daily?'On':'Off'}</small>`:''}</div>
- ${status.failed?'<p class="error">Could not refresh your file. Check access or save a new copy. Your local records are still here.</p>':''}
- ${status.daily?btn('refreshCopy','Update linked file now','soft full')+btn('stopCopy','Stop daily updates','text'):''}
- ${btn('export','Save a new backup','primary full')}
- ${btn('import','Restore from a file','soft full')}
- <small>Save a copy outside the phone before resetting it. Keep your backup password safe. Your Google login cannot recover a forgotten backup password. Confirm the file has synced in Drive.</small>`)
+ modal(tr('Backup & restore'),`${googlePanel()}<h3>${tr('Encrypted file')}</h3>
+ <div class="qsummary"><small>${cloud?tr('Last verified file write'):tr('Portable backup')}</small><b>${cloud?esc(label):tr('Password protected')}</b>${cloud?`<small>${tr('Daily update')} · ${status.daily?tr('On'):tr('Off')}</small>`:''}</div>
+ ${status.failed?`<p class="error">${tr('Could not refresh your file. Check access or save a new copy. Your local records are still here.')}</p>`:''}
+ ${status.daily?btn('refreshCopy',tr('Update linked file now'),'soft full')+btn('stopCopy',tr('Stop daily updates'),'text'):''}
+ ${btn('export',tr('Save a new backup'),'primary full')}
+ ${btn('import',tr('Restore from a file'),'soft full')}
+ <small>${tr('Save a copy outside the phone before resetting it. Keep your backup password safe. Your Google login cannot recover a forgotten backup password. Confirm the file has synced in Drive.')}</small>`)
 }
 let restoreDraft=null,backupBusy=false;
 function showRestore(raw,fromDrive=false){
@@ -297,18 +297,18 @@ function showRestore(raw,fromDrive=false){
   home();qaza();tasbeehPage();projects(false);noteRows();calendar();
  }finally{db=previous}
  restoreDraft=candidate;
- modal('Review backup',`<p>Restoring replaces the records on this device. Save your current data first if you want to keep it.</p>
- <div class="panel stack"><b>${candidate.projects.length} projects · ${candidate.items.length} planner items · ${candidate.notes?.length||0} notes</b>
- <b>${Object.keys(candidate.logs).length} prayer days</b><b>${candidate.qaza.length} Qaza entries</b>
- <small>${candidate.balance?qazaLabel(candidate.balance)+' remaining':'No Qaza balance configured'}</small></div>
- <small>${candidate.reading?.recent?.length||0} recent reading positions · ${nfmt(savedCounts(candidate))} tasbeeh counts</small>
- <p class="small">Phone alerts and linked file updates will need to be enabled again on this device.</p>
- ${fromDrive&&driveLatest?'<label class="checkline"><input type="checkbox" name="resume" checked>Back up changes to this account daily</label>':''}
- ${btn('cancelRestore','Cancel and keep my data','soft')}`,'Replace with this backup',f=>{
-  if(!restoreDraft)throw Error('Reopen your backup.');
+ modal(tr('Review backup'),`<p>${tr('Restoring replaces the records on this device. Save your current data first if you want to keep it.')}</p>
+ <div class="panel stack"><b>${tr('{0} projects',candidate.projects.length)} · ${tr('{0} planner items',candidate.items.length)} · ${tr('{0} notes',candidate.notes?.length||0)}</b>
+ <b>${tr('{0} prayer days',Object.keys(candidate.logs).length)}</b><b>${tr('{0} Qaza entries',candidate.qaza.length)}</b>
+ <small>${candidate.balance?tr('{0} remaining',qazaLabel(candidate.balance)):tr('No Qaza balance configured')}</small></div>
+ <small>${tr('{0} recent reading positions',candidate.reading?.recent?.length||0)} · ${tr('{0} tasbeeh counts',savedCounts(candidate))}</small>
+ <p class="small">${tr('Phone alerts and linked file updates will need to be enabled again on this device.')}</p>
+ ${fromDrive&&driveLatest?`<label class="checkline"><input type="checkbox" name="resume" checked>${tr('Back up changes to this account daily')}</label>`:''}
+ ${btn('cancelRestore',tr('Cancel and keep my data'),'soft')}`,tr('Replace with this backup'),f=>{
+  if(!restoreDraft)throw Error(tr('Reopen your backup.'));
   if(drive){
    googleStatus();
-   if(google.busy)throw Error('Wait for Google Drive to finish before restoring.');
+   if(google.busy)throw Error(tr('Wait for Google Drive to finish before restoring.'));
    if(google.error==='storage')throw Error(driveErrors.storage);
   }
   commit(()=>{
@@ -321,12 +321,12 @@ function showRestore(raw,fromDrive=false){
    else {drive?.clear();if(drive&&JSON.parse(drive.status()).daily)drive.run('pause','','',0)}
    filter='all';page='today';selected=today();expanded='';pending=false;main.scrollTop=0;
    if(cloud&&JSON.parse(cloud.status()).daily)cloud.pause();
-   syncReminders(true);requestPosition();notify('Backup restored. Review your reminder settings.');
+   syncReminders(true);requestPosition();notify(tr('Backup restored. Review your reminder settings.'));
   });
  });
 }
 async function webBackup(restore,pass,raw,file){
- if(!crypto.subtle)throw Error('Unavailable');
+ if(!crypto.subtle)throw Error(tr('Unavailable'));
  const enc=new TextEncoder(),magic=enc.encode('DLB1');
  if(restore&&(!file||file.size>16001024||file.size<49))throw Error('Invalid file');
  const input=restore?new Uint8Array(await file.arrayBuffer()):null;
@@ -344,23 +344,23 @@ async function webBackup(restore,pass,raw,file){
 }
 function backupForm(restore){
  const passField=(label,name)=>field(label,name,'','password','required maxlength="256" autocomplete="new-password"');
- modal(restore?'Restore a backup':'Save a backup',`<p class="small">${restore?'Choose a .daylight file and use the password you set when saving it. You can review the contents before replacing anything.':'This file includes your planner, notes, prayer history, Qaza balance, challenges, tasbeeh counts and saved settings. Use 12 or more characters for a separate backup password.'}</p>
- ${restore&&!cloud?'<label>Backup file<input type="file" name="archive" required></label>':''}
- ${passField('Backup password','pass')}
- ${restore?'':passField('Confirm backup password','repeatPass')}
- ${!restore&&cloud?'<label class="checkline"><input type="checkbox" name="autoCopy">Update the chosen file daily</label><small>Requires ongoing file access. Android chooses when to run while online. This device keeps an encrypted update key. A separate snapshot is recommended.</small>':''}
- <p class="small">${cloud?'Choose your Google Drive account in the file picker, or choose a local file.':'Keep a copy outside this browser.'}</p>`,restore?'Open and review':cloud?'Choose where to save':'Download encrypted file',async f=>{
+ modal(restore?tr('Restore a backup'):tr('Save a backup'),`<p class="small">${restore?tr('Choose a .daylight file and use the password you set when saving it. You can review the contents before replacing anything.'):tr('This file includes your planner, notes, prayer history, Qaza balance, challenges, tasbeeh counts and saved settings. Use 12 or more characters for a separate backup password.')}</p>
+ ${restore&&!cloud?`<label>${tr('Backup file')}<input type="file" name="archive" required></label>`:''}
+ ${passField(tr('Backup password'),'pass')}
+ ${restore?'':passField(tr('Confirm backup password'),'repeatPass')}
+ ${!restore&&cloud?`<label class="checkline"><input type="checkbox" name="autoCopy">${tr('Update the chosen file daily')}</label><small>${tr('Requires ongoing file access. Android chooses when to run while online. This device keeps an encrypted update key. A separate snapshot is recommended.')}</small>`:''}
+ <p class="small">${cloud?tr('Choose your Google Drive account in the file picker, or choose a local file.'):tr('Keep a copy outside this browser.')}</p>`,restore?tr('Open and review'):cloud?tr('Choose where to save'):tr('Download encrypted file'),async f=>{
    if(backupBusy)return;
-   if(!restore&&(f.pass.length<12||f.pass!==f.repeatPass))return notify('Use at least 12 characters and make sure both passwords match.');
+   if(!restore&&(f.pass.length<12||f.pass!==f.repeatPass))return notify(tr('Use at least 12 characters and make sure both passwords match.'));
    const raw=restore?'':JSON.stringify(db);
-   backupBusy=true;$('#error').textContent='Working…';
+   backupBusy=true;$('#error').textContent=tr('Working…');
    try{
-    if(cloud){if(cloud.pick(restore,f.pass,!!f.autoCopy,raw)===false){backupBusy=false;return notify('Another file update is still running. Wait for it to finish, then try again.')}sheet.querySelectorAll('[type=password]').forEach(el=>el.value='');return}
+    if(cloud){if(cloud.pick(restore,f.pass,!!f.autoCopy,raw)===false){backupBusy=false;return notify(tr('Another file update is still running. Wait for it to finish, then try again.'))}sheet.querySelectorAll('[type=password]').forEach(el=>el.value='');return}
     const result=await webBackup(restore,f.pass,raw,f.archive);
     backupBusy=false;
     if(restore)showRestore(result);
-    else {sheet.close();notify('Encrypted file prepared. Check your downloads.')}
-   }catch(e){backupBusy=false;notify(restore?'Check the file and password. No records changed.':'Could not prepare this file. Your records are unchanged.')}
+    else {sheet.close();notify(tr('Encrypted file prepared. Check your downloads.'))}
+   }catch(e){backupBusy=false;notify(restore?tr('Check the file and password. No records changed.'):tr('Could not prepare this file. Your records are unchanged.'))}
  });
 }
 window.backupResult=state=>{
@@ -370,10 +370,10 @@ window.backupResult=state=>{
   try{showRestore(cloud.candidate());cloud.discard();return}
   catch(e){cloud.discard();state='invalid'}
  }
- const messages={saved:'File saved and verified. Check Drive sync.',scheduled:'Verified. Daily updates are on.',oneOff:'File saved. This location did not allow daily updates.',invalid:'Check the file and password. No records changed.',canceled:'File selection canceled.',failed:'Could not update the linked file. Save a new copy.',paused:'Daily updates are off.',error:'Could not verify the file. Your records are still on the phone.'};
- const title=sheet.open?$('#sheetTitle')?.textContent:'',form=['Save a backup','Restore a backup'].includes(title);
- if(form&&!submitted&&state==='saved')return notify('The linked file was updated. This form has not been submitted yet.');
- if(title==='Backup & restore'||(form&&submitted))sheet.close();
+ const messages={saved:tr('File saved and verified. Check Drive sync.'),scheduled:tr('Verified. Daily updates are on.'),oneOff:tr('File saved. This location did not allow daily updates.'),invalid:tr('Check the file and password. No records changed.'),canceled:tr('File selection canceled.'),failed:tr('Could not update the linked file. Save a new copy.'),paused:tr('Daily updates are off.'),error:tr('Could not verify the file. Your records are still on the phone.')};
+ const title=sheet.open?$('#sheetTitle')?.textContent:'',form=[tr('Save a backup'),tr('Restore a backup')].includes(title);
+ if(form&&!submitted&&state==='saved')return notify(tr('The linked file was updated. This form has not been submitted yet.'));
+ if(title===tr('Backup & restore')||(form&&submitted))sheet.close();
  notify(messages[state]||messages.error);
 };
 function backupAction(a){
@@ -381,7 +381,7 @@ function backupAction(a){
  else if(a==='export'||a==='import')backupForm(a==='import');
  else if(a==='cancelRestore'){restoreDraft=null;cloud?.discard();drive?.clear();sheet.close()}
  else if(a==='stopCopy')cloud.pause();
- else if(a==='refreshCopy'){cloud.refresh();notify('Updating the linked file…')}
+ else if(a==='refreshCopy'){cloud.refresh();notify(tr('Updating the linked file…'))}
  else return false;
  return true;
 }

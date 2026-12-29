@@ -1,4 +1,5 @@
 'use strict';
+if(typeof module!=='undefined')Object.assign(globalThis,require('./words.js'));
 const pad=n=>String(n).padStart(2,'0');
 function key(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 const today=()=>key(new Date());
@@ -9,7 +10,7 @@ const diff=(a,b)=>Math.round((date(b)-date(a))/86400000);
 const weekStart=s=>plus(s,-((date(s).getDay()+6)%7));
 const monthStart=s=>s.slice(0,8)+'01';
 const range=(s,n)=>Array.from({length:n},(_,i)=>plus(s,i));
-const prayers=['Fajr','Dhuhr','Asr','Maghrib','Isha','Witr'];
+const prayers=[tr('Fajr'),tr('Dhuhr'),tr('Asr'),tr('Maghrib'),tr('Isha'),tr('Witr')];
 const units=[2,4,4,3,4,3];
 const sum=a=>a.reduce((total,n)=>total+n,0);
 const rakats=a=>sum(a.map((n,i)=>n*units[i]));
@@ -21,20 +22,20 @@ const rakatsOf=(log,i)=>isJumuah(log,i)?2:units[i];
 // A Friday expects Jumu’ah until something else is recorded.
 function prayerOn(data,day,i){
  const jumuah=i===1&&isFriday(day)&&(isJumuah(data.logs[day])||['unlogged','later'].includes(reviewState(data,day,1)));
- return {name:jumuah?'Jumu’ah':prayers[i],units:jumuah?2:units[i],jumuah}
+ return {name:jumuah?tr('Jumu’ah'):prayers[i],units:jumuah?2:units[i],jumuah}
 }
 function wholeNumber(v,label,max=999999){
  const str=String(v??'').trim();
- if(!/^\d+$/.test(str)||Number(str)>max)throw Error('Enter a whole number from 0 to '+max+' for '+label+'.');
+ if(!/^\d+$/.test(str)||Number(str)>max)throw Error(tr('Enter a whole number from 0 to {0} for {1}.',max,label));
  return Number(str);
 }
 function prayerCounts(values){
- if(!Array.isArray(values)||values.length!==6)throw Error('Enter all six prayer counts.');
+ if(!Array.isArray(values)||values.length!==6)throw Error(tr('Enter all six prayer counts.'));
  return prayers.map((name,i)=>wholeNumber(values[i],name));
 }
 function checkedDate(value,asOf){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||key(date(value))!==value||value<'1900-01-01'||value>asOf)
-  throw Error('Enter a valid calendar date no later than today.');
+  throw Error(tr('Enter a valid calendar date no later than today.'));
  return value;
 }
 // All intervals are half open internally. Today is handled by the daily log.
@@ -44,26 +45,26 @@ function estimate(input,asOf){
  if(input.start){
   start=checkedDate(input.start,asOf);
  }else{
-  start=month(checkedDate(birth,asOf),12*wholeNumber(age,'starting age',150));
-  if(start>asOf)throw Error('That birthday is still in the future. Check the starting age.');
+  start=month(checkedDate(birth,asOf),12*wholeNumber(age,tr('starting age'),150));
+  if(start>asOf)throw Error(tr('That birthday is still in the future. Check the starting age.'));
  }
  const elapsed=diff(start,asOf);
  let spans=[];
- if([years,regular,periods].filter(v=>v!=null).length!==1)throw Error('Choose one way to credit regular prayer.');
+ if([years,regular,periods].filter(v=>v!=null).length!==1)throw Error(tr('Choose one way to credit regular prayer.'));
  if(years!=null){
-  const from=month(asOf,-12*wholeNumber(years,'years prayed regularly',150));
-  if(from<start)throw Error('Those years extend before the start. Use exact dates or reduce the years.');
+  const from=month(asOf,-12*wholeNumber(years,tr('years prayed regularly'),150));
+  if(from<start)throw Error(tr('Those years extend before the start. Use exact dates or reduce the years.'));
   spans=[[from,asOf]];
  }else if(regular!=null){
   const from=checkedDate(regular,asOf);
-  if(birth&&from<birth)throw Error('Regular prayer cannot begin before birth.');
+  if(birth&&from<birth)throw Error(tr('Regular prayer cannot begin before birth.'));
   spans=[[from,asOf]];
  }else{
-  if(!Array.isArray(periods)||!periods.length)throw Error('Add a period of regular prayer.');
+  if(!Array.isArray(periods)||!periods.length)throw Error(tr('Add a period of regular prayer.'));
   spans=periods.map(([a,b])=>{
    checkedDate(a,asOf);checkedDate(b,asOf);
-   if(a>b)throw Error('The end of each period must be on or after its start.');
-   if(birth&&a<birth)throw Error('Regular prayer cannot begin before birth.');
+   if(a>b)throw Error(tr('The end of each period must be on or after its start.'));
+   if(birth&&a<birth)throw Error(tr('Regular prayer cannot begin before birth.'));
    return [a,b===asOf?asOf:plus(b,1)];
   });
  }
@@ -94,8 +95,8 @@ function historyCounts(data,result,asOf,deduct){
 function afterLogged(counts,logs){
  const left=prayerCounts(counts);
  for(const log of logs){
-  if(!Number.isInteger(log.index)||log.index<0||log.index>=6)throw Error('Check your saved Qaza entries.');
-  if(!left[log.index])throw Error('The estimate is smaller than your saved '+prayers[log.index]+' log. Review the dates or use manual counts.');
+  if(!Number.isInteger(log.index)||log.index<0||log.index>=6)throw Error(tr('Check your saved Qaza entries.'));
+  if(!left[log.index])throw Error(tr('The estimate is smaller than your saved {0} log. Review the dates or use manual counts.',prayers[log.index]));
   left[log.index]--;
  }
  return left;
@@ -112,15 +113,15 @@ function validateAlerts(a){
  if(!a)return;
  const valid=(list,max,length,min=0)=>list===undefined||(Array.isArray(list)&&list.length<=length&&new Set(list).size===list.length&&list.every(n=>Number.isInteger(n)&&n>=min&&n<=max));
  if(typeof a!=='object'||Array.isArray(a)||(a.lead!=null&&!valid([a.lead],120,1,1))||['enabled','checks','calendar','salah'].some(key=>a[key]!==undefined&&typeof a[key]!=='boolean')||
-   !valid(a.suhoor,180,4,1)||!valid(a.iftar,180,4,1)||!valid(a.solar,7,6,2))throw Error('Check your reminder settings.');
+   !valid(a.suhoor,180,4,1)||!valid(a.iftar,180,4,1)||!valid(a.solar,7,6,2))throw Error(tr('Check your reminder settings.'));
 }
 // Minutes from the start of Fajr, Dhuhr, Asr, Maghrib and Isha to the jamaat. null means none is set.
 function validateJamaat(list){
- if(list!==undefined&&!(Array.isArray(list)&&list.length===5&&list.every(n=>n===null||(Number.isInteger(n)&&n>=0&&n<=180))))throw Error('Enter 0 to 180 minutes for each jamaat.')
+ if(list!==undefined&&!(Array.isArray(list)&&list.length===5&&list.every(n=>n===null||(Number.isInteger(n)&&n>=0&&n<=180))))throw Error(tr('Enter 0 to 180 minutes for each jamaat.'))
 }
 // Minutes from the start of Dhuhr to Jumu’ah. Without one, Friday uses the Dhuhr jamaat.
 function validateJumuah(n){
- if(n!==undefined&&!(Number.isInteger(n)&&n>=0&&n<=180))throw Error('Enter 0 to 180 minutes for Jumu’ah.')
+ if(n!==undefined&&!(Number.isInteger(n)&&n>=0&&n<=180))throw Error(tr('Enter 0 to 180 minutes for Jumu’ah.'))
 }
 // What was recorded beside a prayer: where it was offered and the adhkar after it.
 const afterSalah=['kursi','tasbih','ainni','quls'];
@@ -144,15 +145,15 @@ function outstanding(data,index){
  return Object.entries(data.reviews||{}).filter(([k,v])=>v.state==='missed'&&k.endsWith('|'+index)).map(([k])=>k.split('|')[0]).sort();
 }
 function verifyReviewBalance(data,counts){
- for(let i=0;i<6;i++)if((counts?.[i]||0)<outstanding(data,i).length)throw Error('Your '+prayers[i]+' balance must include your confirmed misses. Correct the daily entry first.');
+ for(let i=0;i<6;i++)if((counts?.[i]||0)<outstanding(data,i).length)throw Error(tr('Your {0} balance must include your confirmed misses. Correct the daily entry first.',prayers[i]));
 }
 function recordDay(data,day,i,choice,next,now,delayMinutes=30){
- if(!Number.isInteger(i)||i<0||i>5||!['offered','unlogged','later','missed','madeUp'].includes(choice))throw Error('Check this prayer.');
+ if(!Number.isInteger(i)||i<0||i>5||!['offered','unlogged','later','missed','madeUp'].includes(choice))throw Error(tr('Check this prayer.'));
  const k=dateId(day,i),before=reviewState(data,day,i);
- if((before==='madeUp')!==(choice==='madeUp'))throw Error('Undo the linked Qaza entry first.');
+ if((before==='madeUp')!==(choice==='madeUp'))throw Error(tr('Undo the linked Qaza entry first.'));
  data.reviews??={};
  if(before==='missed'&&choice!=='missed'){
-  if(!data.balance||data.balance[i]<=0)throw Error('Please check your balance before making this change.');
+  if(!data.balance||data.balance[i]<=0)throw Error(tr('Please check your balance before making this change.'));
   data.balance[i]--;
  }
  if(choice==='missed'&&before!=='missed'){
@@ -167,9 +168,9 @@ function recordDay(data,day,i,choice,next,now,delayMinutes=30){
  if(!isJumuah(data.logs[day]))delete data.logs[day].jumuah;
 }
 function makeUp(data,i,day,forDay=null){
- if(!Number.isInteger(i)||!data.balance?.[i]||data.balance[i]<1)throw Error('No outstanding prayer of this type.');
+ if(!Number.isInteger(i)||!data.balance?.[i]||data.balance[i]<1)throw Error(tr('No outstanding prayer of this type.'));
  const linked=forDay||outstanding(data,i)[0];
- if(linked&&reviewState(data,linked,i)!=='missed')throw Error('That prayer has already been updated.');
+ if(linked&&reviewState(data,linked,i)!=='missed')throw Error(tr('That prayer has already been updated.'));
  const entry={id:makeId(),index:i,day};
  if(linked){
   entry.forDay=linked;
@@ -183,7 +184,7 @@ function reverseMakeUp(data,id,now){
  const entry=data.qaza[pos];
  if(entry.forDay){
   const k=dateId(entry.forDay,entry.index);
-  if(data.reviews?.[k]?.id!==id)throw Error('Please check the linked prayer.');
+  if(data.reviews?.[k]?.id!==id)throw Error(tr('Please check the linked prayer.'));
   data.reviews[k]={state:'missed',remindAt:now+3600000};
   if(data.logs[entry.forDay]?.timing)delete data.logs[entry.forDay].timing[entry.index];
  }
@@ -193,16 +194,16 @@ function checkTiming(day,info){
  if(!info||!['within','after'].includes(info.kind)||!['','travel','sleep','busy','other'].includes(info.reason)||
     typeof info.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(info.date)||key(date(info.date))!==info.date||info.date<day||
     (info.kind==='within'&&info.date>plus(day,1))||
-    typeof info.time!=='string'||(info.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(info.time)))throw Error('Check the prayer date and time.');
+    typeof info.time!=='string'||(info.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(info.time)))throw Error(tr('Check the prayer date and time.'));
 }
 // Settle only this prayer, even if there is an older balance for the same type.
 function recordLater(data,day,i,next,info,now){
  checkTiming(day,info);
- if(info.date>key(new Date(now)))throw Error('Choose today or a past date.');
+ if(info.date>key(new Date(now)))throw Error(tr('Choose today or a past date.'));
  if(reviewState(data,day,i)==='madeUp'){
-  if(info.kind!=='after')throw Error('Undo the make-up first.');
+  if(info.kind!=='after')throw Error(tr('Undo the make-up first.'));
   const entry=data.qaza.find(x=>x.id===data.reviews[dateId(day,i)].id);
-  if(!entry)throw Error('Please check the linked prayer.');
+  if(!entry)throw Error(tr('Please check the linked prayer.'));
   recordDay(data,day,i,'madeUp',next,now);
   entry.day=info.date;
  }else if(info.kind==='after'){
@@ -297,7 +298,7 @@ function returnDhikr(data,id){
 }
 function dropDhikr(data,id,i,at,n){
  const list=dhikrOf(data).log[id],entry=list?.[i];
- if(!entry||entry[0]!==at||entry[1]!==n)throw Error('This entry has changed. Reopen the history.');
+ if(!entry||entry[0]!==at||entry[1]!==n)throw Error(tr('This entry has changed. Reopen the history.'));
  list.splice(i,1);if(!list.length)delete data.dhikr.log[id]
 }
 function dhikrTotals(data,ids,asOf){
@@ -456,20 +457,20 @@ function newItem(name,kind,project,date,time='',repeat=[]){
 }
 function example(day){
  const d=blank();
- d.projects=[{id:'paper',name:'Research paper',due:plus(day,9),details:'Prepare the final draft',color:0},{id:'spanish',name:'Spanish course',due:plus(day,21),details:'Complete unit 4',color:1}];
+ d.projects=[{id:'paper',name:tr('Research paper'),due:plus(day,9),details:tr('Prepare the final draft'),color:0},{id:'spanish',name:tr('Spanish course'),due:plus(day,21),details:tr('Complete unit 4'),color:1}];
  d.items=[
- newItem('Revise the abstract','Task','paper',day,'09:00'),
- newItem('Listening practice','Activity','spanish',day,'13:30'),
- newItem('Islamic seminar','Seminar','',day,'18:00'),
- newItem('Check references','Task','paper',plus(day,-2),'16:00'),
- newItem('Research seminar','Seminar','paper',monthStart(day),'11:00',['second','last']),
- newItem('Review vocabulary','Activity','spanish',plus(day,1),'08:30'),
- newItem('Send draft for review','Milestone','paper',plus(day,3),'10:00'),
- newItem('Submit paper','Deadline','paper',plus(day,9),'17:00'),
- newItem('Unit 4 quiz','Milestone','spanish',plus(day,5),'14:00'),
- newItem('Read reviewer comments','Task','paper',''),
- newItem('Plan the week','Task','',day,'20:00',['wd0']),
- newItem('Finish unit 4','Deadline','spanish',plus(day,21),'17:00')];
+ newItem(tr('Revise the abstract'),'Task','paper',day,'09:00'),
+ newItem(tr('Listening practice'),'Activity','spanish',day,'13:30'),
+ newItem(tr('Islamic seminar'),'Seminar','',day,'18:00'),
+ newItem(tr('Check references'),'Task','paper',plus(day,-2),'16:00'),
+ newItem(tr('Research seminar'),'Seminar','paper',monthStart(day),'11:00',['second','last']),
+ newItem(tr('Review vocabulary'),'Activity','spanish',plus(day,1),'08:30'),
+ newItem(tr('Send draft for review'),'Milestone','paper',plus(day,3),'10:00'),
+ newItem(tr('Submit paper'),'Deadline','paper',plus(day,9),'17:00'),
+ newItem(tr('Unit 4 quiz'),'Milestone','spanish',plus(day,5),'14:00'),
+ newItem(tr('Read reviewer comments'),'Task','paper',''),
+ newItem(tr('Plan the week'),'Task','',day,'20:00',['wd0']),
+ newItem(tr('Finish unit 4'),'Deadline','spanish',plus(day,21),'17:00')];
  d.items[0].states[day]='done';d.projects[0].deadline=d.items[7].id;d.projects[1].deadline=d.items[11].id;
  return d;
 }

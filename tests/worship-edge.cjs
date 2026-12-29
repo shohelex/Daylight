@@ -14,7 +14,7 @@ const copy = x => JSON.parse(JSON.stringify(x));
 
 // Load the same browser scripts as the APK. No account, storage or network access.
 const app = vm.createContext({window: {}, document: {addEventListener() {}}, adhan, db: {}, positionFix: null});
-for (const name of ['model', 'prayers', 'catalog', 'reading', 'history', 'moon', 'local', 'alerts']) {
+for (const name of ['words', 'model', 'prayers', 'catalog', 'reading', 'history', 'moon', 'local', 'alerts']) {
   const source = fs.readFileSync(path.join(assets, name + '.js'), 'utf8');
   vm.runInContext(source, app, {filename: name + '.js'});
 }

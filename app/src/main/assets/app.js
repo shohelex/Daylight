@@ -9,6 +9,7 @@ const paths={
  cloud:'M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9M12 16V9m-3 3 3-3 3 3',
  pin:'M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 1 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
  today:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3.5 9h17M3.5 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
  tasbeeh:'M10.7 15.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M7.1 10.9a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M8.4 5.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M13.5 2.8a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M18.7 5.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M20.0 10.9a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M16.4 15.3a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 1 1 3.1 0M12 16.4v5m-2-2.4 2-2.6 2 2.6',
  calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5',
  notes:'M6 3h9l4 4v14H6zM15 3v4h4M9 11h7m-7 3.5h7M9 18h4',
@@ -19,19 +20,19 @@ const paths={
  edit:'M4 16 16 4l4 4L8 20H4z M13 7l4 4',minus:'M5 12h14',down:'M5 9l7 7 7-7',
  info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2'
 };
-const icon=id=>`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[id]}"/></svg>`;
+const icon=id=>`<svg class="ico${id==='left'||id==='right'?' turn':''}" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[id]}"/></svg>`;
 const btn=(a,html,c='',v='',attrs='')=>`<button type="button" class="${c}" data-act="${a}" data-value="${esc(v)}" ${attrs}>${html}</button>`;
 const ib=(a,id,title,v='')=>btn(a,icon(id),'icon',v,`aria-label="${esc(title)}"`);
-const fmt=(s,opts={weekday:'short',month:'short',day:'numeric'})=>date(s).toLocaleDateString('en-US',opts);
-const short=s=>s?fmt(s,{month:'short',day:'numeric'}):'No date';
-const clock=t=>t?(Number(t.slice(0,2))%12||12)+t.slice(2)+(Number(t.slice(0,2))>=12?' PM':' AM'):'All day';
+const fmt=(s,opts={weekday:'short',month:'short',day:'numeric'})=>date(s).toLocaleDateString(locale,opts);
+const short=s=>s?fmt(s,{month:'short',day:'numeric'}):tr('No date');
+const clock=t=>!t?tr('All day'):inOrder(new Date(2000,0,1,+t.slice(0,2),+t.slice(3,5)).toLocaleTimeString(locale,{hour:'numeric',minute:'2-digit',hour12:true})).replace(' ',' ');
 const bar=(title,action='')=>`<div class="bar"><h2>${title}</h2>${action}</div>`;
-const addButton=()=>btn('add',icon('add')+' Add','primary');
+const addButton=()=>btn('add',`${icon('add')} ${tr('Add')}`,'primary');
 const heading=(title,kicker,action)=>`<div class="almanac"><div class="between"><div><div class="kicker">${kicker}</div><h1>${title}</h1></div>${action}</div></div>`;
 let db,page='today',mode='Month',selected=today(),filter='all',pending=false,expanded='',messageTimer,viewDay=today(),currentAction;
 const project=id=>db.projects.find(p=>p.id===id);
 const item=id=>db.items.find(t=>t.id===id);
-const nameOf=id=>project(id)?.name||'No project';
+const nameOf=id=>project(id)?.name||tr('No project');
 const dot=id=>`<i class="dot c${project(id)?.color??2}"></i>`;
 const encoded=o=>o.t.id+'|'+o.original;
 function decode(value){const [id,original]=value.split('|');return occurrence(item(id),original)}
@@ -44,7 +45,7 @@ function commit(change,after){
  const before=JSON.stringify(db);
  try{
   change();validate(db);writeRecords();
- }catch(e){db=JSON.parse(before);notify('Could not save. Check your storage and try again. Your previous records are intact.');return}
+ }catch(e){db=JSON.parse(before);notify(tr('Could not save. Check your storage and try again. Your previous records are intact.'));return}
  if(sheet.open)sheet.close();
  if(after)after();
  render(true);syncReminders();syncMoon();
@@ -57,23 +58,24 @@ function load(){
   db=raw?validate(JSON.parse(raw)):blank();
   welcoming=!!(native&&drive&&!raw);
   render();
- }catch(e){db=null;nav.hidden=true;main.innerHTML=`<div class="body">${bar('Unable to open your planner')}<p>Your data was left in place. Unlock the device and try again.</p>${btn('retry','Try again','primary')}</div>`}
+ }catch(e){db=null;nav.hidden=true;main.innerHTML=`<div class="body">${bar(tr('Unable to open your planner'))}<p>${tr('Your data was left in place. Unlock the device and try again.')}</p>${btn('retry',tr('Try again'),'primary')}</div>`}
 }
 function options(values,chosen){return values.map(([v,label])=>`<option value="${esc(v)}" ${v===chosen?'selected':''}>${esc(label)}</option>`).join('')}
-function ownerOptions(value,all=false){return options([...(all?[['all','All projects']]:[]),[all?'none':'','No project'],...db.projects.map(p=>[p.id,p.name])],value)}
+function ownerOptions(value,all=false){return options([...(all?[['all',tr('All projects')]]:[]),[all?'none':'',tr('No project')],...db.projects.map(p=>[p.id,p.name])],value)}
 function rows(list,showDate=false){
  return list.map(o=>{
   const {t,state,when}=o;
   const done=state==='done',skip=state==='skipped';
-  const mark=state?'Reopen':t.kind==='Seminar'?'Mark attended':'Complete';
-  return `<div class="row ${esc(state)}">${btn('mark','<span>'+(done?icon('check'):skip?icon('minus'):'')+'</span>','mark',encoded(o),'aria-label="'+mark+' '+esc(t.name)+'"')}${btn('edit',`<b>${esc(t.name)}</b><span class="meta">${showDate?short(when)+(when?' · ':''):''}${when?esc(clock(t.time)):''} ${dot(t.project)} ${esc(t.project?nameOf(t.project):'Personal')} ${t.repeat.length?icon('repeat'):''}${t.remind&&db.alerts?.calendar&&!state?icon('bell'):''}${skip?' · Skipped':done&&t.kind==='Seminar'?' · Attended':''}</span>`,'rowcopy',encoded(o))}<span class="tag ${esc(t.kind)}">${esc(t.kind)}</span></div>`
+  const mark=state?tr('Reopen'):t.kind==='Seminar'?tr('Mark attended'):tr('Complete');
+  return `<div class="row ${esc(state)}">${btn('mark','<span>'+(done?icon('check'):skip?icon('minus'):'')+'</span>','mark',encoded(o),'aria-label="'+mark+' '+esc(t.name)+'"')}${btn('edit',`<b>${esc(t.name)}</b><span class="meta">${showDate?short(when)+(when?' · ':''):''}${when?esc(clock(t.time)):''} ${dot(t.project)} ${esc(t.project?nameOf(t.project):tr('Personal'))} ${t.repeat.length?icon('repeat'):''}${t.remind&&db.alerts?.calendar&&!state?icon('bell'):''}${skip?` · ${tr('Skipped')}`:done&&t.kind==='Seminar'?` · ${tr('Attended')}`:''}</span>`,'rowcopy',encoded(o))}<span class="tag ${esc(t.kind)}">${esc(tr(t.kind))}</span></div>`
  }).join('');
 }
 function empty(){
  const filtered=page==='calendar'&&filter!=='all';
- return `<div class="empty"><h3>${page==='calendar'&&pending?'Nothing pending':'Your day is open'}</h3><p>${filtered?'Try another project or add something here.':'Add a task, activity or seminar.'}</p>${filtered?btn('reset','Show all projects','soft'):btn('add','Add an item','soft')}</div>`
+ return `<div class="empty"><h3>${page==='calendar'&&pending?tr('Nothing pending'):tr('Your day is open')}</h3><p>${filtered?tr('Try another project or add something here.'):tr('Add a task, activity or seminar.')}</p>${filtered?btn('reset',tr('Show all projects'),'soft'):btn('add',tr('Add an item'),'soft')}</div>`
 }
-function sample(){return !db.projects.length&&!db.items.length?`<div class="panel"><h3>Explore a sample week</h3><p>Try two projects, a seminar and deadlines with fictional data. You can clear the examples in Notes, under Projects.</p>${btn('sample','Load sample plan','primary')}</div>`:''}
+function sample(){return !db.projects.length&&!db.items.length?`<div class="panel"><h3>${tr('Explore a sample week')}</h3><p>${tr('Try two projects, a seminar and deadlines with fictional data. You can clear the examples in Notes, under Projects.')}</p>${btn('sample',tr('Load sample plan'),'primary')}</div>`:''}
+const itemCount=n=>n===1?tr('{0} item',n):tr('{0} items',n);
 function calendar(){
  const day=today(),week=weekStart(selected),start=monthStart(selected);
  const len=diff(start,month(start,1)),first=weekStart(start);
@@ -81,34 +83,34 @@ function calendar(){
  const visible=mode==='Month'?range(start,len):dates;
  const lookup=Object.fromEntries(dates.map(s=>[s,onDate(db,filter,s,pending)]));
  const total=sum(visible.map(s=>lookup[s].length));
- let head=mode==='Day'?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):mode==='Month'?fmt(selected,{month:'long',year:'numeric'}):short(week)+' – '+short(dates[6])+', '+dates[6].slice(0,4);
- const grid=mode==='Day'?'':`<div class="grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<div class="wd">'+x+'</div>').join('')}${dates.map(s=>{
+ let head=mode==='Day'?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):mode==='Month'?fmt(selected,{month:'long',year:'numeric'}):short(week)+' – '+short(dates[6])+', '+num(dates[6].slice(0,4));
+ const grid=mode==='Day'?'':`<div class="grid">${range('2024-01-01',7).map(s=>'<div class="wd">'+fmt(s,{weekday:'short'})+'</div>').join('')}${dates.map(s=>{
  const list=lookup[s];
  if(s<'1900-01-01'||s>'2199-12-31')return '<span class="outside" aria-hidden="true"></span>';
- return btn('cell',Number(s.slice(-2))+`<span class="dots">${list.slice(0,3).map(o=>dot(o.t.project)).join('')}</span>`,(s===day?'now ':'')+(mode==='Month'&&!s.startsWith(start.slice(0,7))?'outside':''),s,`aria-pressed="${s===selected}" aria-label="${fmt(s,{dateStyle:'full'})}, ${list.length} items"`)
+ return btn('cell',num(Number(s.slice(-2)))+`<span class="dots">${list.slice(0,3).map(o=>dot(o.t.project)).join('')}</span>`,(s===day?'now ':'')+(mode==='Month'&&!s.startsWith(start.slice(0,7))?'outside':''),s,`aria-pressed="${s===selected}" aria-label="${tr('{0}, {1} items',fmt(s,{dateStyle:'full'}),list.length)}"`)
  }).join('')}</div>`;
  const listMode=mode==='Week'||(mode==='Month'&&pending);
- const agenda=listMode?visible.filter(s=>lookup[s].length).map(s=>`<div class="rule">${bar(fmt(s),btn('day','Day '+icon('right'),'text',s))}${rows(lookup[s])}</div>`).join(''):
- `${bar(fmt(selected,{weekday:'long',day:'numeric',month:'short'}),`<small>${lookup[selected].length} item${lookup[selected].length===1?'':'s'}</small>`)}${rows(lookup[selected])}`;
+ const agenda=listMode?visible.filter(s=>lookup[s].length).map(s=>`<div class="rule">${bar(fmt(s),btn('day',`${tr('Day')} ${icon('right')}`,'text',s))}${rows(lookup[s])}</div>`).join(''):
+ `${bar(fmt(selected,{weekday:'long',day:'numeric',month:'short'}),`<small>${itemCount(lookup[selected].length)}</small>`)}${rows(lookup[selected])}`;
  const backlogItems=backlog(db,filter,day).filter(o=>!(listMode?visible:[selected]).includes(o.when));
- return `<div class="almanac"><div class="bar"><div><div class="kicker">Central planner</div><h1>Calendar</h1></div>${addButton()}</div><div class="tabs">${['Day','Week','Month'].map(m=>btn('mode',m,'',m,`aria-pressed="${mode===m}"`)).join('')}</div></div>
- <div class="chips"><select id="scope" aria-label="Filter by project">${ownerOptions(filter,true)}</select>${btn('pending',icon('filter')+'Pending','chip'+(pending?' active':''),'',`aria-pressed="${pending}"`)}</div>
- <div class="rail">${ib('step','left','Previous '+mode,-1)}${btn('jump',head,'jump')}${ib('step','right','Next '+mode,1)}</div>
- ${grid}<div class="between"><span class="small">${total} ${pending?'pending':'item'+(total===1?'':'s')} this ${mode.toLowerCase()}</span>${btn('now','Go to today','text')}</div>
+ return `<div class="almanac"><div class="bar"><div><div class="kicker">${tr('Central planner')}</div><h1>${tr('Calendar')}</h1></div>${addButton()}</div><div class="tabs">${['Day','Week','Month'].map(m=>btn('mode',tr(m),'',m,`aria-pressed="${mode===m}"`)).join('')}</div></div>
+ <div class="chips"><select id="scope" aria-label="${tr('Filter by project')}">${ownerOptions(filter,true)}</select>${btn('pending',`${icon('filter')}${tr('Pending')}`,'chip'+(pending?' active':''),'',`aria-pressed="${pending}"`)}</div>
+ <div class="rail">${ib('step','left',tr(`Previous ${mode}`),-1)}${btn('jump',head,'jump')}${ib('step','right',tr(`Next ${mode}`),1)}</div>
+ ${grid}<div class="between"><span class="small">${tr(`{0} ${pending?'pending':total===1?'item':'items'} this ${mode.toLowerCase()}`,total)}</span>${btn('now',tr('Go to today'),'text')}</div>
  <div class="agenda">${agenda}${!(listMode?total:lookup[selected].length)?empty():''}</div>
- ${backlogItems.length?`<div class="rule">${bar('Overdue & undated','<small>'+backlogItems.length+' open</small>')}${rows(backlogItems,true)}</div>`:''}${sample()}`
+ ${backlogItems.length?`<div class="rule">${bar(tr('Overdue & undated'),`<small>${tr('{0} open',backlogItems.length)}</small>`)}${rows(backlogItems,true)}</div>`:''}${sample()}`
 }
 function projects(home){
  let html=db.projects.map(p=>{
  const list=backlog(db,p.id,today(),true),all=scope(db,p.id).filter(x=>!x.repeat.length),done=all.filter(x=>x.states[x.date]==='done').length;
  const next=list[0],deadline=item(p.deadline);
  return `<div class="project">
- ${btn('scope',`<b>${dot(p.id)} ${esc(p.name)}</b><small>${next?esc(next.t.name)+' · '+short(next.when):'No pending work'}${!home&&deadline?'<br>Due '+short(deadline.date):''}</small>${all.length?`<progress value="${done}" max="${all.length}" aria-label="${done} of ${all.length} complete"></progress>`:''}`,'project-link',p.id)}
- ${btn('expand',list.length+' pending '+icon('down'),'soft',p.id,`aria-expanded="${expanded===p.id}"`)}
- ${!home?ib('project','edit','Edit '+p.name,p.id):''}</div>
- ${expanded===p.id?`<div class="panel">${p.details?'<p>'+esc(p.details)+'</p>':''}${rows(list,true)}<div class="between">${btn('scope','Calendar','text',p.id)}${btn('add',icon('add')+' Add item','text',p.id)}</div></div>`:''}`
+ ${btn('scope',`<b>${dot(p.id)} ${esc(p.name)}</b><small>${next?esc(next.t.name)+' · '+short(next.when):tr('No pending work')}${!home&&deadline?`<br>${tr('Due {0}',short(deadline.date))}`:''}</small>${all.length?`<progress value="${done}" max="${all.length}" aria-label="${tr('{0} of {1} complete',done,all.length)}"></progress>`:''}`,'project-link',p.id)}
+ ${btn('expand',`${tr('{0} pending',list.length)} ${icon('down')}`,'soft',p.id,`aria-expanded="${expanded===p.id}"`)}
+ ${!home?ib('project','edit',tr('Edit {0}',p.name),p.id):''}</div>
+ ${expanded===p.id?`<div class="panel">${p.details?'<p>'+esc(p.details)+'</p>':''}${rows(list,true)}<div class="between">${btn('scope',tr('Calendar'),'text',p.id)}${btn('add',`${icon('add')} ${tr('Add item')}`,'text',p.id)}</div></div>`:''}`
  }).join('');
- return (home?bar('My projects',btn('project',icon('add')+' New project','soft')):'')+html+(!html?`<div class="empty"><h3>Start with a project</h3><p>Set a deadline and track the work left to do.</p>${btn('project','Create project','soft')}</div>`:'')+(!home?sample()+(db.demo?btn('clear','Clear sample plan','text full'):''):'');
+ return (home?bar(tr('My projects'),btn('project',`${icon('add')} ${tr('New project')}`,'soft')):'')+html+(!html?`<div class="empty"><h3>${tr('Start with a project')}</h3><p>${tr('Set a deadline and track the work left to do.')}</p>${btn('project',tr('Create project'),'soft')}</div>`:'')+(!home?sample()+(db.demo?btn('clear',tr('Clear sample plan'),'text full'):''):'');
 }
 const art=`<svg class="sky" viewBox="0 0 420 178" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="330" cy="74" r="35" fill="#fff5c7"/>
@@ -130,24 +132,24 @@ function schedule(){
 }
 function locationForm(){
  const old=db.place||{};
- modal('Prayer & fasting times',`<p class="small">Use approximate location while the app is open, or choose a city. Calculations run here. Automatic mode follows the phone’s time zone. Keep automatic time zone enabled when travelling.</p>
-  ${window.TravelLocation?btn('here',icon('pin')+' Current location','soft full')+'<div class="fix-status small" role="status" id="fixStatus" hidden></div>':''}
- <label>Location<select name="place" required>${options([['','Select a location'],...(window.TravelLocation?[['auto','Automatic · phone location']]:[]),...cities.map(([name])=>[name,name]),['custom','Coordinates & time zone']],old.mode||'')}</select></label>
- ${window.TravelLocation?'':'<small>Automatic travel mode is available in the Android app.</small>'}
+ modal(tr('Prayer & fasting times'),`<p class="small">${tr('Use approximate location while the app is open, or choose a city. Calculations run here. Automatic mode follows the phone’s time zone. Keep automatic time zone enabled when travelling.')}</p>
+  ${window.TravelLocation?btn('here',`${icon('pin')} ${tr('Current location')}`,'soft full')+'<div class="fix-status small" role="status" id="fixStatus" hidden></div>':''}
+ <label>${tr('Location')}<select name="place" required>${options([['',tr('Select a location')],...(window.TravelLocation?[['auto',`${tr('Automatic')} · ${tr('phone location')}`]]:[]),...cities.map(([name])=>[name,tr(name)]),['custom',tr('Coordinates & time zone')]],old.mode||'')}</select></label>
+ ${window.TravelLocation?'':`<small>${tr('Automatic travel mode is available in the Android app.')}</small>`}
   ${mapControls()}
- <div id="coordinates" class="stack" hidden><div class="pair">${field('Latitude','lat',old.lat??'','number','min="-90" max="90" step="any"')}${field('Longitude','lon',old.lon??'','number','min="-180" max="180" step="any"')}</div>${field('Time zone','zone',old.zone||deviceZone(),'text','maxlength="72" placeholder="Asia/Dhaka"')}</div>
- <label>Calculation method<select name="method">${options(methods,old.method||'Karachi')}</select></label>
- <label>Asr method<select name="asr">${options([['hanafi','Hanafi'],['standard','Standard']],old.asr||'hanafi')}</select></label>
+ <div id="coordinates" class="stack" hidden><div class="pair">${field(tr('Latitude'),'lat',old.lat??'','number','min="-90" max="90" step="any"')}${field(tr('Longitude'),'lon',old.lon??'','number','min="-180" max="180" step="any"')}</div>${field(tr('Time zone'),'zone',old.zone||deviceZone(),'text','maxlength="72" placeholder="Asia/Dhaka"')}</div>
+ <label>${tr('Calculation method')}<select name="method">${options(methods,old.method||'Karachi')}</select></label>
+ <label>${tr('Asr method')}<select name="asr">${options([['hanafi',tr('Hanafi')],['standard',tr('Standard')]],old.asr||'hanafi')}</select></label>
  ${marginFields()}
- <p class="small">Check the settings against your local timetable. Suhoor ends at Fajr. Iftar is shown at Maghrib. These are estimates.</p>
- ${old.mode?btn('disableTimes','Turn off prayer times','text'):''}`,'Save settings',f=>{
+ <p class="small">${tr('Check the settings against your local timetable. Suhoor ends at Fajr. Iftar is shown at Maghrib. These are estimates.')}</p>
+ ${old.mode?btn('disableTimes',tr('Turn off prayer times'),'text'):''}`,tr('Save settings'),f=>{
   const setting={mode:f.place,method:f.method,asr:f.asr};
   if(f.place==='custom'){
-   if(!f.lat||!f.lon||!f.zone.trim())throw Error('Enter both coordinates and a time zone.');
+   if(!f.lat||!f.lon||!f.zone.trim())throw Error(tr('Enter both coordinates and a time zone.'));
    Object.assign(setting,{lat:+f.lat,lon:+f.lon,zone:f.zone.trim()});
   }
   if(f.place!=='auto'){
-   try{timesFor(setting,placeFor(setting))}catch(e){throw Error('Check the location and time zone. If a local calculation is unavailable, consult a local timetable.')}
+   try{timesFor(setting,placeFor(setting))}catch(e){throw Error(tr('Check the location and time zone. If a local calculation is unavailable, consult a local timetable.'))}
   }
   const margins=readMargins(sheet.querySelector('form'));
   if(f.place==='auto'&&!recentFix(positionFix))return requestPosition(true,{place:setting,margins,close:true});
@@ -183,9 +185,9 @@ function updatePanel(){
 // Manual settings stay in effect until the phone returns a usable fix.
 let fixState='',fixTimer=0,fixId=0,fixDraft=null,fixPending=false;
 const fixMessages={
- waiting:'Finding your location…',denied:'Allow approximate location while using Daylight in App permissions.',
- disabled:'Turn on Location in your phone settings.',unavailable:'No recent location. Check Wi-Fi or mobile service and try again.',
- timeout:'No location after 12 seconds. Retry or choose a city below.',stale:'The last location expired. Tap Current location to retry.'
+ waiting:tr('Finding your location…'),denied:tr('Allow approximate location while using Daylight in App permissions.'),
+ disabled:tr('Turn on Location in your phone settings.'),unavailable:tr('No recent location. Check Wi-Fi or mobile service and try again.'),
+ timeout:tr('No location after 12 seconds. Retry or choose a city below.'),stale:tr('The last location expired. Tap Current location to retry.')
 };
 // A location is fresh for 15 minutes. After that it stays in use for up to a day while the
 // phone looks for a new one, unless the phone has moved to another time zone.
@@ -201,22 +203,22 @@ function fitsZone(fix){
  return clock(nearest(fix.lat,fix.lon).town[3])===clock(deviceZone())
 }
 function missingLocation(){
- return ({denied:'Location permission needed',disabled:'Phone location is off',waiting:'Finding your location…',unavailable:'Location unavailable · Retry',timeout:'Location timed out · Retry'})[fixState]||'Refresh location or choose a city'
+ return ({denied:tr('Location permission needed'),disabled:tr('Phone location is off'),waiting:tr('Finding your location…'),unavailable:`${tr('Location unavailable')} · ${tr('Retry')}`,timeout:`${tr('Location timed out')} · ${tr('Retry')}`})[fixState]||tr('Refresh location or choose a city')
 }
 function locationStatus(){
  const status=$('#fixStatus'),retry=$('[data-act=here]');
  if(!status||!retry)return;
  const valid=knownFix(positionFix),state=valid&&fixState==='ok'?'ok':fixState==='ok'?'stale':fixState;
  retry.disabled=fixPending;
- retry.innerHTML=icon('pin')+(fixPending?' Finding your location…':state&&state!=='ok'?' Retry current location':' Current location');
+ retry.innerHTML=icon('pin')+(fixPending?` ${tr('Finding your location…')}`:state&&state!=='ok'?` ${tr('Retry current location')}`:` ${tr('Current location')}`);
  status.hidden=!state;
  if(!state){status.innerHTML='';return}
  const place=valid?placeFor({mode:'auto'},positionFix):null;
- const source=valid?(!recentFix(positionFix)?'Last phone location':positionFix.cached?'Recent phone location':'Phone location')+' · '+placeLabel(place)+' · '+new Date(positionFix.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+ const source=valid?(!recentFix(positionFix)?tr('Last phone location'):positionFix.cached?tr('Recent phone location'):tr('Phone location'))+' · '+placeLabel(place)+' · '+inOrder(new Date(positionFix.timestamp).toLocaleTimeString(phoneLocale,{hour:'numeric',minute:'2-digit'})):'';
  const help=fixMessages[state]||'';
- const retained=db.place&&db.place.mode!=='auto'?'Your saved location stays active until a fix is found.':'';
+ const retained=db.place&&db.place.mode!=='auto'?tr('Your saved location stays active until a fix is found.'):'';
  const settings=['disabled','denied'].includes(state)&&window.TravelLocation?.openSettings;
- status.innerHTML=`<span>${esc([help,source,retained].filter(Boolean).join(' '))}</span>${settings?btn('fixSettings',state==='disabled'?'Open location settings':'Open app settings','soft full'):''}`;
+ status.innerHTML=`<span>${esc([help,source,retained].filter(Boolean).join(' '))}</span>${settings?btn('fixSettings',state==='disabled'?tr('Open location settings'):tr('Open app settings'),'soft full'):''}`;
 }
 const afterFix=()=>Math.max(positionFix.timestamp+freshFor,Date.now()+300000);
 function cancelPosition(keepFix=false){
@@ -290,23 +292,23 @@ function sunnahOn(day){
 function extraForm(s){
  const a=db.logs[s]||{},chosen=a.checked||[],added=[...(a.additional||[])];
  const daily=sunnahOn(s);
- const group=(list,title)=>`<fieldset><legend>${title}</legend>${list.map(([id,label,n])=>`<label class="checkline"><input type="checkbox" name="prayer" value="${id}" ${chosen.includes(id)?'checked':''}><span class="grow">${label}</span>${n} rakats</label>`).join('')}</fieldset>`;
- modal('Sunnah & Nawafil',`<div class="between"><small>${fmt(s)}</small><b id="extraTotal"></b></div>
- ${group(daily,'Daily Sunnah · '+sum(daily.map(r=>r[2]))+' rakats')}
- ${group(routine.filter(r=>r[3]==='Nafl'),'Optional Nafl · choose any')}
- <div class="between"><b>Extra Nawafil</b>${btn('plusNafl','+ 2 rakats','soft','2')}${btn('plusNafl','+ 4','soft','4')}</div>
+ const group=(list,title)=>`<fieldset><legend>${title}</legend>${list.map(([id,label,n])=>`<label class="checkline"><input type="checkbox" name="prayer" value="${id}" ${chosen.includes(id)?'checked':''}><span class="grow">${label}</span>${tr('{0} rakats',n)}</label>`).join('')}</fieldset>`;
+ modal(tr('Sunnah & Nawafil'),`<div class="between"><small>${fmt(s)}</small><b id="extraTotal"></b></div>
+ ${group(daily,`${tr('Daily Sunnah')} · ${tr('{0} rakats',sum(daily.map(r=>r[2])))}`)}
+ ${group(routine.filter(r=>r[3]==='Nafl'),`${tr('Optional Nafl')} · ${tr('choose any')}`)}
+ <div class="between"><b>${tr('Extra Nawafil')}</b>${btn('plusNafl',tr('+ 2 rakats'),'soft','2')}${btn('plusNafl','+ 4','soft','4')}</div>
  <div id="moreNafl"></div>
- ${a.sunnah||a.nawafil?`<small>Earlier manual entries</small><div class="pair">${amount('Sunnah','sunnah',a.sunnah||0)}${amount('Nawafil','nawafil',a.nawafil||0)}</div>`:''}
- <small>These checks never affect Qaza. Only add extra prayers you haven’t checked above.</small>`,s===today()?'Save today':'Save for '+short(s),(f,data)=>{
+ ${a.sunnah||a.nawafil?`<small>${tr('Earlier manual entries')}</small><div class="pair">${amount(tr('Sunnah'),'sunnah',a.sunnah||0)}${amount(tr('Nawafil'),'nawafil',a.nawafil||0)}</div>`:''}
+ <small>${tr('These checks never affect Qaza. Only add extra prayers you haven’t checked above.')}</small>`,s===today()?tr('Save today'):tr('Save for {0}',short(s)),(f,data)=>{
   const next={checked:data.getAll('prayer'),additional:added,sunnah:Number(f.sunnah||0),nawafil:Number(f.nawafil||0)},x=extras(next);
   // Saving an empty form must not create a record for that date.
-  commit(()=>{if(db.logs[s]||x.sunnah||x.nafl)Object.assign(db.logs[s]??={},next)},()=>{if(s!==today())reviewForm(s,'Sunnah & Nawafil saved.')});
+  commit(()=>{if(db.logs[s]||x.sunnah||x.nafl)Object.assign(db.logs[s]??={},next)},()=>{if(s!==today())reviewForm(s,tr('Sunnah & Nawafil saved.'))});
  });
  function refresh(){
   const data=new FormData($('form'));
   const x=extras({sunnah:Number(data.get('sunnah')||0),nawafil:Number(data.get('nawafil')||0),checked:data.getAll('prayer'),additional:added});
-  $('#extraTotal').textContent=x.sunnah+' Sunnah · '+x.nafl+' Nafl';
-  $('#moreNafl').innerHTML=added.map((n,i)=>`<div class="between"><span>Extra Nafl · ${n} rakats</span>${btn('removeNafl','Undo','text',i)}</div>`).join('');
+  $('#extraTotal').textContent=`${tr('{0} Sunnah',x.sunnah)} · ${tr('{0} Nafl',x.nafl)}`;
+  $('#moreNafl').innerHTML=added.map((n,i)=>`<div class="between"><span>${tr('Extra Nafl')} · ${tr('{0} rakats',n)}</span>${btn('removeNafl',tr('Undo'),'text',i)}</div>`).join('');
  }
  $('form').oninput=refresh;
  $('form').onclick=e=>{
@@ -318,13 +320,13 @@ function extraForm(s){
  refresh()
 }
 function prayerMessage(stats,log){
- if(stats.prayed===6)return 'MashaAllah, all six prayers are logged for today.';
- if(stats.prayed>=4)return 'MashaAllah, you’re keeping a steady rhythm.';
- if(stats.prayed===3)return 'Halfway through today’s six prayers. Keep going.';
- if(stats.prayed===2)return 'Two prayers logged. May Allah accept your efforts.';
- if(stats.prayed===1)return 'MashaAllah, '+prayerOn(db,today(),prayers.findIndex((_,i)=>log[i])).name+' logged. Keep it up.';
- if(stats.total)return 'A good start. Your extra prayers are recorded.';
- return 'Tap a prayer to record what you offered.';
+ if(stats.prayed===6)return tr('MashaAllah, all six prayers are logged for today.');
+ if(stats.prayed>=4)return tr('MashaAllah, you’re keeping a steady rhythm.');
+ if(stats.prayed===3)return tr('Halfway through today’s six prayers. Keep going.');
+ if(stats.prayed===2)return tr('Two prayers logged. May Allah accept your efforts.');
+ if(stats.prayed===1)return tr('MashaAllah, {0} logged. Keep it up.',prayerOn(db,today(),prayers.findIndex((_,i)=>log[i])).name);
+ if(stats.total)return tr('A good start. Your extra prayers are recorded.');
+ return tr('Tap a prayer to record what you offered.');
 }
 // The date-specific prayer editor is shared with Review in care.js.
 function dailyProgress(a,stats){
@@ -334,22 +336,22 @@ function dailyProgress(a,stats){
  const prayed=stats.prayed+settled.filter(Boolean).length;
  const main=stats.main+sum(units.filter((_,i)=>settled[i]));
  const total=stats.total+sum(db.qaza.filter(e=>e.day===day).map(e=>units[e.index]));
- const beside=besideCounts(db,day,day),besideText=[beside.masjid?beside.masjid+' at the Masjid':'',beside.home?beside.home+' at home':'',beside.adhkar?'all adhkar after '+beside.adhkar:''].filter(Boolean).join(' · ');
+ const beside=besideCounts(db,day,day),besideText=[beside.masjid?tr('{0} at the Masjid',beside.masjid):'',beside.home?tr('{0} at home',beside.home):'',beside.adhkar?tr('all adhkar after {0}',beside.adhkar):''].filter(Boolean).join(' · ');
  const later=Object.values(a.timing||{}).filter(t=>t.kind==='within').length;
- return `<div class="between"><h2>Daily Salah</h2>${btn('weekStats',`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V4M16 19v-6m5 6V7"/></svg>Progress`,'text')}</div>
- <div class="prayers">${due.map(({name:p,units:n},i)=>{const status=reviewState(db,today(),i);return btn('pray',`<span>${a[i]?icon('check'):status==='missed'?'!':status==='later'?icon('bell'):status==='madeUp'?icon('qaza'):n}</span>${p}`,status,i,`aria-pressed="${!!a[i]}" aria-haspopup="dialog" aria-label="${p} · ${esc(prayerStatus(db,today(),i))}"`)}).join('')}</div>
- <div class="daily-meters"><div class="between"><b>Fard + Witr</b><span>${prayed}/6 prayers · ${main}/${sum(due.map(p=>p.units))} rakats</span></div>
- <progress value="${prayed}" max="6" aria-label="Fard and Witr prayers"></progress>
- ${later||prayed>stats.prayed?`<small>${stats.prayed-later} on time · ${later} later within time · ${prayed-stats.prayed} made up</small>`:''}${besideText?`<small class="beside">${besideText}</small>`:''}
- <button type="button" class="optional-link" data-act="extra"><span class="between"><b>Sunnah · ${sunnah}</b><span>Nawafil · ${nafl} ${icon('add')}</span></span><progress aria-label="Daily Sunnah checklist in rakats" value="${preset}" max="${checklist}"></progress><small>${preset}/${checklist} Sunnah rakats on the checklist</small></button>
- <div class="daily-message" role="status"><strong>${nfmt(total)} rakats today</strong><span>${prayed>stats.prayed?'MashaAllah, your make-up is recorded.':prayerMessage(stats,a)}</span></div></div>`;
+ return `<div class="between"><h2>${tr('Daily Salah')}</h2>${btn('weekStats',`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V4M16 19v-6m5 6V7"/></svg>${tr('Progress')}`,'text')}</div>
+ <div class="prayers">${due.map(({name:p,units:n},i)=>{const status=reviewState(db,today(),i);return btn('pray',`<span>${a[i]?icon('check'):status==='missed'?'!':status==='later'?icon('bell'):status==='madeUp'?icon('qaza'):num(n)}</span>${p}`,status,i,`aria-pressed="${!!a[i]}" aria-haspopup="dialog" aria-label="${p} · ${esc(prayerStatus(db,today(),i))}"`)}).join('')}</div>
+ <div class="daily-meters"><div class="between"><b>${tr('Fard + Witr')}</b><span>${tr('{0}/6 prayers',prayed)} · ${tr('{0}/{1} rakats',main,sum(due.map(p=>p.units)))}</span></div>
+ <progress value="${prayed}" max="6" aria-label="${tr('Fard and Witr prayers')}"></progress>
+ ${later||prayed>stats.prayed?`<small>${tr('{0} on time',stats.prayed-later)} · ${tr('{0} later within time',later)} · ${tr('{0} made up',prayed-stats.prayed)}</small>`:''}${besideText?`<small class="beside">${besideText}</small>`:''}
+ <button type="button" class="optional-link" data-act="extra"><span class="between"><b>${tr('Sunnah')} · ${num(sunnah)}</b><span>${tr('Nawafil')} · ${num(nafl)} ${icon('add')}</span></span><progress aria-label="${tr('Daily Sunnah checklist in rakats')}" value="${preset}" max="${checklist}"></progress><small>${tr('{0}/{1} Sunnah rakats on the checklist',preset,checklist)}</small></button>
+ <div class="daily-message" role="status"><strong>${tr('{0} rakats today',total)}</strong><span>${prayed>stats.prayed?tr('MashaAllah, your make-up is recorded.'):prayerMessage(stats,a)}</span></div></div>`;
 }
 function balanceProgress(){
  const left=sum(db.balance),logged=db.qaza.length,total=left+logged;
- if(!total)return '<p class="small">No outstanding prayers in this balance.</p>';
- return `<div class="balance-meter"><div class="between"><b>${nfmt(logged)} made up</b><span>${nfmt(total)} tracked</span></div>
- <progress aria-label="Qaza prayers completed" value="${logged}" max="${total}"></progress>
- <small>${!left?'MashaAllah, your current balance is complete.':logged?'Well done. Every prayer you make up counts.':'Log a prayer below to see your progress.'}</small></div>`;
+ if(!total)return `<p class="small">${tr('No outstanding prayers in this balance.')}</p>`;
+ return `<div class="balance-meter"><div class="between"><b>${tr('{0} made up',logged)}</b><span>${tr('{0} tracked',total)}</span></div>
+ <progress aria-label="${tr('Qaza prayers completed')}" value="${logged}" max="${total}"></progress>
+ <small>${!left?tr('MashaAllah, your current balance is complete.'):logged?tr('Well done. Every prayer you make up counts.'):tr('Log a prayer below to see your progress.')}</small></div>`;
 }
 function home(){
  const s=today(),data=schedule(),list=onDate(db,'all',s),over=backlog(db,'all',s),n=list.filter(o=>o.state==='done').length;
@@ -358,44 +360,42 @@ function home(){
  return `<header class="hero ${skyAt(data)}">${heroArt()}<div id="localHeader">${localHeader(data)}</div></header>${firstSignIn()}
  <div id="timetable">${timePanel(data)}</div>${dailyProgress(a,stats)}
  <div id="review-strip">${reviewStrip()}</div>
- <div class="night panel"><div class="between"><div><h2>Qaza today</h2><div class="small">${q.length} ${q.length===1?'prayer':'prayers'} · ${sum(q.map(l=>units[l.index]))} rakats</div></div>${btn('page',db.balance?'Log Qaza':'Set up','soft','qaza')}</div>${db.balance?`<p>Remaining · ${qazaLabel(db.balance)}</p>`:''}</div>
- ${goalCard()}${readingProgress()}${bar("Today's plan",addButton())}
- <div class="between"><small>${n} of ${list.length} done</small>${btn('agenda','Calendar '+icon('right'),'text')}</div>
- ${rows(list)||empty()}${over.length?btn('over',over.length+' overdue or undated '+icon('right'),'soft full'):''}
- ${projects(true)}${sample()}<footer class="credits">${btn('look','Appearance','text')}${btn('info','About Daylight','text')}${btn('developer','Developed by','text')}</footer>`
+ <div class="night panel"><div class="between"><div><h2>${tr('Qaza today')}</h2><div class="small">${prayerCount(q.length)} · ${tr('{0} rakats',sum(q.map(l=>units[l.index])))}</div></div>${btn('page',db.balance?tr('Log Qaza'):tr('Set up'),'soft','qaza')}</div>${db.balance?`<p>${tr('Remaining')} · ${qazaLabel(db.balance)}</p>`:''}</div>
+ ${goalCard()}${readingProgress()}${bar(tr('Today\'s plan'),addButton())}
+ <div class="between"><small>${tr('{0} of {1} done',n,list.length)}</small>${btn('agenda',`${tr('Calendar')} ${icon('right')}`,'text')}</div>
+ ${rows(list)||empty()}${over.length?btn('over',`${tr('{0} overdue or undated',over.length)} ${icon('right')}`,'soft full'):''}
+ ${projects(true)}${sample()}<footer class="credits">${btn('look',tr('Appearance'),'text')}${btn('words',icon('globe')+languageLabel(),'text')}${btn('info',tr('About Daylight'),'text')}${btn('developer',tr('Developed by'),'text')}</footer>`
 }
 function goalCard(){
  if(!db.goal)return '';
  const g=db.goal,p=pace(db.qaza,g,today());
- const progress=p.remaining===0?'Goal reached':!p.days?'Ended · '+p.remaining+' rakats left':p.daily+' rakats per day · '+p.days+' days left';
- return `<div class="panel"><div class="between"><strong>Qaza challenge</strong>${ib('goal','edit','Edit challenge')}</div><div class="between"><b>${p.amount} / ${g.target} rakats</b><small>By ${short(g.end)}</small></div><progress value="${Math.min(p.amount,g.target)}" max="${g.target}" aria-label="Qaza challenge"></progress><p>${progress}</p></div>`
+ const progress=p.remaining===0?tr('Goal reached'):!p.days?`${tr('Ended')} · ${tr('{0} rakats left',p.remaining)}`:`${tr('{0} rakats per day',p.daily)} · ${tr('{0} days left',p.days)}`;
+ return `<div class="panel"><div class="between"><strong>${tr('Qaza challenge')}</strong>${ib('goal','edit',tr('Edit challenge'))}</div><div class="between"><b>${tr('{0} / {1} rakats',p.amount,g.target)}</b><small>${tr('By {0}',short(g.end))}</small></div><progress value="${Math.min(p.amount,g.target)}" max="${g.target}" aria-label="${tr('Qaza challenge')}"></progress><p>${progress}</p></div>`
 }
 function goalForm(){
  const g=db.goal;
- modal('Qaza challenge',`<p class="small">Set a target in rakats. Each Qaza entry made on or after ${fmt(g?.start||today())} counts once through the deadline. Only whole prayers can be logged.</p>`+
- field('Target rakats','target',g?.target||200,'number','required min="1" max="999999"')+
- dayInput('Finish by (inclusive)','end',g?.end||plus(today(),4),'required')+
- (g?btn('endGoal','Remove challenge','text'):''),'Save challenge',f=>{
-  if(f.end<today())throw Error('Choose today or a future date.');
+ modal(tr('Qaza challenge'),`<p class="small">${tr('Set a target in rakats. Each Qaza entry made on or after {0} counts once through the deadline. Only whole prayers can be logged.',fmt(g?.start||today()))}</p>${field(tr('Target rakats'),'target',g?.target||200,'number','required min="1" max="999999"')}${dayInput(tr('Finish by (inclusive)'),'end',g?.end||plus(today(),4),'required')}${g?btn('endGoal',tr('Remove challenge'),'text'):''}`,tr('Save challenge'),f=>{
+  if(f.end<today())throw Error(tr('Choose today or a future date.'));
   const start=g?.start||today(),count=pace(db.qaza,{start,end:f.end,target:+f.target},today());
-  if(count.remaining>rakats(db.balance))throw Error('Choose a target within your current Qaza balance.');
+  if(count.remaining>rakats(db.balance))throw Error(tr('Choose a target within your current Qaza balance.'));
   commit(()=>db.goal={start,end:f.end,target:+f.target});
  });
 }
 function qaza(){
  const b=db.balance;
- return heading('Qaza','Prayer balance',btn('estimate',b?'Adjust':'Estimate','soft'))+
- (b?`<div class="night panel"><div class="kicker">Remaining</div><h2>${prayerLabel(b)}</h2><p>${rakats(b).toLocaleString()} rakats</p>${balanceProgress()}</div>
- ${linkedMisses()}${db.goal?goalCard():btn('goal',icon('add')+' Set a Qaza challenge','soft full')}${bar('Log a prayer')}${prayers.map((p,i)=>`<div class="row"><div class="grow"><b>${p}</b><p class="small">${nfmt(b[i])} prayers · ${nfmt(b[i]*units[i])} rakats left</p></div>${btn('log','+ '+units[i]+' rakats','soft',i,b[i]?'':'disabled')}</div>`).join('')}
- ${bar('Recent entries')}${db.qaza.slice(-12).reverse().map(l=>`<div class="row"><div class="grow">${prayers[l.index]} · ${short(l.day)}${l.forDay?' for '+short(l.forDay):''}<p class="small">${units[l.index]} rakats</p></div>${btn('undo','Undo','text',l.id)}</div>`).join('')||'<p class="small">No Qaza recorded yet.</p>'}`:
- `<div class="empty"><h3>Choose your starting balance</h3><p>Estimate from your prayer history, or enter the number still owed for each prayer.</p>${btn('estimate','Get started','primary')}</div>`)
+ return heading(tr('Qaza'),tr('Prayer balance'),btn('estimate',b?tr('Adjust'):tr('Estimate'),'soft'))+
+ (b?`<div class="night panel"><div class="kicker">${tr('Remaining')}</div><h2>${prayerLabel(b)}</h2><p>${tr('{0} rakats',rakats(b))}</p>${balanceProgress()}</div>
+ ${linkedMisses()}${db.goal?goalCard():btn('goal',`${icon('add')} ${tr('Set a Qaza challenge')}`,'soft full')}${bar(tr('Log a prayer'))}${prayers.map((p,i)=>`<div class="row"><div class="grow"><b>${p}</b><p class="small">${tr('{0} prayers',b[i])} · ${tr('{0} rakats left',b[i]*units[i])}</p></div>${btn('log',tr('+ {0} rakats',units[i]),'soft',i,b[i]?'':'disabled')}</div>`).join('')}
+ ${bar(tr('Recent entries'))}${db.qaza.slice(-12).reverse().map(l=>`<div class="row"><div class="grow">${prayers[l.index]} · ${short(l.day)}${l.forDay?` ${tr('for {0}',short(l.forDay))}`:''}<p class="small">${tr('{0} rakats',units[l.index])}</p></div>${btn('undo',tr('Undo'),'text',l.id)}</div>`).join('')||`<p class="small">${tr('No Qaza recorded yet.')}</p>`}`:
+ `<div class="empty"><h3>${tr('Choose your starting balance')}</h3><p>${tr('Estimate from your prayer history, or enter the number still owed for each prayer.')}</p>${btn('estimate',tr('Get started'),'primary')}</div>`)
 }
 function render(keep=false){
  applyLook(db);
+ if(askLanguage){languageScreen();return}
  if(welcoming){welcomeScreen();paintBars();return}
  const pos=main.scrollTop;
  nav.hidden=false;
- nav.innerHTML=['today','qaza','tasbeeh','library','calendar','notes'].map(p=>btn('page','<span>'+icon(p)+'</span>'+p[0].toUpperCase()+p.slice(1),'',p,p===page?'aria-current="page"':'')).join('');
+ nav.innerHTML=['today','qaza','tasbeeh','library','calendar','notes'].map(p=>btn('page','<span>'+icon(p)+'</span>'+tr(p[0].toUpperCase()+p.slice(1)),'',p,p===page?'aria-current="page"':'')).join('');
  main.innerHTML='<div class="body">'+({today:home,library:libraryPage,calendar,qaza,tasbeeh:tasbeehPage,notes:notesPage})[page]()+'</div>';
  if(page==='library'&&!readingView&&bookList)showNarrations();
  if(page==='tasbeeh')showCount();
@@ -405,7 +405,7 @@ function go(p){readRequest++;stopReadingAudio();readingView=null;bookList=null;p
 function modal(title,html,save,handler){
  if(fixDraft)cancelPosition(true);
  currentAction=handler;
- sheet.innerHTML=`<div class="bar"><h2 id="sheetTitle">${title}</h2>${ib('close','close','Close')}</div><form class="stack">${html}<p class="error" id="error" role="alert"></p>${save?`<button class="primary" type="submit">${save}</button>`:''}</form>`;
+ sheet.innerHTML=`<div class="bar"><h2 id="sheetTitle">${title}</h2>${ib('close','close',tr('Close'))}</div><form class="stack">${html}<p class="error" id="error" role="alert"></p>${save?`<button class="primary" type="submit">${save}</button>`:''}</form>`;
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0;paintBars();
 }
 sheet.addEventListener('submit',e=>{
@@ -415,17 +415,17 @@ sheet.addEventListener('submit',e=>{
 const field=(title,name,value='',type='text',attrs='')=>`<label>${title}<input type="${type}" name="${name}" value="${esc(value)}" ${attrs}></label>`;
 const dayInput=(title,name,value,attrs='')=>field(title,name,value,'date','min="1900-01-01" max="2199-12-31" '+attrs);
 const amount=(title,name,value)=>field(title,name,value,'number','required min="0" max="999999" step="1"');
-const notes=value=>`<label>Notes<textarea name="notes" rows="2" maxlength="2400">${esc(value||'')}</textarea></label>`;
+const notes=value=>`<label>${tr('Notes')}<textarea name="notes" rows="2" maxlength="2400">${esc(value||'')}</textarea></label>`;
 const check=(value,title,checked)=>`<label class="checkline"><input type="checkbox" name="rule" value="${value}" ${checked?'checked':''}>${title}</label>`;
 function projectForm(id){
  let p=project(id),deadline=p&&item(p.deadline);
- modal(p?'Edit project':'New project',field('Name','title',p?.name,'text','required maxlength="72"')+dayInput('Project deadline (optional)','date',deadline?.date)+notes(p?.details),p?'Save project':'Create project',f=>{
-  if(!f.title.trim())throw Error('Enter a project name.');
-  if(db.projects.some(other=>other!==p&&other.name.toLowerCase()===f.title.trim().toLowerCase()))throw Error('Choose a distinct name for this project.');
+ modal(p?tr('Edit project'):tr('New project'),field(tr('Name'),'title',p?.name,'text','required maxlength="72"')+dayInput(tr('Project deadline (optional)'),'date',deadline?.date)+notes(p?.details),p?tr('Save project'):tr('Create project'),f=>{
+  if(!f.title.trim())throw Error(tr('Enter a project name.'));
+  if(db.projects.some(other=>other!==p&&other.name.toLowerCase()===f.title.trim().toLowerCase()))throw Error(tr('Choose a distinct name for this project.'));
   commit(()=>{
    p=project(id);deadline=p&&item(p.deadline);
    if(!p){p={id:makeId(),color:db.projects.length%5};db.projects.push(p)}
-   const generated=deadline?.name===p.name+' deadline';
+   const generated=!!deadline&&[tr('{0} deadline',p.name),tr('{0} deadline',p.name)].includes(deadline.name);
    p.name=f.title.trim();p.details=f.notes;p.due=f.date;
    if(deadline&&!f.date){
     delete p.deadline;
@@ -440,9 +440,9 @@ function projectForm(id){
    else if(deadline){
     if(deadline.states[deadline.date])deadline.states={[f.date]:deadline.states[deadline.date]};
     deadline.date=f.date;
-    if(generated)deadline.name=p.name+' deadline';
+    if(generated)deadline.name=tr('{0} deadline',p.name);
    }
-   else if(f.date){deadline=newItem(p.name+' deadline','Deadline',p.id,f.date);db.items.push(deadline);p.deadline=deadline.id}
+   else if(f.date){deadline=newItem(tr('{0} deadline',p.name),'Deadline',p.id,f.date);db.items.push(deadline);p.deadline=deadline.id}
   },()=>{expanded=p.id;main.scrollTop=0})
  });
 }
@@ -450,27 +450,26 @@ function taskForm(o,owner){
  let t=o?.t||newItem('','Task',owner||'',page==='calendar'?selected:today());
  const recurrence=t.repeat,hasSeries=recurrence.length>0;
  const deadline=project(t.project)?.deadline===t.id;
- const single=hasSeries&&o?`<div class="panel"><strong>${fmt(o.original)} · This occurrence</strong><div class="flex">${btn('skip',o.state==='skipped'?'Restore date':'Skip date','text',encoded(o))}${btn('move','Move date','text',encoded(o))}</div><small>Changes below apply to the whole series.</small></div>`:'';
- modal(o?'Edit '+(hasSeries?'series':'item'):'New item',single+
- field('Title','title',t.name,'text','required maxlength="100"')+
- `<label>Project<select name="project" ${deadline?'disabled':''}>${ownerOptions(t.project)}</select></label>
- <label>Type<select name="kind" ${deadline?'disabled':''}>${options(['Task','Seminar','Deadline','Milestone','Activity'].map(x=>[x,x]),t.kind)}</select></label>
- <div class="pair">${dayInput('Date','date',t.date)}${field('Time','time',t.time,'time')}</div>
- <div class="item-reminder"><label class="checkline"><input type="checkbox" name="remind" ${t.remind?'checked':''}>Remind me at this time</label>
- <small>${!alerts?'Preview only. Android sends reminders.':db.alerts?.calendar===false&&t.remind?'Calendar reminders are paused. Enable them in Today → Reminders.':db.alerts?.calendar===false?'Selecting this turns on Calendar reminders for all selected items.':'Once per matching day in your phone’s time zone.'}</small></div>
+ const single=hasSeries&&o?`<div class="panel"><strong>${fmt(o.original)} · ${tr('This occurrence')}</strong><div class="flex">${btn('skip',o.state==='skipped'?tr('Restore date'):tr('Skip date'),'text',encoded(o))}${btn('move',tr('Move date'),'text',encoded(o))}</div><small>${tr('Changes below apply to the whole series.')}</small></div>`:'';
+ modal(o?(hasSeries?tr('Edit series'):tr('Edit item')):tr('New item'),`${single+
+ field(tr('Title'),'title',t.name,'text','required maxlength="100"')}<label>${tr('Project')}<select name="project" ${deadline?'disabled':''}>${ownerOptions(t.project)}</select></label>
+ <label>${tr('Type')}<select name="kind" ${deadline?'disabled':''}>${options(['Task','Seminar','Deadline','Milestone','Activity'].map(x=>[x,tr(x)]),t.kind)}</select></label>
+ <div class="pair">${dayInput(tr('Date'),'date',t.date)}${field(tr('Time'),'time',t.time,'time')}</div>
+ <div class="item-reminder"><label class="checkline"><input type="checkbox" name="remind" ${t.remind?'checked':''}>${tr('Remind me at this time')}</label>
+ <small>${!alerts?tr('Preview only. Android sends reminders.'):db.alerts?.calendar===false&&t.remind?tr('Calendar reminders are paused. Enable them in Today → Reminders.'):db.alerts?.calendar===false?tr('Selecting this turns on Calendar reminders for all selected items.'):tr('Once per matching day in your phone’s time zone.')}</small></div>
  ${deadline?'':repeatPicker(recurrence)}
- ${notes(t.notes)}${o&&!deadline?btn('delete',hasSeries?'Delete series':'Delete item','text',t.id):''}`,'Save item',(f,data)=>{
+ ${notes(t.notes)}${o&&!deadline?btn('delete',hasSeries?tr('Delete series'):tr('Delete item'),'text',t.id):''}`,tr('Save item'),(f,data)=>{
   if(o)t=item(o.t.id);
   const rules=data.getAll('rule');
   const remind=data.has('remind'),enable=remind&&!t.remind;
-  if(!f.title.trim())throw Error('Enter a title.');
-  if(deadline&&!f.date)throw Error('Clear the deadline in Edit project to remove it from this project.');
-  if(remind&&(!f.date||!f.time))throw Error('Choose a date and time for this reminder.');
-  if(!f.date&&(rules.length||f.time))throw Error('Set a date or remove time and repeat options.');
-  if(rules.length&&f.until&&f.until<f.date)throw Error('The end date must follow the start date.');
-  if((rules.length===0)!==(!hasSeries)&&o&&(t.moves.length||Object.keys(t.states).length))throw Error('This item has history. Make a new item to change between repeating and one-time.');
+  if(!f.title.trim())throw Error(tr('Enter a title.'));
+  if(deadline&&!f.date)throw Error(tr('Clear the deadline in Edit project to remove it from this project.'));
+  if(remind&&(!f.date||!f.time))throw Error(tr('Choose a date and time for this reminder.'));
+  if(!f.date&&(rules.length||f.time))throw Error(tr('Set a date or remove time and repeat options.'));
+  if(rules.length&&f.until&&f.until<f.date)throw Error(tr('The end date must follow the start date.'));
+  if((rules.length===0)!==(!hasSeries)&&o&&(t.moves.length||Object.keys(t.states).length))throw Error(tr('This item has history. Make a new item to change between repeating and one-time.'));
   const first=rules.length?repeatDates({date:f.date,until:f.until,repeat:rules},f.date,1)[0]:f.date;
-  if(rules.length&&!first)throw Error('No matching dates in this range.');
+  if(rules.length&&!first)throw Error(tr('No matching dates in this range.'));
   commit(()=>{
    if(!hasSeries&&t.date!==f.date&&t.states[t.date])t.states={[f.date]:t.states[t.date]};
    Object.assign(t,{name:f.title.trim(),project:f.project??t.project,kind:f.kind??t.kind,date:f.date,time:f.time,notes:f.notes,repeat:rules,until:rules.length?f.until:'',remind});
@@ -483,15 +482,16 @@ function taskForm(o,owner){
     if(filter!=='all')filter=t.project||'none'
    }
    if(remind&&db.alerts?.calendar&&alerts&&!alerts.enabled())alerts.request();
-   else if(remind&&db.alerts?.calendar&&alerts&&!alerts.preciseEnabled?.())notify('Reminder saved. Android may delay it without precise alarm access.')
+   else if(remind&&db.alerts?.calendar&&alerts&&!alerts.preciseEnabled?.())notify(tr('Reminder saved. Android may delay it without precise alarm access.'))
   });
  });
  setupRepeatPicker(t)
 }
-const nfmt=n=>n.toLocaleString('en-US');
+const nfmt=n=>n.toLocaleString(locale);
 const fullDate=s=>fmt(s,{day:'numeric',month:'long',year:'numeric'});
-const prayerLabel=counts=>nfmt(sum(counts))+(sum(counts)===1?' prayer':' prayers');
-const qazaLabel=counts=>prayerLabel(counts)+' · '+nfmt(rakats(counts))+' rakats';
+const prayerCount=n=>n===1?tr('{0} prayer',n):tr('{0} prayers',n);
+const prayerLabel=counts=>prayerCount(sum(counts));
+const qazaLabel=counts=>`${prayerLabel(counts)} · ${tr('{0} rakats',rakats(counts))}`;
 function estimateForm(){
  const initial=db.balance?'manual':'history',asOf=today();
  let method=initial,reviewing=false,ready=false,sequence=0,computed=null;
@@ -499,27 +499,27 @@ function estimateForm(){
  const dateField=(label,name,value='')=>field(label,name,value,'date',`min="1900-01-01" max="${asOf}" required`);
  const old=db.balance?db.balance.slice():null;
  const drafts={manual:old||prayers.map(()=>''),history:[]};
- const inputs=prayers.map((name,i)=>`<div class="count-row"><label for="qp${i}">${name}<small>${units[i]} rakats each</small></label><input aria-label="${name}" type="number" min="0" max="999999" step="1" required inputmode="numeric" id="qp${i}" name="p${i}" placeholder="0"><output id="sub${i}"></output></div>`).join('');
- modal('Qaza balance',`<div id="qEdit" class="stack">
- <div class="tabs qtabs">${segment('history','By history')}${segment('manual','Manual counts')}</div>
- <div id="qManual" class="stack"><p class="small">Enter what remains for each prayer. Use 0 for none. No dates needed. Past Qaza logs will stay in your history and won’t be subtracted again.</p></div>
+ const inputs=prayers.map((name,i)=>`<div class="count-row"><label for="qp${i}">${name}<small>${tr('{0} rakats each',units[i])}</small></label><input aria-label="${name}" type="number" min="0" max="999999" step="1" required inputmode="numeric" id="qp${i}" name="p${i}" placeholder="0"><output id="sub${i}"></output></div>`).join('');
+ modal(tr('Qaza balance'),`<div id="qEdit" class="stack">
+ <div class="tabs qtabs">${segment('history',tr('By history'))}${segment('manual',tr('Manual counts'))}</div>
+ <div id="qManual" class="stack"><p class="small">${tr('Enter what remains for each prayer. Use 0 for none. No dates needed. Past Qaza logs will stay in your history and won’t be subtracted again.')}</p></div>
  <div id="qHistory" class="stack">
- <label>When did Salah become Fard for you?<select name="basis">${options([['age','Birthday and starting age'],['date','Exact start date']],'age')}</select></label>
- <div id="byAge" class="pair">${dateField('Date of birth','birth')}${field('Fard from age','age','','number','min="0" max="150" step="1" inputmode="numeric" required placeholder="e.g. 10"')}</div>
+ <label>${tr('When did Salah become Fard for you?')}<select name="basis">${options([['age',tr('Birthday and starting age')],['date',tr('Exact start date')]],'age')}</select></label>
+ <div id="byAge" class="pair">${dateField(tr('Date of birth'),'birth')}${field(tr('Fard from age'),'age','','number','min="0" max="150" step="1" inputmode="numeric" required placeholder="e.g. 10"')}</div>
  <small id="ageHint" hidden></small>
- <div id="byDate">${dateField('Count from this date','start')}</div>
- <label>Regular prayer<select name="credit">${options([['years','Most recent full years'],['since','Since a specific date'],['periods','One or more date ranges'],['none','No full days to subtract']],'years')}</select></label>
- <div id="byYears" class="stack">${field('Years prayed regularly','years','','number','min="0" max="150" step="1" required inputmode="numeric" placeholder="e.g. 7"')}<small>Counts back from today, including leap days. For earlier years or gaps, choose date ranges.</small></div>
- <div id="bySince">${dateField('Regular from this date','regular')}</div>
- <div id="byPeriods" class="stack"><small>Both dates count. Overlapping dates count only once.</small><div id="spans" class="stack"></div>${btn('addSpan','+ Another period','soft')}</div>
- <small>Your dates stay in this form. Only completed days through yesterday can be estimated as missed.</small>
- ${db.qaza.length?`<label class="checkline"><input type="checkbox" name="deduct" checked>Subtract ${db.qaza.length} logged Qaza prayers by name</label>`:''}
- ${btn('calculate','Calculate and review','primary')}
+ <div id="byDate">${dateField(tr('Count from this date'),'start')}</div>
+ <label>${tr('Regular prayer')}<select name="credit">${options([['years',tr('Most recent full years')],['since',tr('Since a specific date')],['periods',tr('One or more date ranges')],['none',tr('No full days to subtract')]],'years')}</select></label>
+ <div id="byYears" class="stack">${field(tr('Years prayed regularly'),'years','','number','min="0" max="150" step="1" required inputmode="numeric" placeholder="e.g. 7"')}<small>${tr('Counts back from today, including leap days. For earlier years or gaps, choose date ranges.')}</small></div>
+ <div id="bySince">${dateField(tr('Regular from this date'),'regular')}</div>
+ <div id="byPeriods" class="stack"><small>${tr('Both dates count. Overlapping dates count only once.')}</small><div id="spans" class="stack"></div>${btn('addSpan',tr('+ Another period'),'soft')}</div>
+ <small>${tr('Your dates stay in this form. Only completed days through yesterday can be estimated as missed.')}</small>
+ ${db.qaza.length?`<label class="checkline"><input type="checkbox" name="deduct" checked>${tr('Subtract {0} logged Qaza prayers by name',db.qaza.length)}</label>`:''}
+ ${btn('calculate',tr('Calculate and review'),'primary')}
  <div id="calculation" hidden></div></div>
- <div id="qCounts" class="stack"><small id="qHint">Adjust any counts for individual prayers or excluded days.</small>
- <div class="qrows">${inputs}</div><div class="qsummary"><small>Remaining balance</small><b id="totals" aria-live="polite"></b></div></div></div>
- <div id="qConfirm" class="stack" hidden></div>`,'Review balance',()=>{
-  if(today()!==asOf)throw Error('The date changed. Reopen the estimate to use today’s date.');
+ <div id="qCounts" class="stack"><small id="qHint">${tr('Adjust any counts for individual prayers or excluded days.')}</small>
+ <div class="qrows">${inputs}</div><div class="qsummary"><small>${tr('Remaining balance')}</small><b id="totals" aria-live="polite"></b></div></div></div>
+ <div id="qConfirm" class="stack" hidden></div>`,tr('Review balance'),()=>{
+  if(today()!==asOf)throw Error(tr('The date changed. Reopen the estimate to use today’s date.'));
   if(!reviewing&&!ready&&method==='history'){calculate();return}
   const values=prayerCounts(read());verifyReviewBalance(db,values);
   if(reviewing){
@@ -537,9 +537,9 @@ function estimateForm(){
  }
  function totals(){
   const values=read();
-  values.forEach((v,i)=>$('#sub'+i).textContent=/^\d+$/.test(v)&&+v<=999999?nfmt(+v*units[i])+' rakats':'—');
+  values.forEach((v,i)=>$('#sub'+i).textContent=/^\d+$/.test(v)&&+v<=999999?tr('{0} rakats',+v*units[i]):'—');
   try{$('#totals').textContent=qazaLabel(prayerCounts(values))}
-  catch(e){$('#totals').textContent='Fill all six counts to see your total.'}
+  catch(e){$('#totals').textContent=tr('Fill all six counts to see your total.')}
  }
  function redraw(){
   const hist=method==='history',basis=control('basis').value,kind=control('credit').value;
@@ -548,15 +548,15 @@ function estimateForm(){
   show('byAge',hist&&basis==='age');show('byDate',hist&&basis==='date');
   const hint=$('#ageHint'),birth=control('birth').value,age=control('age').value;
   hint.hidden=!hist||basis!=='age'||!birth||!age||!control('age').validity.valid;
-  if(!hint.hidden)hint.textContent='Born '+fullDate(birth)+' · Count from '+fullDate(month(birth,+age*12));
+  if(!hint.hidden)hint.textContent=`${tr('Born {0}',fullDate(birth))} · ${tr('Count from {0}',fullDate(month(birth,+age*12)))}`;
   show('byYears',hist&&kind==='years');show('bySince',hist&&kind==='since');show('byPeriods',hist&&kind==='periods');
   show('qCounts',!hist||ready);$('#qHint').hidden=!hist;
   $('#calculation').hidden=!ready;submit.hidden=hist&&!ready;
-  submit.textContent='Review balance';$('#error').textContent='';totals();
+  submit.textContent=tr('Review balance');$('#error').textContent='';totals();
  }
  function appendPeriod(){
   const i=sequence++;
-  $('#spans').insertAdjacentHTML('beforeend',`<div class="qperiod"><div class="pair">${dateField('From','from'+i)}${dateField('Through','through'+i)}</div>${i?btn('removeSpan','Remove period','text'):''}</div>`);
+  $('#spans').insertAdjacentHTML('beforeend',`<div class="qperiod"><div class="pair">${dateField(tr('From'),'from'+i)}${dateField(tr('Through'),'through'+i)}</div>${i?btn('removeSpan',tr('Remove period'),'text'):''}</div>`);
  }
  function calculate(){
   if(!form.reportValidity())return;
@@ -568,20 +568,20 @@ function estimateForm(){
   const result=estimate(input,asOf);
   const values=historyCounts(db,result,asOf,!!f.deduct);
   computed=result;ready=true;
-  const creditStart=result.credited&&f.credit==='years'?' from '+fullDate(result.from):'';
-  $('#calculation').innerHTML=`<div class="panel"><strong>${nfmt(result.days)} estimated missed days</strong>
-  <p>${result.elapsed?fullDate(result.start)+' to '+fullDate(plus(asOf,-1)):'Starting today'} · ${nfmt(result.elapsed)} full days, with ${nfmt(result.credited)} credited${creditStart}.</p>
-  <small>Each uncovered day starts with six prayers and 20 rakats. On-time prayers are excluded and confirmed misses counted once. ${f.deduct?'Applicable Qaza entries have been subtracted below.':''}</small></div>`;
+  const creditStart=result.credited&&f.credit==='years'?fullDate(result.from):'';
+  $('#calculation').innerHTML=`<div class="panel"><strong>${tr('{0} estimated missed days',result.days)}</strong>
+  <p>${result.elapsed?tr('{0} to {1}',fullDate(result.start),fullDate(plus(asOf,-1))):tr('Starting today')} · ${creditStart?tr('{0} full days, with {1} credited from {2}.',result.elapsed,result.credited,creditStart):tr('{0} full days, with {1} credited.',result.elapsed,result.credited)}</p>
+  <small>${tr('Each uncovered day starts with six prayers and 20 rakats. On-time prayers are excluded and confirmed misses counted once. {0}',f.deduct?tr('Applicable Qaza entries have been subtracted below.'):'')}</small></div>`;
   put(values);redraw();$('#calculation').scrollIntoView({block:'start'});
  }
  function review(values){
   reviewing=true;$('#qEdit').hidden=true;$('#qConfirm').hidden=false;$('#error').textContent='';
-  $('#qConfirm').innerHTML=`<div class="qsummary"><small>New remaining balance</small><b>${qazaLabel(values)}</b></div>
-   ${method==='history'&&computed?`<p class="small">From ${fullDate(computed.start)} · ${nfmt(computed.credited)} days credited · ${nfmt(computed.days)} uncovered days before corrections</p>`:''}
-   <div>${prayers.map((p,i)=>`<div class="between time-row"><b>${p}</b><span>${nfmt(values[i])} × ${units[i]} = ${nfmt(values[i]*units[i])} rakats</span></div>`).join('')}</div>
-   ${old?`<p class="small">This replaces your previous ${qazaLabel(old)}. Saved entries and challenge progress stay unchanged.</p>`:''}
-   ${btn('revise','Edit counts','soft')}`;
-  submit.textContent=old?'Replace remaining balance':'Save remaining balance';sheet.scrollTop=0;
+  $('#qConfirm').innerHTML=`<div class="qsummary"><small>${tr('New remaining balance')}</small><b>${qazaLabel(values)}</b></div>
+   ${method==='history'&&computed?`<p class="small">${tr('From {0}',fullDate(computed.start))} · ${tr('{0} days credited',computed.credited)} · ${tr('{0} uncovered days before corrections',computed.days)}</p>`:''}
+   <div>${prayers.map((p,i)=>`<div class="between time-row"><b>${p}</b><span>${tr('{0} × {1} = {2} rakats',values[i],units[i],values[i]*units[i])}</span></div>`).join('')}</div>
+   ${old?`<p class="small">${tr('This replaces your previous {0}. Saved entries and challenge progress stay unchanged.',qazaLabel(old))}</p>`:''}
+   ${btn('revise',tr('Edit counts'),'soft')}`;
+  submit.textContent=old?tr('Replace remaining balance'):tr('Save remaining balance');sheet.scrollTop=0;
  }
  function invalidate(){ready=false;computed=null;redraw()}
  form.oninput=e=>{
@@ -612,16 +612,18 @@ function act(a,v){
  if(a==='moon')return answerMoon(v);
  if(a==='eidUndo')return undoMoon();
  if(a==='look')return lookForm();
+ if(a==='words')return languageForm();
+ if(a==='speak')return saveLanguage(v);
  if(googleAction(a)||dhikrAction(a,v)||noteAction(a,v)||libraryAction(a,v)||reviewAction(a,v)||backupAction(a))return;
  if(a==='retry')return load();
  if(a==='page'){if(v==='today'&&page==='today')main.scrollTop=0;return go(v)}
  if(a==='developer'){
   const link=native?'':'target="_blank"';
-  return modal('Developed by',`<div class="developer-card">${art}<div class="kicker">Daylight</div><h3>Md Shohel Khan</h3></div>
-   <a class="contact" href="mailto:shohel.expo@gmail.com" rel="noreferrer"><span><small>Email</small>shohel.expo@gmail.com</span>${icon('right')}</a>
-   <a class="contact" href="https://github.com/shohelex" rel="noopener noreferrer" ${link}><span><small>GitHub</small>github.com/shohelex</span>${icon('right')}</a>`);
+  return modal(tr('Developed by'),`<div class="developer-card">${art}<div class="kicker">${'Daylight'}</div><h3>${'Md Shohel Khan'}</h3></div>
+   <a class="contact" href="mailto:shohel.expo@gmail.com" rel="noreferrer"><span><small>${tr('Email')}</small>${'shohel.expo@gmail.com'}</span>${icon('right')}</a>
+   <a class="contact" href="https://github.com/shohelex" rel="noopener noreferrer" ${link}><span><small>${'GitHub'}</small>${'github.com/shohelex'}</span>${icon('right')}</a>`);
  }
- if(a==='info')return modal('Daylight · Preview',`<p>Today, Qaza, Tasbeeh, Library texts, Calendar, Notes and Projects work offline. ${native?'Records are stored in this installation.':'This browser preview uses local storage. Use fictional data only.'}</p><p>Back up your data before removing this app. Android reminders are optional. To get a calendar reminder, edit an item and choose Remind me.</p>${btn('developer','Developed by Md Shohel Khan '+icon('right'),'soft full')}${btn('close','Got it','primary')}`);
+ if(a==='info')return modal(`${'Daylight'} · ${tr('Preview')}`,`<p>${tr('Today, Qaza, Tasbeeh, Library texts, Calendar, Notes and Projects work offline. {0}',native?tr('Records are stored in this installation.'):tr('This browser preview uses local storage. Use fictional data only.'))}</p><p>${tr('Back up your data before removing this app. Android reminders are optional. To get a calendar reminder, edit an item and choose Remind me.')}</p>${btn('developer',`${tr('Developed by Md Shohel Khan')} ${icon('right')}`,'soft full')}${btn('close',tr('Got it'),'primary')}`);
  if(a==='close'){restoreDraft=null;drive?.clear();return sheet.close()}
  if(a==='add')return taskForm(null,v||(page==='calendar'&&project(filter)?filter:''));
  if(a==='edit')return taskForm(decode(v));
@@ -630,7 +632,7 @@ function act(a,v){
  if(a==='agenda'||a==='over'){filter='all';selected=s;mode='Day';pending=a==='over';return go('calendar')}
  if(a==='expand'){expanded=expanded===v?'':v;return render(true)}
  if(a==='sample')return commit(()=>{const demo=example(s);db.items=demo.items;db.projects=demo.projects;db.projects.forEach(p=>p.example=true);db.items.forEach(t=>t.example=true);db.demo=true},()=>{selected=s;filter='all';pending=false;main.scrollTop=0});
- if(a==='clear')return modal('Clear sample plan?',`<p>This removes the two example projects and all sample items, including edits. Your own items will be kept. Any you put in a sample project will move to No project.</p>`,'Clear examples',()=>commit(()=>{db.items=db.items.filter(t=>!t.example);db.projects=db.projects.filter(p=>!p.example);db.items.forEach(t=>{if(!project(t.project))t.project=''});db.demo=false},()=>filter='all'));
+ if(a==='clear')return modal(tr('Clear sample plan?'),`<p>${tr('This removes the two example projects and all sample items, including edits. Your own items will be kept. Any you put in a sample project will move to No project.')}</p>`,tr('Clear examples'),()=>commit(()=>{db.items=db.items.filter(t=>!t.example);db.projects=db.projects.filter(p=>!p.example);db.items.forEach(t=>{if(!project(t.project))t.project=''});db.demo=false},()=>filter='all'));
  if(a==='pending')pending=!pending;
  if(a==='reset'){pending=false;filter='all'}
  if(a==='mode')mode=v;
@@ -638,16 +640,16 @@ function act(a,v){
  if(a==='day'){selected=v;mode='Day'}
  if(a==='cell'){if(v<'1900-01-01'||v>'2199-12-31')return;selected=v;if(mode==='Week')mode='Day'}
  if(a==='step'){let next=mode==='Month'?month(selected,+v):plus(selected,(mode==='Week'?7:1)*v);if(next>='1900-01-01'&&next<='2199-12-31')selected=next}
- if(a==='jump')return modal('Go to date',dayInput('Select date','date',selected,'required'),'Go',f=>{selected=f.date;sheet.close();render()});
- if(a==='delete')return modal('Delete '+(item(v).repeat.length?'series':'item')+'?',`<p>Remove “${esc(item(v).name)}” and all its dates? This cannot be undone.</p>`,'Delete',()=>commit(()=>db.items=db.items.filter(t=>t.id!==v)));
+ if(a==='jump')return modal(tr('Go to date'),dayInput(tr('Select date'),'date',selected,'required'),tr('Go'),f=>{selected=f.date;sheet.close();render()});
+ if(a==='delete')return modal((item(v).repeat.length?tr('Delete series?'):tr('Delete item?')),`<p>${tr('Remove “{0}” and all its dates? This cannot be undone.',esc(item(v).name))}</p>`,tr('Delete'),()=>commit(()=>db.items=db.items.filter(t=>t.id!==v)));
  if(a==='mark'||a==='skip'){
   const {t,original,state}=decode(v);
   return commit(()=>{if((a==='mark'&&state)||(a==='skip'&&state==='skipped'))delete t.states[original];else t.states[original]=a==='skip'?'skipped':'done'});
  }
  if(a==='move'){
   const {t,original}=decode(v);
-  return modal('Move this date',dayInput('New date','date',t.moves.find(m=>m.from===original)?.to||original,'required'),'Move',f=>{
-   if(onDate(db,'all',f.date).some(o=>o.t===t&&o.original!==original))throw Error('This series already has an entry that day.');
+  return modal(tr('Move this date'),dayInput(tr('New date'),'date',t.moves.find(m=>m.from===original)?.to||original,'required'),tr('Move'),f=>{
+   if(onDate(db,'all',f.date).some(o=>o.t===t&&o.original!==original))throw Error(tr('This series already has an entry that day.'));
    commit(()=>{const live=item(t.id);live.moves=live.moves.filter(m=>m.from!==original);if(f.date!==original)live.moves.push({from:original,to:f.date})},()=>selected=f.date)
   });
  }
@@ -677,7 +679,7 @@ function act(a,v){
  }
  if(a==='disableTimes')return commit(()=>db.place=null,cancelPosition);
  if(a==='goal')return goalForm();
- if(a==='endGoal')return modal('Remove challenge?', '<p>Your Qaza records and outstanding balance will stay unchanged.</p>','Remove challenge',()=>commit(()=>db.goal=null));
+ if(a==='endGoal')return modal(tr('Remove challenge?'), `<p>${tr('Your Qaza records and outstanding balance will stay unchanged.')}</p>`,tr('Remove challenge'),()=>commit(()=>db.goal=null));
  if(a==='estimate')return estimateForm();
  if(['entryMode','revise','calculate','addSpan','removeSpan'].includes(a))return;
  if(a==='log')return logQaza(+v);

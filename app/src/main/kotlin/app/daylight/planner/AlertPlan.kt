@@ -8,7 +8,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private val salahNames = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
@@ -23,25 +22,28 @@ internal data class TimeAlert(val at: Long, val kind: Int, val boundary: Long, v
     private val jumuah get() = kind >= 8 && slot == 9 && runCatching { LocalDate.parse(day).dayOfWeek == DayOfWeek.FRIDAY }.getOrDefault(false)
     val places get() = if (jumuah) listOf("Prayed Jumu’ah" to "masjid", "Prayed Dhuhr" to "home")
         else listOf("Prayed at Masjid" to "masjid", "Prayed at Home" to "home")
-    fun message(now: Long, zone: ZoneId): Pair<String, String> {
-        val local = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH).withZone(zone)
-        val time = local.format(Instant.ofEpochMilli(boundary))
+    fun message(now: Long, zone: ZoneId, words: Words = Words.English): Pair<String, String> {
+        val clock = DateTimeFormatter.ofPattern("h:mm a", words.locale).withZone(zone)
+        val time = words.clock(clock.format(Instant.ofEpochMilli(boundary)))
+        fun name(i: Int) = words.say(if (jumuah) "Jumu’ah" else salahNames[i])
         if (kind < 2) {
             val minutes = ((boundary - now + 59999L) / 60000L).coerceAtLeast(1L)
-            val label = if (kind == 0) "Suhoor ends" else "Iftar"
-            val prayer = if (kind == 0) "Fajr" else "Maghrib"
-            return "$label in $minutes min" to "$prayer at $time · ${zone.id}"
+            return words.say(if (kind == 0) "Suhoor ends in {0} min" else "Iftar in {0} min", minutes) to
+                words.say("{0} at {1}", words.say(if (kind == 0) "Fajr" else "Maghrib"), time) + " · ${zone.id}"
         }
         if (kind >= 13) {
-            val prayer = if (jumuah) "Jumu’ah" else "${salahNames[kind - 13]} jamaat"
+            val prayer = if (jumuah) name(1) else words.say("{0} jamaat", name(kind - 13))
             val minutes = (boundary - now + 59999L) / 60000L
-            return (if (minutes > 0) "$prayer in $minutes min" else "$prayer · $time") to "At $time · ${zone.id}"
+            return (if (minutes > 0) words.say("{0} in {1} min", prayer, minutes) else words.say("{0} · {1}", prayer, time)) to
+                words.say("At {0}", time) + " · ${zone.id}"
         }
-        if (kind >= 8) return "${if (jumuah) "Jumu’ah" else salahNames[kind - 8]} time has started" to
-            (if (boundary > at) "${if (jumuah) "Jumu’ah" else "Jamaat"} at $time · ${zone.id}" else "Since $time · ${zone.id}")
-        val name = listOf("Sunrise", "Zawal", "Sunset")[(kind - 2) / 2]
-        return if (kind % 2 == 0) "$name caution has started" to "Estimated end $time · ${zone.id}"
-        else "$name caution has ended" to "Estimated end $time · Follow local guidance"
+        if (kind >= 8) return words.say("{0} time has started", name(kind - 8)) to
+            (if (boundary > at) words.say("{0} at {1}", words.say(if (jumuah) "Jumu’ah" else "Jamaat"), time)
+            else words.say("Since {0}", time)) + " · ${zone.id}"
+        val name = words.say(listOf("Sunrise", "Zawal", "Sunset")[(kind - 2) / 2])
+        val end = words.say("Estimated end {0}", time)
+        return if (kind % 2 == 0) words.say("{0} caution has started", name) to "$end · ${zone.id}"
+        else words.say("{0} caution has ended", name) to "$end · " + words.say("Follow local guidance")
     }
 }
 

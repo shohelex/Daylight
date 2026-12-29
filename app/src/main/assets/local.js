@@ -18,13 +18,13 @@ function nearest(lat,lon){
 }
 let nearbyKey='',nearbyCity='';
 function placeLabel(p){
- if(!p)return db.place?.mode==='auto'?'Locate me':'Set location';
+ if(!p)return db.place?.mode==='auto'?tr('Locate me'):tr('Set location');
  if(!['auto','custom'].includes(db.place?.mode))return p.name;
  const id=p.lat+','+p.lon;
  if(nearbyKey!==id){
   const {town,km}=nearest(p.lat,p.lon);
   const metro=cities.find(([,lat,lon])=>Math.hypot(p.lat-lat,(p.lon-lon)*Math.cos(lat*Math.PI/180))*111<12);
-  nearbyKey=id;nearbyCity=metro?metro[0]:km<=35?town[0]:p.name;
+  nearbyKey=id;nearbyCity=metro?tr(metro[0]):km<=35?town[0]:p.name;
  }
  return nearbyCity;
 }
@@ -125,14 +125,14 @@ function noFast(day,zone){
  const found=(name,month,ask,no)=>({day:month===10?1:l.month===12?l.day:10,month,year:(month===10?fitr:adha).year,source:(month===10?fitr:adha).from,date:day,name,ask,no});
  if(fitr?.days.includes(day)&&day<=fitr.show){
   const before=months[months.indexOf(fitr)-1];
-  return found('Eid al-Fitr',10,day!==fitr.show||fitr.days.some(d=>d>day),before?Math.min(30,diff(before.show,day)+1):30)
+  return found(tr('Eid al-Fitr'),10,day!==fitr.show||fitr.days.some(d=>d>day),before?Math.min(30,diff(before.show,day)+1):30)
  }
  // Nobody answered on the first evening, so the day after can still be Eid. It is asked once more.
- if(fitr?.days.length>1&&fitr.days.includes(day))return found('Eid al-Fitr',10,true,2);
+ if(fitr?.days.length>1&&fitr.days.includes(day))return found(tr('Eid al-Fitr'),10,true,2);
  if(!adha)return null;
  const n=diff(adha.show,day)+1,could=adha.days.map(d=>diff(d,day)+1);
- if(n>10&&n<14)return found('Day of Tashriq',12,false);
- if(n===10||(n===9&&could.includes(10)))return found('Eid al-Adha',12,n===9||could.some(d=>d<10),9);
+ if(n>10&&n<14)return found(tr('Day of Tashriq'),12,false);
+ if(n===10||(n===9&&could.includes(10)))return found(tr('Eid al-Adha'),12,n===9||could.some(d=>d<10),9);
  return null
 }
 const isBanned=(day,zone)=>{const b=noFast(day,zone);return !!b&&!b.ask};
@@ -153,16 +153,16 @@ function saveMoon(moon,text){
 }
 function answerMoon(value){
  const [date,day,month,year]=value.split('|'),moon={date,day:+day,month:+month,year:+year};
- if(isLunar(moon))saveMoon(moon,'Saved. '+fmt(date)+' is '+day+' '+hijriMonths[month-1]+'.')
+ if(isLunar(moon))saveMoon(moon,tr('Saved. {0} is {1}.',fmt(date),num(day)+' '+hijriMonths[month-1]))
 }
 function undoMoon(){
- commit(()=>{const {moon,...rest}=db.profile||{};db.profile=isLunar(moon?.was)?{...rest,moon:moon.was}:rest},()=>notify('Your answer was removed.'))
+ commit(()=>{const {moon,...rest}=db.profile||{};db.profile=isLunar(moon?.was)?{...rest,moon:moon.was}:rest},()=>notify(tr('Your answer was removed.')))
 }
 function answerEid(date,yes){
  const zone=schedule()?.place?.zone||deviceZone(),b=noFast(date,zone);
  if(!b?.no)return updatePanel();
  const [day,month]=b.month===12?[yes?10:b.no,12]:yes?[1,10]:[b.no,b.no===2?10:9];
- saveMoon({date,day,month,year:b.year},yes?b.name+' saved. No fast that day.':'Saved. The Hijri date is '+day+' '+hijriMonths[month-1]+' on '+short(date)+'.')
+ saveMoon({date,day,month,year:b.year},yes?tr('{0} saved. No fast that day.',b.name):tr('Saved. The Hijri date is {0} on {1}.',num(day)+' '+hijriMonths[month-1],short(date)))
 }
 // Each check in words, for the month whose first day matters on this day.
 function moonChecks(day,zone){
@@ -171,58 +171,57 @@ function moonChecks(day,zone){
  const m=ban?months.find(x=>x.month===ban.month):next&&diff(now.show,day)>27?next:now;
  const at=months.indexOf(m),before=months[at-1],place=moonPlace(zone),eve=plus(m.show,-1),rows=[],votes=onlineStarts(zone).filter(v=>Math.abs(diff(m.calendar,v.first))<=2);
  const row=(mark,name,text)=>rows.push([mark,name,text]);
- if(m.by==='own')row('yes','Your answer',hijriMonths[m.month-1]+' begins '+fmt(m.show));
+ if(m.by==='own')row('yes',tr('Your answer'),tr('{0} begins {1}',hijriMonths[m.month-1],fmt(m.show)));
  const said=announcedStart(m.calendar,zone);
- if(isDhaka(zone)&&moonBridge&&!db.profile?.moonOff&&!hijriOffset(zone))row(!said?'none':said===m.show?'yes':'no','Announcement',said?fmt(said):'Not entered yet');
- row(m.calendar===m.show?'yes':'no','Calendar','Umm al-Qura'+(usualOffset(zone)?(usualOffset(zone)<0?' + ':' − ')+Math.abs(usualOffset(zone))+(Math.abs(usualOffset(zone))>1?' days':' day'):'')+': '+fmt(m.calendar));
+ if(isDhaka(zone)&&moonBridge&&!db.profile?.moonOff&&!hijriOffset(zone))row(!said?'none':said===m.show?'yes':'no',tr('Announcement'),said?fmt(said):tr('Not entered yet'));
+ row(m.calendar===m.show?'yes':'no',tr('Calendar'),tr('Umm al-Qura')+(usualOffset(zone)?(usualOffset(zone)<0?' + ':' − ')+(Math.abs(usualOffset(zone))>1?tr('{0} days',Math.abs(usualOffset(zone))):tr('{0} day',1)):'')+': '+fmt(m.calendar));
  const seen=place&&crescent(eve,...place),earlier=place&&crescent(plus(eve,-1),...place);
- row(!seen?'none':seen.see,'New moon',!seen?'Needs your location':(seen.see==='yes'?'Easy to see on ':seen.see==='no'?'Cannot be seen on ':'Hard to see on ')+fmt(eve)+(seen.lag?', sets '+seen.lag+' min after the sun':', sets before the sun')+(earlier?.see==='no'?'. Not possible the evening before':earlier?.see==='yes'?'. Also possible the evening before':'. Hard to see the evening before'));
- if(before)row(before.days.length===1?'yes':'none','Month before',before.days.length===1?hijriMonths[before.month-1]+' has '+diff(before.show,m.show)+' days':'Its first day is not settled');
- const online=(source,name)=>{const list=votes.filter(v=>source.includes(v.source));row(!list.length?'none':list.every(v=>v.first===m.show)?'yes':'no',name,!list.length?'No date yet':fmt(list[list.length-1].first))};
- if(moonBridge&&!db.profile?.moonOff){if(isDhaka(zone)){online(['bd','regional'],'Bangladesh date online');online(['saudi'],'Saudi date + 1 day')}else online(['calculated'],'Saudi date online')}
+ row(!seen?'none':seen.see,tr('New moon'),!seen?tr('Needs your location'):tr((seen.see==='yes'?'Easy to see on {0}':seen.see==='no'?'Cannot be seen on {0}':'Hard to see on {0}')+(seen.lag?', sets {1} min after the sun':', sets before the sun'),fmt(eve),seen.lag)+(lang==='en'?'. ':' · ')+(earlier?.see==='no'?tr('Not possible the evening before'):earlier?.see==='yes'?tr('Also possible the evening before'):tr('Hard to see the evening before')));
+ if(before)row(before.days.length===1?'yes':'none',tr('Month before'),before.days.length===1?tr('{0} has {1} days',hijriMonths[before.month-1],diff(before.show,m.show)):tr('Its first day is not settled'));
+ const online=(source,name)=>{const list=votes.filter(v=>source.includes(v.source));row(!list.length?'none':list.every(v=>v.first===m.show)?'yes':'no',name,!list.length?tr('No date yet'):fmt(list[list.length-1].first))};
+ if(moonBridge&&!db.profile?.moonOff){if(isDhaka(zone)){online(['bd','regional'],tr('Bangladesh date online'));online(['saudi'],tr('Saudi date + 1 day'))}else online(['calculated'],tr('Saudi date online'))}
  const choices=[-1,0,1].map(n=>plus(m.show,n)).filter(d=>d===m.show||before?.days.length!==1||[29,30].includes(diff(before.show,d)));
  const latest=ownMoon(),undo=m.by==='own'&&!!latest&&Math.abs(diff(m.show,begins(latest)))<=2;
- return {rows,choices,undo,month:m.month,year:m.year,show:m.show,own:m.by==='own',by:m.by,settled:m.days.length===1,title:'1 '+hijriMonths[m.month-1]+' '+m.year+' · '+fmt(m.show)}
+ return {rows,choices,undo,month:m.month,year:m.year,show:m.show,own:m.by==='own',by:m.by,settled:m.days.length===1,title:num(1)+' '+hijriMonths[m.month-1]+' '+num(m.year)+' · '+fmt(m.show)}
 }
 const checkList=(day,zone,edit=true)=>{const {rows,settled,title,own,by,choices,undo,month,year,show}=moonChecks(day,zone);
- return `<div class="moon-checks"><b>${title}</b><small>${own?'You set this date.':by==='announced'?'Announced in Bangladesh.':settled?'The checks agree.':'The checks do not agree yet.'}</small><dl>${rows.map(([mark,name,text])=>`<div class="check-${mark}"><dt><i aria-label="${({yes:'Agrees',no:'Differs',maybe:'Uncertain',none:'Not available'})[mark]}">${({yes:'✓',no:'✕',maybe:'?',none:'–'})[mark]}</i>${name}</dt><dd>${text}</dd></div>`).join('')}</dl>${edit?`<small>Announced on another day? Choose the first day of ${hijriMonths[month-1]}.</small><div class="moon-days">${choices.map(d=>btn('moon',fmt(d),'chip'+(d===show?' active':''),[d,1,month,year].join('|'),`aria-pressed="${d===show}"`)).join('')}</div>${undo?btn('eidUndo','Undo my answer','soft full'):''}`:''}</div>`};
-const hijriMonths=['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Awwal','Jumada al-Thani','Rajab','Sha’ban','Ramadan','Shawwal','Dhu al-Qadah','Dhu al-Hijjah'];
+ return `<div class="moon-checks"><b>${title}</b><small>${own?tr('You set this date.'):by==='announced'?tr('Announced in Bangladesh.'):settled?tr('The checks agree.'):tr('The checks do not agree yet.')}</small><dl>${rows.map(([mark,name,text])=>`<div class="check-${mark}"><dt><i aria-label="${({yes:tr('Agrees'),no:tr('Differs'),maybe:tr('Uncertain'),none:tr('Not available')})[mark]}">${({yes:'✓',no:'✕',maybe:'?',none:'–'})[mark]}</i>${name}</dt><dd>${text}</dd></div>`).join('')}</dl>${edit?`<small>${tr('Announced on another day? Choose the first day of {0}.',hijriMonths[month-1])}</small><div class="moon-days">${choices.map(d=>btn('moon',fmt(d),'chip'+(d===show?' active':''),[d,1,month,year].join('|'),`aria-pressed="${d===show}"`)).join('')}</div>${undo?btn('eidUndo',tr('Undo my answer'),'soft full'):''}`:''}</div>`};
+const hijriMonths=[tr('Muharram'),tr('Safar'),tr('Rabi al-Awwal'),tr('Rabi al-Thani'),tr('Jumada al-Awwal'),tr('Jumada al-Thani'),tr('Rajab'),tr('Sha’ban'),tr('Ramadan'),tr('Shawwal'),tr('Dhu al-Qadah'),tr('Dhu al-Hijjah')];
 const arabicMonths=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
 function localHeader(data=schedule()){
  const now=new Date(),zone=data?.place?.zone||deviceZone();
- const days=calendarDays(now,zone,data),fmtTime=lang=>now.toLocaleTimeString(lang,{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true});
+ const days=calendarDays(now,zone,data),fmtTime=style=>inOrder(now.toLocaleTimeString(style,{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true}));
  const hour=Number(now.toLocaleTimeString('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).slice(0,2));
  // Night lasts until Fajr, or 5 AM without a timetable. Before 3 AM is never morning, even where Fajr is earlier.
  const night=hour<3||(days.solar&&data.values[0]<data.sunrise?now<data.values[0]:hour<5);
 
  const arabic=db.profile?.dateLanguage==='ar',months=arabic?arabicMonths:hijriMonths;
  const lunarDay=lunarOn(days.hijri,zone),published=!['calculated','estimate'].includes(lunarDay.source);
- const hijriText=lunarDay.day+' '+months[lunarDay.month-1]+' '+lunarDay.year;
- const moon=arabic?hijriText.replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x])+' هـ':hijriText+' AH';
- const name=String(db.profile?.name||google.name||'').slice(0,32);
- return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','','aria-label="Location and prayer settings"')}</div><div class="hero-actions">${btn('look',icon('look'),'jewel','','aria-label="Appearance"')}${btn('backup',icon('cloud')+' Backup','jewel')}</div></div>
- ${btn('profile',`<h1>Good ${night||hour>=17?'evening':hour<12?'morning':'afternoon'}${name?', '+esc(name)+'!':''}</h1>${icon('edit')}`,'salute','','aria-label="Edit greeting and Hijri date"')}
+ const digits=arabic?String:num,hijriText=digits(lunarDay.day)+' '+months[lunarDay.month-1]+' '+digits(lunarDay.year);
+ const moon=arabic?hijriText.replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x])+' هـ':tr('{0} AH',hijriText);
+ const name=String(db.profile?.name||google.name||'').slice(0,32),greeting=night||hour>=17?tr('Good evening'):hour<12?tr('Good morning'):tr('Good afternoon');
+ return `<div class="between"><div class="hero-actions">${btn('place',icon('pin')+'<span>'+esc(placeLabel(data?.place))+'</span>','jewel city','',`aria-label="${tr('Location and prayer settings')}"`)}</div><div class="hero-actions">${btn('look',icon('look'),'jewel','',`aria-label="${tr('Appearance')}"`)}${btn('backup',`${icon('cloud')} ${tr('Backup')}`,'jewel')}</div></div>
+ ${btn('profile',`<h1>${name?tr('{0}, {1}!',greeting,esc(name)):greeting}</h1>${icon('edit')}`,'salute','',`aria-label="${tr('Edit greeting and Hijri date')}"`)}
  <div class="clocks">
- <div><span>${now.toLocaleDateString('en-GB',{timeZone:zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><b>${fmtTime('en-US')}</b></div>
+ <div><span>${now.toLocaleDateString(lang==='en'?'en-GB':locale,{timeZone:zone,weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><b>${fmtTime(locale)}</b></div>
  <div lang="bn"><span>${banglaDate(days.bangla)}</span><b>${fmtTime('bn-BD-u-nu-beng').replace(/\s*(AM|PM)/i,'')+' '+(hour<5?'রাত':hour<12?'সকাল':hour<15?'দুপুর':hour<18?'বিকেল':hour<20?'সন্ধ্যা':'রাত')}</b></div>
- <div><span lang="${arabic?'ar':'en'}" dir="${arabic?'rtl':'ltr'}">${published?'':'≈ '}${moon}</span><b lang="ar" dir="rtl">${fmtTime('ar-EG-u-nu-arab')}</b></div>
- <small>${days.solar&&lunarDay.source!=='estimate'?moonLabel(lunarDay.source):''}</small>${days.solar?'':'<small>Set location for sunrise and sunset dates</small>'}</div>`;
+ <div><span lang="${arabic?'ar':lang}" dir="${arabic||['ar','ur'].includes(lang)?'rtl':'ltr'}">${published?'':'≈ '}${moon}</span><b lang="ar" dir="rtl">${fmtTime('ar-EG-u-nu-arab')}</b></div>
+ <small>${days.solar&&lunarDay.source!=='estimate'?moonLabel(lunarDay.source):''}</small>${days.solar?'':`<small>${tr('Set location for sunrise and sunset dates')}</small>`}</div>`;
 }
 const hijriToday=()=>{const data=schedule();return calendarDays(new Date(),data?.place?.zone||deviceZone(),data).hijri};
 function profileForm(){
  // Each adjustment with the date it gives, because Automatic already includes a day in Bangladesh.
  const zone=schedule()?.place?.zone||deviceZone(),day=hijriToday();
- const bd=isDhaka(zone),chosen=hijriOffset(zone),gives=n=>{const l=n||chosen?ummAlQura(plus(day,n===3?0:n||(bd?-1:0))):lunarOn(day,zone);return ' · '+l.day+' '+hijriMonths[l.month-1]};
- const shifts=(bd?[[-2,'−1 day'],[0,'Automatic'],[3,'+1 day'],[1,'+2 days'],[2,'+3 days']]:[[-2,'−2 days'],[-1,'−1 day'],[0,'Automatic'],[1,'+1 day'],[2,'+2 days'],[3,'Umm al-Qura']]).filter(([n])=>n===chosen||n!==(bd?2:3));
- modal('Your greeting',field('Preferred name','first',db.profile?.name||google.name||'','text','maxlength="32" placeholder="Your first name"')+
- `<label>Hijri date language<select name="lang">${options([['en','English'],['ar','العربية']],db.profile?.dateLanguage||'en')}</select></label><label>Hijri date adjustment<select name="adjust">${options(shifts.map(([n,label])=>[String(n),label+gives(n)]),String(chosen))}</select></label>
- ${moonBridge?`<label class="checkline"><input type="checkbox" name="onlineMoon" ${db.profile?.moonOff?'':'checked'}>Check Hijri date online</label><small>${esc(moonStatusText())}</small><small>With a timetable, Daylight checks at sunset and next morning. At the end of a month it also checks 20 and 40 minutes after sunset, at 7, 8 and 10 pm and at 8 am. Android may delay a check. Opening the app catches up. In Bangladesh, the announced first day comes from the Daylight website and counts before the other checks. Regional dates come from BD Hijri Dates or The Islamic Information, and AlAdhan gives the Saudi date to compare. Elsewhere AlAdhan gives the Saudi date. Only the date is queried. A manual offset overrides these results.</small>`:''}
- <small>English changes at local midnight, Bangla at sunrise and Hijri at sunset. Without a usable timetable, all three use midnight. Bangla follows Bangladesh’s revised calendar. The estimate follows Umm al-Qura, and in Bangladesh one day later. An adjustment moves every month. To correct one month, choose its first day below.</small>${checkList(day,zone)}`,'Save',f=>commit(()=>db.profile={...(db.profile?.moon&&+f.adjust===chosen?{moon:db.profile.moon}:{}),name:f.first.trim(),hijri:+f.adjust,dateLanguage:f.lang,moonOff:moonBridge?!f.onlineMoon:!!db.profile?.moonOff}));
+ const bd=isDhaka(zone),chosen=hijriOffset(zone),gives=n=>{const l=n||chosen?ummAlQura(plus(day,n===3?0:n||(bd?-1:0))):lunarOn(day,zone);return ' · '+num(l.day)+' '+hijriMonths[l.month-1]};
+ const shifts=(bd?[[-2,tr('−1 day')],[0,tr('Automatic')],[3,tr('+1 day')],[1,tr('+2 days')],[2,tr('+3 days')]]:[[-2,tr('−2 days')],[-1,tr('−1 day')],[0,tr('Automatic')],[1,tr('+1 day')],[2,tr('+2 days')],[3,tr('Umm al-Qura')]]).filter(([n])=>n===chosen||n!==(bd?2:3));
+ modal(tr('Your greeting'),`${field(tr('Preferred name'),'first',db.profile?.name||google.name||'','text',`maxlength="32" placeholder="${tr('Your first name')}"`)}<label>${tr('Hijri date language')}<select name="lang">${options(lang==='ar'?[[db.profile?.dateLanguage||'en','العربية']]:[['en',languages.find(l=>l[0]===lang)[1]],['ar','العربية']],db.profile?.dateLanguage||'en')}</select></label><label>${tr('Hijri date adjustment')}<select name="adjust">${options(shifts.map(([n,label])=>[String(n),label+gives(n)]),String(chosen))}</select></label>
+ ${moonBridge?`<label class="checkline"><input type="checkbox" name="onlineMoon" ${db.profile?.moonOff?'':'checked'}>${tr('Check Hijri date online')}</label><small>${esc(moonStatusText())}</small><small>${tr('With a timetable, Daylight checks at sunset and next morning. At the end of a month it also checks 20 and 40 minutes after sunset, at 7, 8 and 10 pm and at 8 am. Android may delay a check. Opening the app catches up. In Bangladesh, the announced first day comes from the Daylight website and counts before the other checks. Regional dates come from BD Hijri Dates or The Islamic Information, and AlAdhan gives the Saudi date to compare. Elsewhere AlAdhan gives the Saudi date. Only the date is queried. A manual offset overrides these results.')}</small>`:''}
+ <small>${tr('English changes at local midnight, Bangla at sunrise and Hijri at sunset. Without a usable timetable, all three use midnight. Bangla follows Bangladesh’s revised calendar. The estimate follows Umm al-Qura, and in Bangladesh one day later. An adjustment moves every month. To correct one month, choose its first day below.')}</small>${checkList(day,zone)}`,tr('Save'),f=>commit(()=>db.profile={...(db.profile?.moon&&+f.adjust===chosen?{moon:db.profile.moon}:{}),name:f.first.trim(),hijri:+f.adjust,dateLanguage:f.lang,moonOff:moonBridge?!f.onlineMoon:!!db.profile?.moonOff}));
 }
 function mapControls(){
- return `<div class="location-map"><canvas id="cityMap" width="720" height="360" aria-label="Regional map. Tap to set a manual pin or enter coordinates below."></canvas>
- <div class="between">${btn('zoomOut','−','soft') }<small id="mapNote"></small>${btn('zoomIn','+','soft')}</div>
- <small>Tap to place a manual pin. Check the suggested time zone. Map © GeoNames · Natural Earth</small></div>`;
+ return `<div class="location-map"><canvas id="cityMap" width="720" height="360" aria-label="${tr('Regional map. Tap to set a manual pin or enter coordinates below.')}"></canvas>
+ <div class="between">${btn('zoomOut','−','soft')}<small id="mapNote"></small>${btn('zoomIn','+','soft')}</div>
+ <small>${tr('Tap to place a manual pin. Check the suggested time zone. Map © GeoNames')} · ${'Natural Earth'}</small></div>`;
 }
 function attachMap(picker,showCoords){
  const canvas=$('#cityMap'),ctx=canvas.getContext('2d'),form=picker.form;
@@ -251,7 +250,7 @@ function attachMap(picker,showCoords){
   if(located){
    ctx.beginPath();ctx.arc(360,180,13,0,Math.PI*2);ctx.fillStyle='#8a284b';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=5;ctx.stroke()
   }
-  $('#mapNote').textContent=located?center.lat.toFixed(3)+'°, '+center.lon.toFixed(3)+'°':picker.value==='auto'?fixState?missingLocation():'Save to request phone location':'Choose a location';
+  $('#mapNote').textContent=located?num(center.lat.toFixed(3)+'°, '+center.lon.toFixed(3)+'°'):picker.value==='auto'?fixState?missingLocation():tr('Save to request phone location'):tr('Choose a location');
  }
  canvas.onclick=e=>{
   const r=canvas.getBoundingClientRect();
@@ -270,13 +269,13 @@ const moonBridge=window.DaylightMoon;
 let moonCache={},moonKey='';
 function isDhaka(zone){return zone==='Asia/Dhaka'||zone==='Asia/Dacca'}
 function moonLabel(source){
- return ({regional:'Bangladesh calendar · regional',bd:'Bangladesh calendar · BD Hijri',calculated:'Calculated · AlAdhan',own:'Hijri date set by you',announced:'Announced in Bangladesh',checked:'Checked · calendar and moon agree'})[source]||'Estimate'
+ return ({regional:`${tr('Bangladesh calendar')} · ${tr('regional')}`,bd:`${tr('Bangladesh calendar')} · ${'BD Hijri'}`,calculated:`${tr('Calculated')} · ${'AlAdhan'}`,own:tr('Hijri date set by you'),announced:tr('Announced in Bangladesh'),checked:`${tr('Checked')} · ${tr('calendar and moon agree')}`})[source]||tr('Estimate')
 }
 function moonStatusText(){
  const r=moonCache.result;
- if(db.profile?.moonOff)return 'Online checking is off.';
- if(!r)return 'Using an estimated date until an online result is available.';
- return moonLabel(r.source)+' · '+new Date(r.checked).toLocaleString()+(moonCache.ok?'':' · Last attempt failed.')
+ if(db.profile?.moonOff)return tr('Online checking is off.');
+ if(!r)return tr('Using an estimated date until an online result is available.');
+ return moonLabel(r.source)+' · '+inOrder(new Date(r.checked).toLocaleString(phoneLocale))+(moonCache.ok?'':` · ${tr('Last attempt failed.')}`)
 }
 // The clock on the wall in another time zone, and the moment it shows a given hour.
 const wallClock=(at,zone)=>new Date(at).toLocaleString('sv-SE',{timeZone:zone}).replace(' ','T');

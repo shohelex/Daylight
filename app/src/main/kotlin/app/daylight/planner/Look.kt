@@ -55,6 +55,15 @@ class LookBridge(private val activity: Activity, private val frame: View) {
     @JavascriptInterface
     fun last(): String = saved.getString("id", "").orEmpty()
 
+    /** The chosen language, or an empty text until one is chosen. */
+    @JavascriptInterface
+    fun language(): String = saved.getString("language", "").orEmpty()
+
+    @JavascriptInterface
+    fun setLanguage(code: String) {
+        if (code in Words.codes) saved.edit().putString("language", code).commit()
+    }
+
     @JavascriptInterface
     fun bars(upper: String, lower: String, id: String) {
         val a = solidColor(upper) ?: return

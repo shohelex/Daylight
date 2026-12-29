@@ -89,20 +89,22 @@ class RecitationService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(AUDIO_CHANNEL,"Quran playback",NotificationManager.IMPORTANCE_LOW))
+            NotificationChannel(AUDIO_CHANNEL,Words.of(this).say("Quran playback"),NotificationManager.IMPORTANCE_LOW))
         session = MediaSession(this,"Daylight Quran")
         session.setCallback(object : MediaSession.Callback() { override fun onStop() { stopSelf() } })
         session.isActive = true
     }
     private fun notification(): Notification {
+        val words = Words.of(this)
         val stop = PendingIntent.getService(this,0,Intent(this,RecitationService::class.java).setAction(STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val open = PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this,AUDIO_CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Daylight · Quran").setContentText(if(full)"Surah $chapter · Full surah" else "Surah $chapter · Ayah $verse")
+            .setContentTitle("Daylight · " + words.say("Quran"))
+            .setContentText(words.say("Surah {0}",chapter) + " · " + if(full) words.say("Full surah") else words.say("Ayah {0}",verse))
             .setContentIntent(open).setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true)
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,words.say("Stop"),stop).build())
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0)).build()
     }
     private fun publish(state: String) {

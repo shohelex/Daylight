@@ -1,5 +1,14 @@
 # Daylight checks
 
+## 0.10.0 checks
+
+- The Android release build passed all 38 Kotlin tests. The signed APK uses version code 22 and the same certificate as 0.9.0. All JavaScript and browser checks passed. Thirty-six English pages and sheets were compared with 0.9.0: only the new Language buttons differ.
+- The [language tests](tests/language-ui.cjs) check that every text has a translation in all four lists and keeps its values, and that no text can act as markup. They open the six pages and more than twenty sheets in each language at 390 and 320 px and look for English words, Latin digits where the language has its own, and anything wider than the screen. They also check the first question, a later change, the search, and that a change of language leaves every record as it was.
+- The [Android tests](app/src/test/kotlin/app/daylight/planner/WordsTest.kt) read the same lists and check every alert and its buttons.
+- On the Android 16 emulator, a new install asked for the language before the welcome. All five were chosen there or later in the app. A test reminder and a real Asr alert came in Bangla, and **Prayed at Masjid** opened Asr with Masjid chosen. 0.10.0 was installed over 0.9.0, asked once and then opened Today, not the welcome.
+- One freeze was seen on the emulator while scrolling the location form. Android’s report shows the app waiting for the emulator’s graphics. It did not return in 36 fast swipes over the same form.
+- The translations are not reviewed by native speakers. A physical phone remains a separate acceptance check.
+
 ## 0.9.0 checks
 
 - The Android release build passed all 35 Kotlin tests. The signed APK uses version code 21 and the same certificate as 0.8.0. All JavaScript and browser checks passed.

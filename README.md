@@ -11,11 +11,21 @@ Daylight is an Android app for daily worship and planning. Track Salah and Qaza,
   <a href="https://doi.org/10.5281/zenodo.25573479"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25573479.svg" alt="DOI: 10.5281/zenodo.25573479"></a>
 </p>
 
-**Daylight 0.9.0 · Android 11 and newer**
+**Daylight 0.10.0 · Android 11 and newer**
 
 Sign in with your own Google account to find and save encrypted backups in your private Drive folder. Google sign-in is in production. Use an updated Android System WebView. Phones without Google Play services can use the offline planner and encrypted file backups.
 
 Keep an encrypted copy outside your phone before clearing data, uninstalling or resetting. Keep the backup password safe. Google cannot recover it.
+
+## Changes in 0.10.0
+
+- **Five languages.** Daylight speaks English, Bangla (বাংলা), Arabic (العربية), Urdu (اردو) and Hindi (हिन्दी). A new install asks for the language first. After an update it asks once. Change it later under **Appearance** (the palette on Today) or at the end of Today. The word **Language** stays readable in every language.
+- **Alerts too.** Salah, jamaat, fasting and calendar alerts, their buttons and their names in Android’s settings follow the language.
+- **Right to left.** Arabic and Urdu turn the whole layout around. Bangla and Arabic use their own digits, and the months and weekdays follow each language.
+- **Your records stay as they are.** The language belongs to the phone, not to the backup. Names you typed are never translated.
+- **What stays in its original language.** The Quran has its Arabic text with the English and Bangla translations that were already here. Bangla readers start with the Bangla translation and Arabic readers with the Arabic alone. The hadith collections stay in English and Arabic. Map labels stay in Latin letters.
+- **Search.** Find a surah by its name in your language, its Latin spelling or its number in either digits.
+- The translations have not been reviewed by native speakers yet. Corrections are welcome: each language is one file, `app/src/main/assets/words-bn.js`, `words-ar.js`, `words-ur.js` or `words-hi.js`, with the English text first.
 
 ## Changes in 0.9.0
 
@@ -177,6 +187,7 @@ Android and browser exports use the same DLB1 file format. Each file uses PBKDF2
 | Path | Purpose |
 | --- | --- |
 | app/src/main/assets | JavaScript app, styles, local HTML, date logic and prayer calculations |
+| app/src/main/assets/words*.js | The language choice and one list of texts for each language |
 | app/src/main/kotlin | Android activity, protected storage, audio, location, reminders, file picker, Google account consent and scheduled backups |
 | app/src/main/AndroidManifest.xml | Android permissions and entry point |
 | tests | Executable JavaScript checks and the two earlier independent Java planning models |
@@ -210,6 +221,7 @@ node .\tests\timetable-ui.cjs
 node .\tests\restore-ui.cjs
 node .\tests\library-ui.cjs
 node .\tests\welcome.cjs
+node .\tests\language-ui.cjs
 node .\tests\progress-ui.cjs
 node .\tests\mobile-recovery.cjs
 node .\tests\backup-accounts.cjs

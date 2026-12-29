@@ -1,10 +1,11 @@
 'use strict';
+if(typeof module!=='undefined')Object.assign(globalThis,require('./words.js'));
 const routine=[
- ['fajrBefore','Before Fajr',2,'Sunnah'],['dhuhrBefore','Before Dhuhr',4,'Sunnah'],
- ['jumuahBefore','Before Jumu’ah',4,'Sunnah'],['jumuahAfter','After Jumu’ah',4,'Sunnah'],
- ['dhuhrAfter','After Dhuhr',2,'Sunnah'],['maghribAfter','After Maghrib',2,'Sunnah'],
- ['ishaAfter','After Isha',2,'Sunnah'],['duha','Duha',2,'Nafl'],
- ['night','Night prayer',2,'Nafl'],['maghribNafl','After Maghrib',2,'Nafl'],['ishaNafl','After Isha',2,'Nafl']
+ ['fajrBefore',tr('Before Fajr'),2,'Sunnah'],['dhuhrBefore',tr('Before Dhuhr'),4,'Sunnah'],
+ ['jumuahBefore',tr('Before Jumu’ah'),4,'Sunnah'],['jumuahAfter',tr('After Jumu’ah'),4,'Sunnah'],
+ ['dhuhrAfter',tr('After Dhuhr'),2,'Sunnah'],['maghribAfter',tr('After Maghrib'),2,'Sunnah'],
+ ['ishaAfter',tr('After Isha'),2,'Sunnah'],['duha',tr('Duha'),2,'Nafl'],
+ ['night',tr('Night prayer'),2,'Nafl'],['maghribNafl',tr('After Maghrib'),2,'Nafl'],['ishaNafl',tr('After Isha'),2,'Nafl']
 ];
 // The daily Sunnah checklist. Jumu’ah has its own rows in place of the two around Dhuhr.
 const sunnahRows=jumuah=>routine.filter(([id,,,kind])=>kind==='Sunnah'&&!id.startsWith(jumuah?'dhuhr':'jumuah'));
@@ -26,7 +27,7 @@ const cities=[
  ['Toronto',43.6532,-79.3832,'America/Toronto'],['New York',40.7128,-74.006,'America/New_York'],
  ['San Francisco',37.7749,-122.4194,'America/Los_Angeles'],['Sydney',-33.8688,151.2093,'Australia/Sydney']
 ];
-const methods=[['Karachi','Karachi'],['MuslimWorldLeague','Muslim World League'],['Egyptian','Egyptian'],['NorthAmerica','North America'],['Dubai','Dubai'],['Singapore','Singapore'],['UmmAlQura','Umm al-Qura'],['MoonsightingCommittee','Moonsighting Committee']];
+const methods=[['Karachi',tr('Karachi')],['MuslimWorldLeague',tr('Muslim World League')],['Egyptian',tr('Egyptian')],['NorthAmerica',tr('North America')],['Dubai',tr('Dubai')],['Singapore',tr('Singapore')],['UmmAlQura',tr('Umm al-Qura')],['MoonsightingCommittee',tr('Moonsighting Committee')]];
 const timetableNames=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
 const deviceZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 function zoneDate(zone,instant){
@@ -37,11 +38,11 @@ function placeFor(setting,fix){
  if(!setting)return null;
  if(setting.mode==='auto'){
   if(fix?.status!=='ok')return null;
-  return {lat:fix.lat,lon:fix.lon,zone:deviceZone(),name:'Phone location'}
+  return {lat:fix.lat,lon:fix.lon,zone:deviceZone(),name:tr('Phone location')}
  }
- if(setting.mode==='custom')return {...setting,name:'Manual location'};
+ if(setting.mode==='custom')return {...setting,name:tr('Manual location')};
  const city=cities.find(([name])=>name===setting.mode);
- return city?{name:city[0],lat:city[1],lon:city[2],zone:city[3]}:null;
+ return city?{name:tr(city[0]),lat:city[1],lon:city[2],zone:city[3]}:null;
 }
 // Anchor each solar calculation to the chosen civil date, even while travelling.
 function shiftPrayerDate(iso,n){
@@ -51,8 +52,8 @@ function shiftPrayerDate(iso,n){
 }
 function prayerDay(setting,place,local,library=adhan){
  const {lat,lon,zone}=place;
- if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Check the coordinates.');
- if(!methods.some(([id])=>id===setting.method))throw Error('Check the calculation method.');
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error(tr('Check the coordinates.'));
+ if(!methods.some(([id])=>id===setting.method))throw Error(tr('Check the calculation method.'));
  const parameters=library.CalculationMethod[setting.method]();
  parameters.madhab=setting.asr==='hanafi'?library.Madhab.Hanafi:library.Madhab.Shafi;
  const coordinates=new library.Coordinates(lat,lon);
@@ -71,29 +72,29 @@ function prayerDay(setting,place,local,library=adhan){
  const sunset=raw.sunset;
  if(values.some(v=>!Number.isFinite(+v))||values.some((v,i)=>i&&v<=values[i-1])||
     !(raw.fajr<sunrise&&sunrise<zenith&&zenith<raw.asr&&raw.asr<sunset&&sunset<=raw.maghrib)||
-    zoneDate(zone,raw.dhuhr)!==local)throw Error('Check the time zone and local timetable.');
+    zoneDate(zone,raw.dhuhr)!==local)throw Error(tr('Check the time zone and local timetable.'));
  return {local,values,sunrise,zenith,sunset}
 }
 function timesFor(setting,place,now=new Date(),library=adhan){
  const local=zoneDate(place.zone,now),day=prayerDay(setting,place,local,library);
- const time=new Intl.DateTimeFormat('en-US',{timeZone:place.zone,hour:'numeric',minute:'2-digit',hour12:true});
- const times=day.values.map(v=>time.format(v));
+ const time=new Intl.DateTimeFormat(locale,{timeZone:place.zone,hour:'numeric',minute:'2-digit',hour12:true});
+ const times=day.values.map(v=>inOrder(time.format(v)));
  const next=day.values.findIndex((v,i)=>i!==1&&v>now);
  let nextTime=times[next];
  if(next<0){
-  try{nextTime=time.format(prayerDay(setting,place,shiftPrayerDate(local,1),library).values[0])}
-  catch{nextTime='Unavailable'}
+  try{nextTime=inOrder(time.format(prayerDay(setting,place,shiftPrayerDate(local,1),library).values[0]))}
+  catch{nextTime=tr('Unavailable')}
  }
- return {...day,times,suhoor:times[0],iftar:times[4],next:next<0?'Fajr tomorrow':timetableNames[next],nextTime}
+ return {...day,times,suhoor:times[0],iftar:times[4],next:next<0?tr('Fajr tomorrow'):timetableNames[next],nextTime}
 }
 const defaultMargins={rise:20,noon:10,set:20};
 function dayWindows(day,margins=defaultMargins){
  const minute=60000;
  const rise=+day.sunrise,zenith=+day.zenith,set=+day.sunset;
  const avoid=[
-  {label:'Sunrise',from:rise,to:rise+margins.rise*minute},
-  {label:'Zawal',from:zenith-margins.noon*minute,to:+day.values[2]},
-  {label:'Sunset',from:set-margins.set*minute,to:set}
+  {label:tr('Sunrise'),from:rise,to:rise+margins.rise*minute},
+  {label:tr('Zawal'),from:zenith-margins.noon*minute,to:+day.values[2]},
+  {label:tr('Sunset'),from:set-margins.set*minute,to:set}
  ];
  const from=avoid[0].to,to=avoid[1].from;
  return {avoid,duha:from<to?{from,to}:null}
@@ -127,7 +128,7 @@ function livePrayerDay(day,prior,following,now,margins=defaultMargins){
 function prayerCountdown(at,now){
  const seconds=Math.max(0,Math.ceil((at-now)/1000));
  const digits=n=>String(n).padStart(2,'0');
- return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(digits).join(':')
+ return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(digits).map(num).join(':')
 }
 // The same optional-prayer IDs are edited from the daily sheet and each prayer.
 const relatedRows=[['fajrBefore'],['dhuhrBefore','dhuhrAfter','jumuahBefore','jumuahAfter'],[],['maghribAfter','maghribNafl'],['ishaAfter','ishaNafl'],[]];

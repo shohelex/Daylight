@@ -44,7 +44,7 @@ for(const [why,spoil] of Object.entries({
 // Sources. Every Arabic text must appear in one of the narrations it links to.
 const box={window:{},document:{addEventListener(){}},db:m.blank()};box.window.addEventListener=()=>{};vm.createContext(box);
 const load=f=>vm.runInContext(fs.readFileSync(path.join(assets,f),'utf8').replace(/^'use strict';/,''),box);
-load('model.js');load('catalog.js');load('volumes.js');load('tasbeeh.js');
+load('words.js');load('model.js');load('catalog.js');load('volumes.js');load('tasbeeh.js');
 const get=s=>vm.runInContext(s,box),volumes=get('volumeData'),plain=s=>s.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640\u200e\u200f،."‏]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const passage=ref=>{const [k,i]=ref.split('|'),q=k[0]==='q',part=q?k:k+'_'+Math.floor((i-1)/100);
  return JSON.parse(zlib.gunzipSync(Buffer.from(volumes[part],'base64')))[q?i-1:(i-1)%100]};

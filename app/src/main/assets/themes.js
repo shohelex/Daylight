@@ -74,7 +74,7 @@ const skies={
   <path d="M0 247q110-20 214-6t206-9v38H0z" fill="var(--paper)"/></svg>`
  }
 };
-const looks=[['mihrab','Mihrab','Emerald, ivory and brass'],['sunset','Sunset','Peach and plum'],['layl','Layl','Midnight cloth, white marble'],['sahar','Sahar','Soft light before sunrise'],['kiswah','Kiswah','Black cloth, white marble'],['iznik','Iznik','Turquoise and cobalt tiles'],['zaytun','Zaytun','Olive and sage'],['ward','Ward','Rose and blush']];
+const looks=[['mihrab',tr('Mihrab'),tr('Emerald, ivory and brass')],['sunset',tr('Sunset'),tr('Peach and plum')],['layl',tr('Layl'),tr('Midnight cloth, white marble')],['sahar',tr('Sahar'),tr('Soft light before sunrise')],['kiswah',tr('Kiswah'),tr('Black cloth, white marble')],['iznik',tr('Iznik'),tr('Turquoise and cobalt tiles')],['zaytun',tr('Zaytun'),tr('Olive and sage')],['ward',tr('Ward'),tr('Rose and blush')]];
 // This file runs in the head, before the page is drawn and before the records are read.
 const lookBridge=window.DaylightLook,darkMode=matchMedia('(prefers-color-scheme:dark)');
 const phoneDark=()=>lookBridge?!!lookBridge.dark():darkMode.matches;
@@ -119,18 +119,18 @@ function repaintLook(){
 }
 window.lookChanged=repaintLook;
 darkMode.addEventListener('change',repaintLook);
-const lookNote=()=>shownLook(db)!==lookOf(db).id?'Your phone is in dark mode now, so Layl is showing in black.':'';
+const lookNote=()=>shownLook(db)!==lookOf(db).id?tr('Your phone is in dark mode now, so Layl is showing in black.'):'';
 function lookForm(){
  const now=lookOf(db);
- modal('Appearance',`<div class="look-list" role="radiogroup" aria-label="Look">${looks.map(([id,name,note])=>`<label class="look-card"><input type="radio" name="look" value="${id}" ${id===now.id?'checked':''}><span class="look-art look-${id}">${lookArt(id)}</span><span><b>${name}</b><small>${note}</small></span></label>`).join('')}</div>
- <label class="checkline"><input type="checkbox" name="dark" ${now.dark?'checked':''}>Use black Layl when the phone is in dark mode</label>
+ modal(tr('Appearance'),`${btn('words',`<b>${icon('globe')} ${languageLabel()}</b><small>${languages.find(l=>l[0]===lang)[1]}</small>`,'full language')}<div class="look-list" role="radiogroup" aria-label="${tr('Look')}">${looks.map(([id,name,note])=>`<label class="look-card"><input type="radio" name="look" value="${id}" ${id===now.id?'checked':''}><span class="look-art look-${id}">${lookArt(id)}</span><span><b>${name}</b><small>${note}</small></span></label>`).join('')}</div>
+ <label class="checkline"><input type="checkbox" name="dark" ${now.dark?'checked':''}>${tr('Use black Layl when the phone is in dark mode')}</label>
  <small id="lookNote" role="status">${lookNote()}</small>`);
  const form=sheet.querySelector('form');
  // A tap on a look shows and keeps it at once.
  form.addEventListener('change',()=>{
   const before=db.look,f=new FormData(form);
   db.look={id:f.get('look'),dark:f.has('dark')};
-  try{writeRecords()}catch{if(before)db.look=before;else delete db.look;notify('Could not save. Check your storage and try again.');return}
+  try{writeRecords()}catch{if(before)db.look=before;else delete db.look;notify(tr('Could not save. Check your storage and try again.'));return}
   repaintLook()
  })
 }

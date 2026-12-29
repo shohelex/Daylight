@@ -125,7 +125,7 @@ class TravelLocation(private val host: Activity, private val deliver: (String) -
                 else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:" + host.packageName))
             try { host.startActivity(intent) }
             catch (_: RuntimeException) {
-                android.widget.Toast.makeText(host,"Open Settings and check location access for Daylight.",android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(host,Words.of(host).say("Open Settings and check location access for Daylight."),android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }

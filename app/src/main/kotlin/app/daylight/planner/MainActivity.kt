@@ -15,7 +15,8 @@ import android.widget.FrameLayout
 import java.io.ByteArrayInputStream
 
 private const val ORIGIN = "https://daylight.invalid/"
-private val mime = mapOf("index.html" to "text/html", "app.css" to "text/css",
+private val mime = mapOf("index.html" to "text/html", "app.css" to "text/css", "words.js" to "application/javascript",
+    "words-bn.js" to "application/javascript", "words-ar.js" to "application/javascript", "words-ur.js" to "application/javascript", "words-hi.js" to "application/javascript",
     "catalog.js" to "application/javascript", "volumes.js" to "application/javascript",
     "account.js" to "application/javascript", "local.js" to "application/javascript", "moon.js" to "application/javascript", "reading.js" to "application/javascript",
     "narrations.js" to "application/javascript", "timetable.js" to "application/javascript",
@@ -117,6 +118,8 @@ class MainActivity : Activity() {
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    // The page loads itself again after a change of language.
+                    if (request.isForMainFrame && request.method == "GET" && request.url.toString() == ORIGIN + "index.html") return false
                     // Keep the planner WebView local. Only tapped contact and policy links can leave it.
                     if (!request.isForMainFrame || !request.hasGesture() || request.method != "GET") return true
                     val action = when (request.url.toString()) {
@@ -130,9 +133,9 @@ class MainActivity : Activity() {
                     try {
                         startActivity(Intent(action, request.url))
                     } catch (_: ActivityNotFoundException) {
-                        view.evaluateJavascript("notify('No compatible app was found. Use the address shown above.')", null)
+                        view.evaluateJavascript("notify(tr('No compatible app was found. Use the address shown above.'))", null)
                     } catch (_: SecurityException) {
-                        view.evaluateJavascript("notify('This device does not allow opening that link.')", null)
+                        view.evaluateJavascript("notify(tr('This device does not allow opening that link.'))", null)
                     }
                     return true
                 }

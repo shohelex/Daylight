@@ -35,10 +35,10 @@ private fun precise(c: Context) = Build.VERSION.SDK_INT < 31 ||
     c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
 private object Alerts {
-    private fun channels(n: NotificationManager) {
+    private fun channels(n: NotificationManager, words: Words) {
         fun add(id: String, name: String, level: Int, about: String, setup: NotificationChannel.() -> Unit) =
-            n.createNotificationChannel(NotificationChannel(id, name, level).apply {
-                description = about
+            n.createNotificationChannel(NotificationChannel(id, words.say(name), level).apply {
+                description = words.say(about)
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 setup()
             })
@@ -59,7 +59,7 @@ private object Alerts {
 
     fun allowed(c: Context): Boolean {
         val n = c.getSystemService(NotificationManager::class.java)
-        channels(n)
+        channels(n, Words.of(c))
         return n.areNotificationsEnabled()
     }
 
@@ -106,7 +106,7 @@ private object Alerts {
         if (!allowed(c)) return
         c.getSystemService(NotificationManager::class.java).notify(SAMPLE, Notification.Builder(c, ITEMS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_ALARM)
-            .setContentTitle("Test reminder").setContentText("Calendar reminders pop up, ring and vibrate like this.")
+            .setContentTitle(Words.of(c).say("Test reminder")).setContentText(Words.of(c).say("Calendar reminders pop up, ring and vibrate like this."))
             .setAutoCancel(true).setContentIntent(opening(c, SAMPLE, Intent.ACTION_MAIN)).build())
     }
 
@@ -115,14 +115,15 @@ private object Alerts {
         val open = opening(c, NOTICE, REVIEW)
         val notification = Notification.Builder(c, REVIEWS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("Daylight").setContentText("Ready for a check-in? Tap to review.")
+            .setContentTitle("Daylight").setContentText(Words.of(c).say("Ready for a check-in? Tap to review."))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
             .setContentIntent(open).build()
         c.getSystemService(NotificationManager::class.java).notify(NOTICE, notification)
     }
 
     private fun timedNotice(c: Context, event: TimeAlert, now: Long, zone: ZoneId) {
-        val (title, body) = event.message(now, zone)
+        val words = Words.of(c)
+        val (title, body) = event.message(now, zone, words)
         val id = TIMED + event.slot
         val prayer = event.salah
         val open = if (prayer == null) opening(c, id, "app.daylight.planner.TIMETABLE") else opening(c, id, SALAH, prayer)
@@ -131,11 +132,11 @@ private object Alerts {
             .setContentIntent(open).setAutoCancel(true)
         val private = builder()
         if (prayer != null) event.places.forEachIndexed { i, (label, place) ->
-            private.addAction(Notification.Action.Builder(null, label,
+            private.addAction(Notification.Action.Builder(null, words.say(label),
                 opening(c, id + 20 * (i + 1), SALAH, "$prayer|$place")).build())
         }
         val notice = private.setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setPublicVersion(builder().setContentTitle("Daylight").setContentText("Time reminder").build())
+            .setPublicVersion(builder().setContentTitle("Daylight").setContentText(words.say("Time reminder")).build())
             .setContentTitle(title).setContentText(body).setTimeoutAfter(event.expires - now).build()
         c.getSystemService(NotificationManager::class.java).notify(id, notice)
     }
@@ -144,13 +145,14 @@ private object Alerts {
         val open = opening(c, ITEM, CALENDAR)
         val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         val end = local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli()
-        val clock = entry.time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+        val words = Words.of(c)
+        val clock = words.clock(entry.time.format(DateTimeFormatter.ofPattern("h:mm a", words.locale)))
         fun builder() = Notification.Builder(c, ITEMS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder).setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open).setAutoCancel(true)
         val notice = builder().setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setPublicVersion(builder().setContentTitle("Daylight").setContentText("Calendar reminder").build())
-            .setContentTitle(entry.title).setContentText("Calendar · $clock · Tap to view today")
+            .setPublicVersion(builder().setContentTitle("Daylight").setContentText(words.say("Calendar reminder")).build())
+            .setContentTitle(entry.title).setContentText(words.say("Calendar · {0} · Tap to view today", clock))
             .setTimeoutAfter(end - now).build()
         c.getSystemService(NotificationManager::class.java).notify("calendar-" + entry.id, ITEM, notice)
     }
@@ -226,7 +228,7 @@ class ReminderBridge(private val host: MainActivity) {
                 host.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                     Uri.parse("package:" + host.packageName)))
             } catch (_: Exception) {
-                android.widget.Toast.makeText(host, "Open Alarms & reminders in Android settings.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(host, Words.of(host).say("Open Alarms & reminders in Android settings."), android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -243,7 +245,7 @@ class ReminderBridge(private val host: MainActivity) {
         }
         host.runOnUiThread {
             try { host.startActivity(target) } catch (_: Exception) {
-                android.widget.Toast.makeText(host, "Open Daylight in Android settings.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(host, Words.of(host).say("Open Daylight in Android settings."), android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
